@@ -6,7 +6,8 @@
   </view>
   <view class="follow-focus">{{dayFocus}}</view>
   <view class="follow-progress" role="status"><text>今日 · {{today}}</text><text>{{dayComplete ? '本日课表已记录完成' : '已记录 ' + completedDaySets + ' / ' + totalDaySets + ' 组'}}</text></view>
-  <view wx:if="{{!trainingStarted}}" class="follow-start">
+  <view wx:if="{{courseError}}" class="follow-error" role="alert">{{courseError}}</view>
+  <view wx:if="{{!trainingStarted && !courseError}}" class="follow-start">
     <view class="section-title">套用{{dayTitle}}课表</view><view class="follow-start-copy">5 个动作 · 共 {{totalDaySets}} 组。组数、次数与休息是本项目的保守适配，不是作者原版力竭处方。</view>
     <checkbox-group bindchange="onReadiness"><label class="follow-readiness"><checkbox value="ready" checked="{{readyToTrain}}" color="#B74310" /><text>我已热身，并确认符合本课表的训练范围</text></label></checkbox-group>
     <view class="follow-scope">适用于 18–55 岁普通成人；急性伤痛、妊娠产后、近期手术或有医疗运动限制时，不直接套用，请先寻求专业评估。</view>

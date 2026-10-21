@@ -751,3 +751,4 @@ module.exports = [
     "resistancePath": "cardio"
   }
 ]
+module.exports.version = "hardware-atlas-20261010-v2"

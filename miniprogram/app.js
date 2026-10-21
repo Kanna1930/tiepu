@@ -6,6 +6,8 @@ const SESSION_KEY = 'EXPLICIT_LOGIN_SESSION_V1'
 function validOpenid(value) { return typeof value === 'string' && value.length > 0 && value.length <= 128 }
 
 App({
+  getSessionVersion() { return this._sessionVersion || 0 },
+  isLoginInFlight() { return !!this._loginRequest },
   onLaunch() {
     this._sessionVersion = 0
     this.globalData.authenticated = false

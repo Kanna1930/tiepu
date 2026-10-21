@@ -26,13 +26,13 @@
     "tabBarSelectedColor": "#FFB087",
     "tabBarBackgroundColor": "#17191C",
     "tabBarBorderStyle": "black",
-    "tabHomeIcon": "images/tab_home.png",
-    "tabHomeIconActive": "images/tab_home_active.png",
-    "tabPlanIcon": "images/tab_plan.png",
-    "tabPlanIconActive": "images/tab_plan_active.png",
-    "tabCategoryIcon": "images/tab_category.png",
-    "tabCategoryIconActive": "images/tab_category_active.png",
-    "tabMineIcon": "images/tab_mine.png",
-    "tabMineIconActive": "images/tab_mine_active.png"
+    "tabHomeIcon": "images/tab_home_dark.png",
+    "tabHomeIconActive": "images/tab_home_dark_active.png",
+    "tabPlanIcon": "images/tab_plan_dark.png",
+    "tabPlanIconActive": "images/tab_plan_dark_active.png",
+    "tabCategoryIcon": "images/tab_category_dark.png",
+    "tabCategoryIconActive": "images/tab_category_dark_active.png",
+    "tabMineIcon": "images/tab_mine_dark.png",
+    "tabMineIconActive": "images/tab_mine_dark_active.png"
   }
 }

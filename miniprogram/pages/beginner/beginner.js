@@ -3,13 +3,13 @@ Page({
   onReady: function () { require('../../utils/share').enable(this, 'beginner') },
   onShareAppMessage: function () { return require('../../utils/share').friend(this, 'beginner') },
   onShareTimeline: function () { return require('../../utils/share').timeline(this, 'beginner') },
-  data: { categories: [], selectedCategory: 'all', lessons: [], visibleLessons: [], query: '', watchedCount: 0, pageIndex: 0, pageCount: 1, matchedCount: 0 },
+  data: { categories: [], selectedCategory: 'all', visibleLessons: [], query: '', watchedCount: 0, pageIndex: 0, pageCount: 1, matchedCount: 0 },
   onLoad: function (options) { var categories = directory.videoCategories(), selected = options && options.category || 'all'
     this.setData({ categories: categories, selectedCategory: categories.some(function (x) { return x.id === selected }) ? selected : 'all' }); this.refresh() },
   onShow: function () { this.refresh() },
-  refresh: function () { var lessons = directory.videoLessons(); this.setData({ lessons: lessons, categories: directory.videoCategories(), watchedCount: lessons.filter(function (x) { return x.watched }).length }); this.applyFilter(false) },
+  refresh: function () { var lessons = this._lessons = directory.videoLessons(); this.setData({ categories: directory.videoCategories(), watchedCount: lessons.filter(function (x) { return x.watched }).length }); this.applyFilter(false) },
   applyFilter: function (reset) { var data = this.data, query = data.query.trim().toLowerCase()
-    var matches = data.lessons.filter(function (item) { return (data.selectedCategory === 'all' || item.categoryId === data.selectedCategory) && (!query || [item.title, item.group].join(' ').toLowerCase().indexOf(query) !== -1) })
+    var matches = (this._lessons || []).filter(function (item) { return (data.selectedCategory === 'all' || item.categoryId === data.selectedCategory) && (!query || [item.title, item.group].join(' ').toLowerCase().indexOf(query) !== -1) })
     var count = Math.max(1, Math.ceil(matches.length / 24)), pageIndex = reset ? 0 : Math.min(data.pageIndex, count - 1)
     this.setData({ matchedCount: matches.length, pageCount: count, pageIndex: pageIndex, visibleLessons: matches.slice(pageIndex * 24, (pageIndex + 1) * 24) }) },
   onCategory: function (event) { var id = event.currentTarget.dataset.id; if (!this.data.categories.some(function (x) { return x.id === id })) return; this.setData({ selectedCategory: id }); this.applyFilter(true) },

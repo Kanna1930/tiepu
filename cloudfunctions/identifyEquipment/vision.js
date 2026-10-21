@@ -1,6 +1,6 @@
 const https = require('https')
 const catalog = require('./catalog')
-const CATALOG_VERSION = 'hardware-atlas-20261010-v2'
+const CATALOG_VERSION = catalog.version
 // v11: the observation stage no longer vetoes classification; wider image and time budgets.
 const PROMPT_VERSION = 'hardware-top3-v11'
 // The user authorized the full model on 2026-10-21 to improve recognition accuracy

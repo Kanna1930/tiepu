@@ -1,22 +1,27 @@
-var rows = require('../data/atlas-index')
 var aliases = require('../data/atlas-aliases')
 var revisions = require('../data/atlas-content-revisions')
 var storage = require('./storage')
 var deadline = require('./request-timeout')
 var env = require('../config/env').cloudEnvId
 var purchased = require('./purchased-media')
-var index = rows.map(function (row) { return { id: row[0], name: row[1], nameEn: row[2], categoryId: row[3],
-  equipmentType: row[4], equipmentLabel: row[5], targetMuscles: row[6], difficulty: row[7], sourceBodyPart: row[8], sourceCategory: row[9], guideCategory: row[10] } })
-var byId = {}; index.forEach(function (item) { byId[item.id] = item })
+var index = null, byId = null
+function prepareIndex() {
+  if (index) return
+  index = require('../data/atlas-index').map(function (row) { return { id: row[0], name: row[1], nameEn: row[2], categoryId: row[3],
+    equipmentType: row[4], equipmentLabel: row[5], targetMuscles: row[6], difficulty: row[7], sourceBodyPart: row[8], sourceCategory: row[9], guideCategory: row[10] } })
+  byId = Object.create(null)
+  index.forEach(function (item) { byId[item.id] = item })
+}
 var details = null, running = {}, KEY = 'PUBLIC_ATLAS_DETAILS_ZH_V3'
 function canonical(id) {
   if (typeof id !== 'string') return ''
+  prepareIndex()
   if (Object.prototype.hasOwnProperty.call(byId, id)) return id
   var alias = Object.prototype.hasOwnProperty.call(aliases, id) ? aliases[id] : ''
   return typeof alias === 'string' && Object.prototype.hasOwnProperty.call(byId, alias) ? alias : ''
 }
-function list() { return index.slice() }
-function find(id) { return byId[canonical(id)] || null }
+function list() { prepareIndex(); return index.slice() }
+function find(id) { var key = canonical(id); return key ? byId[key] : null }
 function cache() { if (!details) details = storage.safeGet(KEY, {}); if (!details || typeof details !== 'object' || Array.isArray(details)) details = {}; return details }
 function valid(record, id) {
   var base = find(id)
@@ -44,7 +49,7 @@ function detail(id) {
     return new Promise(function (resolve) { wx.getNetworkType({ success: function (r) { resolve(r.networkType !== 'none') }, fail: function () { resolve(false) } }) })
   }, 1500, 'NETWORK_TIMEOUT').then(function (connected) {
     if (!connected) throw Error('OFFLINE')
-    return deadline.run(function () { wx.cloud.init({ env: env, traceUser: false }); return wx.cloud.callFunction({ name: 'getExerciseLibrary', data: { action: 'detail', id: key } }) }, 10000, 'LIBRARY_TIMEOUT')
+    return deadline.run(function () { wx.cloud.init({ env: env, traceUser: false }); return wx.cloud.callFunction({ name: 'getExerciseLibrary', data: { action: 'detail', id: key } }) }, 18000, 'LIBRARY_TIMEOUT')
   }).then(function (response) {
     var item = response.result && response.result.success && valid(response.result.item, key)
     if (!item) throw Error('LIBRARY_UNAVAILABLE')

@@ -1,4 +1,5 @@
-var manifest = require('../data/purchased-media')
+var manifest = null
+function catalog() { if (!manifest) manifest = require('../data/purchased-media'); return manifest }
 var deadline = require('./request-timeout')
 var env = require('../config/env').cloudEnvId
 var running = {}, urls = {}
@@ -6,27 +7,27 @@ var animationByKey, animationById, assetById
 function prepareIndex() {
   if (animationByKey) return
   animationByKey = Object.create(null); animationById = Object.create(null); assetById = Object.create(null)
-  manifest.animations.forEach(function (item) {
+  catalog().animations.forEach(function (item) {
     animationById[item.id] = item; assetById[item.id] = item
     ;(item.exerciseIds || []).concat(item.equipmentIds || []).forEach(function (id) {
       if (!Object.prototype.hasOwnProperty.call(animationByKey, id)) animationByKey[id] = item
     })
   })
-  manifest.videos.forEach(function (item) { assetById[item.id] = item })
+  catalog().videos.forEach(function (item) { assetById[item.id] = item })
 }
 function animation(id) {
-  if (!manifest.enabled || typeof id !== 'string') return null
+  if (!catalog().enabled || typeof id !== 'string') return null
   prepareIndex()
   return Object.prototype.hasOwnProperty.call(animationByKey, id) ? animationByKey[id] : null
 }
-function videos() { return manifest.enabled ? manifest.videos.slice() : [] }
+function videos() { return catalog().enabled ? catalog().videos.slice() : [] }
 function video(id) { return videos().filter(function (item) { return item.id === id })[0] || null }
-function examples() { return manifest.enabled ? manifest.animations.filter(function (item) { return (item.exerciseIds || []).length > 0 }).slice(0, 6) : [] }
+function examples() { return catalog().enabled ? catalog().animations.filter(function (item) { return (item.exerciseIds || []).length > 0 }).slice(0, 6) : [] }
 function videoForTutorial(id) { return videos().filter(function (item) { return item.equipmentId === id || (item.exerciseIds || []).indexOf(id) !== -1 })[0] || null }
 function known(asset) {
   prepareIndex()
   var entry = asset && assetById[asset.id]
-  return asset && manifest.enabled && entry && entry.fileID === asset.fileID && entry.sha256 === asset.sha256 &&
+  return asset && catalog().enabled && entry && entry.fileID === asset.fileID && entry.sha256 === asset.sha256 &&
     entry.bytes === asset.bytes && entry.mime === asset.mime && /^cloud:\/\/[^/]+\/library\/purchased-(?:pilot|atlas|gif)-v1\/[a-f0-9]{64}\.(gif|mp4)$/.test(asset.fileID || '') &&
     /^[a-f0-9]{64}$/.test(asset.sha256 || '') && asset.fileID.indexOf('/' + asset.sha256 + '.') !== -1 &&
     Number.isInteger(asset.bytes) && asset.bytes > 0 && asset.bytes <= (asset.mime === 'image/gif' ? 2 : 20) * 1024 * 1024
@@ -56,7 +57,7 @@ function resolve(asset, variant) {
     return deadline.run(function () {
     wx.cloud.init({ env: env, traceUser: false })
     return wx.cloud.callFunction({ name: 'getPurchasedMedia', data: { id: asset.id, variant: variant === 'poster' ? 'poster' : 'media' } })
-    }, 10000, 'PILOT_MEDIA_TIMEOUT')
+    }, 13000, 'PILOT_MEDIA_TIMEOUT')
   }).then(function (response) {
     var result = response && response.result
     if (!result || !result.success || result.id !== key || result.hash !== selected.sha256 || result.bytes !== selected.bytes ||

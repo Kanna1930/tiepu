@@ -1,6 +1,7 @@
 var storage = require('./storage')
 var deadline = require('./request-timeout')
 var queue = Promise.resolve()
+var recent = null
 
 function appData() {
   var app = typeof getApp === 'function' ? getApp() : null
@@ -78,6 +79,7 @@ function saveLocal(profile, plan) {
     owner: owner(), profile: profile, activePlan: plan,
     updatedAt: Math.max(Date.now(), previous ? previous.updatedAt + 1 : 0), pending: true
   }
+  snapshot.revision = previous && previous.owner === snapshot.owner && Number.isSafeInteger(previous.revision) ? previous.revision : null
   if (!applySnapshot(snapshot)) return false
   if (snapshot.owner) storage.safeSet('ACCOUNT_PROFILE_' + snapshot.owner, snapshot)
   else storage.safeSet('GUEST_PROFILE', snapshot)
@@ -94,33 +96,46 @@ function syncNow() {
     }
     var openid = owner()
     var app = typeof getApp === 'function' ? getApp() : null
-    var sessionVersion = app && app._sessionVersion
+    var sessionVersion = app && app.getSessionVersion()
     if (!openid || typeof wx === 'undefined' || !wx.cloud) return { success: false, offline: true }
     var local = currentSnapshot()
     if (local && local.owner !== openid) return { success: false, reason: 'ACCOUNT_CHANGED' }
     var saving = !!(local && local.pending)
+    var stamp = openid + '/' + sessionVersion
+    if (!saving && recent && recent.stamp === stamp && Date.now() - recent.at < 30000) return recent.result
     var response = await deadline.run(function () {
       return wx.cloud.callFunction({
         name: 'syncProfile',
-        data: saving ? { action: 'save', profile: local.profile, activePlan: local.activePlan, updatedAt: local.updatedAt } : { action: 'load' }
+        data: saving ? { action: 'save', profile: local.profile, activePlan: local.activePlan, updatedAt: local.updatedAt, baseRevision: local.revision } : { action: 'load' }
       })
-    }, 10000, 'PROFILE_TIMEOUT')
+    }, 13000, 'PROFILE_TIMEOUT')
     var result = response && response.result
+    if (owner() !== openid || sessionVersion !== (app && app.getSessionVersion())) return { success: false, reason: 'ACCOUNT_CHANGED' }
+    if (result && result.code === 'PROFILE_CONFLICT') {
+      storage.safeSet('PROFILE_CONFLICT_' + openid, result.snapshot)
+      return { success: false, reason: 'PROFILE_CONFLICT', conflict: true }
+    }
     if (!result || !result.success) throw new Error(result && result.message || '云端备份暂不可用')
-    if (owner() !== openid || sessionVersion !== (app && app._sessionVersion)) return { success: false, reason: 'ACCOUNT_CHANGED' }
     var latest = currentSnapshot()
     if (saving) {
       if (latest && latest.updatedAt === local.updatedAt) {
-        latest.pending = false
-        applySnapshot(latest)
+        latest = Object.assign({}, latest, { pending: false, revision: result.revision })
+        if (!applySnapshot(latest)) return { success: false, reason: 'LOCAL_SAVE_FAILED' }
+        storage.safeSet('ACCOUNT_PROFILE_' + openid, latest)
+      } else if (latest && latest.pending && latest.revision === local.revision) {
+        // A local edit made during upload is based on the revision just saved.
+        latest = Object.assign({}, latest, { revision: result.revision })
+        if (!applySnapshot(latest)) return { success: false, reason: 'LOCAL_SAVE_FAILED' }
         storage.safeSet('ACCOUNT_PROFILE_' + openid, latest)
       }
-    } else if (result.snapshot && (!latest || (!latest.pending && latest.updatedAt <= result.snapshot.updatedAt))) {
+    } else if (result.snapshot && (!latest || (!latest.pending &&
+        (result.snapshot.revision !== latest.revision || latest.updatedAt <= result.snapshot.updatedAt)))) {
       var restored = { owner: openid, profile: result.snapshot.profile, activePlan: result.snapshot.activePlan,
-        updatedAt: result.snapshot.updatedAt, pending: false }
-      applySnapshot(restored)
+        updatedAt: result.snapshot.updatedAt, revision: result.snapshot.revision, pending: false }
+      if (!applySnapshot(restored)) return { success: false, reason: 'LOCAL_SAVE_FAILED' }
       storage.safeSet('ACCOUNT_PROFILE_' + openid, restored)
     }
+    recent = { stamp: stamp, at: Date.now(), result: result }
     return result
   }).catch(function (error) {
     console.warn('[profile-sync] 已保留本地计划，稍后重试', error.message)
@@ -129,4 +144,25 @@ function syncNow() {
   return queue
 }
 
-module.exports = { bindAccount: bindAccount, enterGuest: enterGuest, saveLocal: saveLocal, syncNow: syncNow, currentSnapshot: currentSnapshot }
+function resolveConflict(choice) {
+  var openid = owner(), local = currentSnapshot()
+  var remote = storage.safeGet('PROFILE_CONFLICT_' + openid, null)
+  if (!openid || !local || local.owner !== openid || !remote || !['cloud', 'local'].includes(choice)) return Promise.resolve({ success: false })
+  // Preserve both versions before the user switches or explicitly overwrites.
+  if (!storage.safeSet('PROFILE_CONFLICT_BACKUP_' + openid, { local: local, remote: remote })) return Promise.resolve({ success: false })
+  var next = choice === 'cloud' ? Object.assign({}, remote, { owner: openid, pending: false }) :
+    Object.assign({}, local, { revision: remote.revision, updatedAt: Math.max(Date.now(), local.updatedAt + 1, remote.updatedAt + 1), pending: true })
+  if (!applySnapshot(next)) return Promise.resolve({ success: false })
+  storage.safeSet('ACCOUNT_PROFILE_' + openid, next)
+  recent = null
+  if (choice === 'cloud') {
+    storage.safeSet('PROFILE_CONFLICT_' + openid, null)
+    return Promise.resolve({ success: true })
+  }
+  return syncNow().then(function (result) {
+    if (result.success && owner() === openid) storage.safeSet('PROFILE_CONFLICT_' + openid, null)
+    return result
+  })
+}
+
+module.exports = { bindAccount: bindAccount, enterGuest: enterGuest, saveLocal: saveLocal, syncNow: syncNow, currentSnapshot: currentSnapshot, resolveConflict: resolveConflict }

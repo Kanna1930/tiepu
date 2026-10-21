@@ -7,10 +7,13 @@ function limits(env = process.env) {
   const keys = { userDaily: 'RECOGNITION_USER_DAILY_LIMIT', globalDaily: 'RECOGNITION_GLOBAL_DAILY_LIMIT', userMinute: 'RECOGNITION_USER_MINUTE_LIMIT', prepareMinute: 'RECOGNITION_PREPARE_MINUTE_LIMIT' }
   const result = {}
   for (const [key, name] of Object.entries(keys)) {
-    const value = env[name] === undefined ? DEFAULTS[key] : Number(env[name])
+    const raw = env[name]
+    const value = raw === undefined || String(raw).trim() === '' ? DEFAULTS[key] : Number(raw)
     if (!Number.isSafeInteger(value) || value < 0 || value > 10000) throw Object.assign(new Error('QUOTA_UNAVAILABLE'), { code: 'QUOTA_UNAVAILABLE' })
     result[key] = value
   }
+  // Explicit zero is an intentional kill switch, never an empty env value.
+  if (Object.values(result).some(value => value === 0)) console.warn('[recognition-quota] QUOTA_DISABLED')
   return result
 }
 function denied(code) { throw Object.assign(new Error(code), { code }) }

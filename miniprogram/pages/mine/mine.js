@@ -18,7 +18,7 @@ require('../../utils/tab-panel-definition').register('profile', typeof Page === 
     if (tabBar) tabBar.setSelected(3, this)
     this._visible = true
     this.refreshAccount()
-    this.setData({ busy: !!getApp()._loginRequest, saving: !!this._saving })
+    this.setData({ busy: getApp().isLoginInFlight(), saving: !!this._saving })
     var page = this, restore = getApp().globalData.sessionRestorePromise
     if (restore) Promise.resolve(restore).then(function () { if (page._visible) page.refreshAccount() })
   },
@@ -60,11 +60,11 @@ require('../../utils/tab-panel-definition').register('profile', typeof Page === 
       if (!this._visible) return
       if (!result.success) { this.setData({ errorText: result.message || '登录失败，请重新点击登录。' }); return }
       this.refreshAccount()
-      var sessionVersion = getApp()._sessionVersion
+      var sessionVersion = getApp().getSessionVersion()
       this.setData({ busy: false, syncText: '正在同步个人计划…' })
       var synced = await profileSync.syncNow()
-      if (this._visible && sessionVersion === getApp()._sessionVersion && getApp().globalData.authenticated) this.setData({ syncText: synced.success ?
-        '个人计划已同步' : '已登录 · 计划暂未同步，联网后重试' })
+      if (this._visible && sessionVersion === getApp().getSessionVersion() && getApp().globalData.authenticated) this.setData({ syncText: synced.success ?
+        '个人计划已同步' : synced.reason === 'PROFILE_CONFLICT' ? '云端计划有更新，请到计划页选择要使用的版本' : '已登录 · 计划暂未同步，联网后重试' })
     } catch (error) {
       if (this._visible && turn === this._loginTurn) this.setData({ errorText: error.code && /^PRIVACY_/.test(error.code) ? error.message : '登录未完成，请检查网络后重试。' })
     } finally { if (this._visible && turn === this._loginTurn) this.setData({ busy: false }) }

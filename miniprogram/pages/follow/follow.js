@@ -8,10 +8,11 @@ Page({
   onShareTimeline() { return require('../../utils/share').timeline(this, 'follow') },
   data: { days: [], activeDay: 'push', dayTitle: '', dayFocus: '', lessons: [], activeLesson: null,
     today: '', completedDaySets: 0, totalDaySets: 0, dayComplete: false,
-    trainingStarted: false, readyToTrain: false, readinessError: '', teachingExpanded: false,
+    trainingStarted: false, readyToTrain: false, readinessError: '', courseError: '', teachingExpanded: false,
     resting: false, restRemaining: 0, restTotal: 120, restExerciseKey: '', restSetIndex: -1 },
   onLoad(options = {}) {
-    this._visible = true; this._plan = course.trainingPlan()
+    this._visible = true
+    try { this._plan = course.trainingPlan() } catch (_) { this._plan = null }
     this.setData({ days: course.days() })
     this.selectDay(course.days().some(day => day.id === options.day) ? options.day : 'push')
   },
@@ -40,7 +41,14 @@ Page({
     this.refreshTraining()
   },
   refreshTraining(progress) {
-    if (!this._plan) return
+    try { return this.buildTraining(progress) } catch (_) {
+      this.stopRest()
+      this.setData({ lessons: [], activeLesson: null, trainingStarted: false, readyToTrain: false,
+        completedDaySets: 0, totalDaySets: 0, dayComplete: false, courseError: '课程数据暂不可用，请返回后重试。' })
+    }
+  },
+  buildTraining(progress) {
+    if (!this._plan) throw new Error('COURSE_UNAVAILABLE')
     const scope = this.currentScope()
     const previousScope = this._scope
     this._scope = scope
@@ -50,8 +58,12 @@ Page({
     const sessionIndex = course.days().findIndex(day => day.id === this.data.activeDay)
     if (sessionIndex < 0) return
     const exercises = this._plan.weeklySchedule[0].sessions[sessionIndex].sections[0].exercises
+    const sourceLessons = course.lessons(this.data.activeDay)
+    if (!Array.isArray(exercises) || !sourceLessons.length || exercises.length !== sourceLessons.length ||
+        exercises.some(exercise => !exercise || !exercise.prescription || !Number.isInteger(exercise.prescription.sets) ||
+          exercise.prescription.sets < 1 || !exercise.guidance)) throw new Error('COURSE_UNAVAILABLE')
     const saved = progress || training.loadProgress(this._plan)
-    const lessons = course.lessons(this.data.activeDay).map((lesson, index) => {
+    const lessons = sourceLessons.map((lesson, index) => {
       const location = { weekIndex: 0, sessionIndex, sectionIndex: 0, exerciseIndex: index }
       const exercise = exercises[index], key = training.exerciseKey(location, exercise)
       const state = training.setState(saved[key], exercise.prescription.sets)
@@ -62,7 +74,7 @@ Page({
     })
     const selected = this.data.activeLesson && lessons.find(item => item.id === this.data.activeLesson.id)
     const done = lessons.reduce((sum, item) => sum + item.completedSets, 0), total = lessons.reduce((sum, item) => sum + item.totalSets, 0)
-    this.setData({ today: training.todayKey(), lessons, activeLesson: selected || lessons[0],
+    this.setData({ courseError: '', today: training.todayKey(), lessons, activeLesson: selected || lessons[0],
       completedDaySets: done, totalDaySets: total, dayComplete: total > 0 && done === total })
   },
   onDay(event) {
@@ -82,7 +94,7 @@ Page({
     catch (_) { this.stopRest(); this.setData({ trainingStarted: false, readinessError: '当前资料含训练限制，请先获得专业评估；动作教学仍可查看。' }); return false }
   },
   onStartTraining() {
-    if (!this._visible || !this._plan) return
+    if (!this._visible || !this._plan || this.data.courseError || !this.data.activeLesson) return
     if (this._scope !== this.currentScope()) { this.refreshTraining(); return }
     if (!this.data.readyToTrain) { this.setData({ readinessError: '请先确认训练适用范围，并完成热身。' }); return }
     if (!this.safetyAllowed()) return

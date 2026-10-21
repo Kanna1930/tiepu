@@ -1,12 +1,15 @@
 const cloud = require('wx-server-sdk')
 const baseManifest = require('./manifest.json')
 const manifest = { ...baseManifest, animations: baseManifest.animations.concat(require('./additional-gifs.json')), videos: require('./video-manifest.json') }
+const byId = new Map(manifest.animations.concat(manifest.videos).map(item => [item.id, item]))
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
-// Read-only whitelist; no DB, supplied URLs, arbitrary fileIDs, account/profile writes or AI API calls.
+// Owner-purchased teaching assets are available to EVERY signed-in user.
+// "purchased" describes asset provenance, not a user subscription or paywall.
+// The server whitelist remains authoritative; callers cannot supply fileIDs.
 exports.main = async event => {
   if (!cloud.getWXContext().OPENID) return { success: false, code: 'CONTEXT_REQUIRED' }
   if (!manifest.enabled || !event || typeof event.id !== 'string') return { success: false, code: 'INVALID_MEDIA' }
-  const entry = manifest.animations.concat(manifest.videos).find(item => item.id === event.id)
+  const entry = byId.get(event.id)
   if (event.variant !== undefined && !['media', 'poster'].includes(event.variant)) return { success: false, code: 'INVALID_MEDIA' }
   const asset = event.variant === 'poster' ? entry && entry.poster : entry
   const ext = asset && { 'image/gif': 'gif', 'video/mp4': 'mp4', 'image/jpeg': 'jpg' }[asset.mime]
@@ -18,5 +21,8 @@ exports.main = async event => {
     const file = result.fileList && result.fileList[0]
     if (!file || file.status !== 0 || typeof file.tempFileURL !== 'string' || !/^https:\/\/[^/]+\//.test(file.tempFileURL)) throw Error('URL_UNAVAILABLE')
     return { success: true, id: entry.id + (event.variant === 'poster' ? ':poster' : ''), hash: asset.sha256, bytes: asset.bytes, mime: asset.mime, url: file.tempFileURL }
-  } catch (_) { return { success: false, code: 'MEDIA_UNAVAILABLE' } }
+  } catch (_) {
+    console.error('[getPurchasedMedia]', { id: entry.id, code: 'MEDIA_UNAVAILABLE' })
+    return { success: false, code: 'MEDIA_UNAVAILABLE' }
+  }
 }

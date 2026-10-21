@@ -18,7 +18,11 @@ Page({
       var page = this
       library.detail(item.atlasExerciseId).then(function (result) {
         if (page._unloaded) return
-        page.setData({ actionName: library.find(item.atlasExerciseId).name, actionSteps: result.success ? setupGuide.instructionSteps(result.item.instructions) : [], actionError: result.success ? '' : '联网后可查看素材包的动作步骤。' })
+        var action = library.find(item.atlasExerciseId)
+        var available = !!(result && result.success && result.item)
+        page.setData({ actionName: action ? action.name : item.name, actionSteps: available ? setupGuide.instructionSteps(result.item.instructions) : [], actionError: available ? '' : '联网后可查看素材包的动作步骤。' })
+      }).catch(function () {
+        if (!page._unloaded) page.setData({ actionSteps: [], actionError: '动作步骤暂不可用，请稍后重新进入。' })
       })
     }
     return this.requestScreenLock()

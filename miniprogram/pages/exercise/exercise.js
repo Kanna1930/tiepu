@@ -46,7 +46,7 @@ Page({
   onShow: function () {
     if (!this._id || this.data.notFound) return
     if (!this._screenRequested) { this._screenRequested = true; screen.enableKeepScreenOn() }
-    return this.refresh()
+    if (!this._loaded) return this.refresh()
   },
   onHide: function () { this.releaseScreen() },
   onUnload: function () { this._unloaded = true; this.releaseScreen() },
@@ -57,6 +57,7 @@ Page({
     this._request = library.detail(this._id).then(function (result) {
       if (page._unloaded) return
       if (!result.success) { page.setData({ loading: false, errorText: '联网后可查看新包分步教学；旧素材已移除，不再自动回退。' }); return }
+      page._loaded = true
       page.setData({ exercise: result.item, formGuide: formGuide(result.item),
         teachingSteps: setupGuide.instructionSteps(result.item.instructions), selectedStep: 0, loading: false,
         errorText: result.cached ? '当前使用已缓存的新包教学文字。' : '' })

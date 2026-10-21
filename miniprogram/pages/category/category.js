@@ -24,12 +24,15 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
   data: {
     categories: filters.categories, equipmentTypes: equipmentOptions,
     selected: 'all', query: '', equipmentType: 'all', equipmentIndex: 0, equipmentTypeName: '全部器械', hasFilters: false, pageIndex: 0, pageCount: 1, matchedCount: 0,
-    mode: 'exercise', machineCount: 55, machines: [], catalogLoading: false,
-    items: [], visibleItems: [], visibleExercises: [], exerciseCount: 1324, syncText: '新包完整图鉴 · 1,324 个动作 · 云端插画按需加载'
+    mode: 'exercise', machineCount: 0, machines: [], catalogLoading: false,
+    items: [], visibleItems: [], exerciseCount: 0, syncText: ''
   },
   onLoad: function () {
     this._unloaded = false
     this._exercises = library.list()
+    this._searchText = null
+    this.setData({ exerciseCount: this._exercises.length, machineCount: recognition.listEquipment().length,
+      syncText: '新包完整图鉴 · ' + this._exercises.length.toLocaleString('en-US') + ' 个动作 · 云端插画按需加载' })
     if (motion.remaining()) {
       // Same IDs, text wrapping and image geometry as the real first page.
       // No full-catalog filtering, asset indexing or URL requests during motion.
@@ -40,7 +43,7 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
           anatomicalSrc: '', posterReady: false, thumbnailLabel: '插画加载中' }
       })
       this.setData({ catalogLoading: true, matchedCount: this._exercises.length,
-        pageCount: Math.max(1, Math.ceil(this._exercises.length / 24)), visibleItems: visible, visibleExercises: visible })
+        pageCount: Math.max(1, Math.ceil(this._exercises.length / 24)), visibleItems: visible })
       return
     }
     this.setData({ categories: filters.categories, equipmentTypes: equipmentOptions, machineCount: recognition.listEquipment().length })
@@ -54,6 +57,7 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
     if (this._exercises) return tabWork.run(this, () => {
       if (this._visible === false || this._unloaded) return
       if (this._initPending) return this.applyFilter(true, true)
+      if (this._filteredQuery !== this.data.query) return this.applyFilter(true)
       return Promise.resolve(this.flushLoadedPosters()).then(() => {
         if (this._visible === false || this._unloaded) return
         return this.data.mode === 'equipment' ? this.loadMachineThumbnails() : this.loadVisibleAnatomy()
@@ -63,6 +67,7 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
   onHide: function () {
     this._visible = false
     tabWork.cancel(this)
+    clearTimeout(this._searchTimer)
     this._anatomyToken = (this._anatomyToken || 0) + 1
     this._machineToken = (this._machineToken || 0) + 1
     this._machinesLoading = false
@@ -72,7 +77,11 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
   onReady: function () { this.refreshSkeleton() },
   refreshSkeleton: function () { var layer = this.selectComponent && this.selectComponent('#feed-skeleton'); if (layer && layer.refresh) layer.refresh() },
   onPageScroll: function () { var layer = this.selectComponent && this.selectComponent('#feed-skeleton'); if (layer && layer.pauseForScroll) layer.pauseForScroll() },
-  onSearch: function (event) { this.setData({ query: event.detail.value }); this.applyFilter(true) },
+  onSearch: function (event) {
+    this.setData({ query: event.detail.value })
+    clearTimeout(this._searchTimer)
+    this._searchTimer = setTimeout(() => { if (!this._unloaded && this._visible !== false) this.applyFilter(true) }, 200)
+  },
   onClearSearch: function () { this.setData({ query: '' }); return this.applyFilter(true) },
   onResetFilters: function () { this.setData({ selected: 'all', query: '', equipmentType: 'all' }); return this.applyFilter(true) },
   onSelectCategory: function (event) { if (!this.data.categories.some(function (x) { return x.id === event.currentTarget.dataset.id })) return
@@ -88,12 +97,21 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
   applyFilter: function (reset, initialized) {
     if (this._initPending && !initialized) return
     var copyArrival = !!this._initPending
+    clearTimeout(this._searchTimer)
+    this._filteredQuery = this.data.query
     this._initPending = false
     this._anatomyToken = (this._anatomyToken || 0) + 1
     this._pendingViewPatch = null
-    var data = this.data, query = data.query.trim().toLowerCase()
+    if (!this._searchText) {
+      this._searchText = Object.create(null)
+      var searchIndex = this._searchText
+      this._exercises.forEach(function (item) {
+        searchIndex[item.id] = [item.name, item.nameEn, item.equipmentLabel].concat(item.targetMuscles || [], item.aliases || []).filter(Boolean).join(' ').toLowerCase()
+      })
+    }
+    var data = this.data, query = data.query.trim().toLowerCase(), searchText = this._searchText
     function matches(item) { return (data.selected === 'all' || item.categoryId === data.selected) &&
-      (!query || [item.name, item.nameEn, item.equipmentLabel].concat(item.targetMuscles || [], item.aliases || []).filter(Boolean).join(' ').toLowerCase().indexOf(query) !== -1) }
+      (!query || (searchText[item.id] || '').indexOf(query) !== -1) }
     // All cards are source actions, without duplicate legacy adjustment entries.
     var guides = []
     var actions = (this._exercises || []).filter(matches)
@@ -113,8 +131,8 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
     var equipmentIndex = types.map(function (type) { return type.id }).indexOf(data.equipmentType)
     if (equipmentIndex < 0) equipmentIndex = 0
     this.setData({ catalogLoading: false, items: guides, equipmentTypes: types, equipmentIndex: equipmentIndex, equipmentTypeName: types[equipmentIndex].name,
-      hasFilters: !!query || data.selected !== 'all' || data.equipmentType !== 'all', exerciseCount: 1324,
-      matchedCount: matchesList.length, pageCount: count, pageIndex: pageIndex, visibleItems: visible, visibleExercises: visible }, () => this.refreshSkeleton())
+      hasFilters: !!query || data.selected !== 'all' || data.equipmentType !== 'all', exerciseCount: (this._exercises || []).length,
+      matchedCount: matchesList.length, pageCount: count, pageIndex: pageIndex, visibleItems: visible }, () => this.refreshSkeleton())
     return this.loadVisibleAnatomy()
   },
   loadVisibleAnatomy: function () {
@@ -142,15 +160,12 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
   },
   patchPoster: function (index, src, label) {
     var patch = {}
-    // Only four small scalar fields cross the bridge, never the 24 full rows.
+    // Only small scalar fields cross the bridge, never the 24 full rows.
     patch['visibleItems[' + index + '].anatomicalSrc'] = src
     patch['visibleItems[' + index + '].thumbnailLabel'] = label
-    patch['visibleExercises[' + index + '].anatomicalSrc'] = src
-    patch['visibleExercises[' + index + '].thumbnailLabel'] = label
     var item = this.data.visibleItems[index]
     var ready = !!(src && this._loadedPosters && this._loadedPosters[item.id] === src)
     patch['visibleItems[' + index + '].posterReady'] = ready
-    patch['visibleExercises[' + index + '].posterReady'] = ready
     return this.queuePosterPatch(patch)
   },
   queuePosterPatch: function (patch) {
@@ -262,7 +277,6 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
     while (keys.length > 96) delete this._loadedPosters[keys.shift()]
     if (this._visible === false) return
     var patch = {}; patch[list + '[' + index + '].posterReady'] = true
-    if (list === 'visibleItems') patch['visibleExercises[' + index + '].posterReady'] = true
     return this.queuePosterPatch(patch)
   },
   flushLoadedPosters: function () {
@@ -274,13 +288,12 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
           patch[list + '[' + index + '].posterReady'] = false
           patch[list + '[' + index + '].' + (list === 'machines' ? 'thumbnail' : 'anatomicalSrc')] = ''
           if (list === 'machines') { patch['machines[' + index + '].posterFailed'] = true; page._machinesLoaded = false }
-          else { patch['visibleItems[' + index + '].thumbnailLabel'] = '插画暂不可用'; patch['visibleExercises[' + index + '].anatomicalSrc'] = ''; patch['visibleExercises[' + index + '].posterReady'] = false }
+          else { patch['visibleItems[' + index + '].thumbnailLabel'] = '插画暂不可用' }
           delete page._deferredPosterErrors[row.id]
           return
         }
         if (!row.posterReady && src && page._loadedPosters && page._loadedPosters[row.id] === src) {
           patch[list + '[' + index + '].posterReady'] = true
-          if (list === 'visibleItems') patch['visibleExercises[' + index + '].posterReady'] = true
         }
       })
     })

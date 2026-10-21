@@ -8,7 +8,7 @@ var candidateSelection = require('../../utils/recognition-candidates')
 function cloudCall(data) {
   return deadline.run(function () {
     return wx.cloud.callFunction({ name: 'identifyEquipment', data: data })
-  }, data.action === 'cancel' ? 8000 : 25000, 'RECOGNITION_TIMEOUT').then(function (response) {
+  }, data.action === 'cancel' ? 8000 : 40000, 'RECOGNITION_TIMEOUT').then(function (response) {
     var result = response.result
     if (!result || !result.success) throw new Error(result && result.message || '云服务暂不可用，请稍后重试')
     return result

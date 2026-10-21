@@ -3,7 +3,7 @@
   "miniprogramRoot": "miniprogram/",
   "cloudfunctionRoot": "cloudfunctions/",
   "compileType": "miniprogram",
-  "libVersion": "latest",
+  "libVersion": "3.16.3",
   "appid": "wx60e7a7a58572eafa",
   "projectname": "GymGuide-Pro",
   "setting": {
@@ -19,7 +19,7 @@
     "ignoreUploadUnusedFiles": false,
     "compileWorklet": false,
     "uglifyFileName": false,
-    "uploadWithSourceMap": true,
+    "uploadWithSourceMap": false,
     "packNpmRelationList": [],
     "minifyWXSS": true,
     "minifyWXML": true,
@@ -36,14 +36,22 @@
   "simulatorPluginLibVersion": {},
   "packOptions": {
     "ignore": [
-      { "type": "folder", "value": "images/exercise-vector" },
-      { "type": "folder", "value": "components/motion-sketch" },
-      { "type": "folder", "value": "components/teaching-video-entry" },
-      { "type": "file", "value": "data/exercise-index.js" },
-      { "type": "file", "value": "data/equipment-extra.js" },
-      { "type": "file", "value": "utils/exercise-vector.js" },
-      { "type": "file", "value": "utils/public-teaching-media.js" },
-      { "type": "file", "value": "utils/public-teaching-video.js" }
+      {
+        "type": "folder",
+        "value": "images/exercise-vector"
+      },
+      {
+        "type": "folder",
+        "value": "components/motion-sketch"
+      },
+      {
+        "type": "folder",
+        "value": "components/teaching-video-entry"
+      },
+      {
+        "type": "file",
+        "value": "utils/exercise-vector.js"
+      }
     ],
     "include": [
       {

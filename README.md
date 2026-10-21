@@ -1,5 +1,19 @@
 # 铁谱微信小程序
 
+## 2026-10-21 审查修复
+
+已同步 GitHub `2fb5d0c` 的 GLM-4.6V 识别方案，并优化档案冲突保护、目录维护、页面数据传输与错误兜底。逐项处理、模型判断、验证结果和发布注意事项见 [审查修复说明](docs/审查修复说明-2026-10-21.md)。仓库同步保存源码、生成工具与测试说明；云函数和小程序尚未部署或发布。
+
+本地检查无需安装根目录 npm 依赖：
+
+```powershell
+node tools/build-recognition-catalog.cjs --check
+node tools/verify-project.cjs
+node --test tools/review-regression.test.cjs
+```
+
+识别目录维护以 `tools/recognition-catalog.source.json` 为准，修改后运行 `node tools/build-recognition-catalog.cjs`。以下为原工程清理与导入说明。
+
 本目录是清理后的可编译工程，保留小程序源码、云函数及微信开发者工具配置。素材原包、实验、预览、视频导出、历史文档和测试工具已移出工程。
 
 ## 打开与编译

@@ -7,6 +7,11 @@
   </view>
   <block wx:elif="{{hasPlan}}">
     <view class="training-status">今日记录 · {{today}}<text class="training-status-copy">{{syncText}}</text></view>
+    <view wx:if="{{syncConflict}}" class="card" role="alert">
+      <view class="body-text">两个版本都已保留。选择后，另一版本会留在本机备份中。</view>
+      <button data-choice="cloud" bindtap="onResolveConflict">使用云端计划</button>
+      <button data-choice="local" bindtap="onResolveConflict">用本机计划更新云端</button>
+    </view>
     <view class="page-title" animation="{{tabContentAnimation}}">{{plan.planName}}</view>
     <view class="plan-meta">{{plan.trainingModeLabel}} · 每周 {{plan.daysPerWeek}} 天 · 每次 {{plan.sessionDurationMinutes}} 分钟</view>
     <button class="plan-info-toggle" bindtap="onTogglePlanInfo" aria-expanded="{{planInfoExpanded}}"><text>计划说明与个性化安排</text><text>{{planInfoExpanded ? '−' : '+'}}</text></button>
