@@ -1,0 +1,60 @@
+{
+  "description": "GymGuide Pro 微信小程序",
+  "miniprogramRoot": "miniprogram/",
+  "cloudfunctionRoot": "cloudfunctions/",
+  "compileType": "miniprogram",
+  "libVersion": "latest",
+  "appid": "wx60e7a7a58572eafa",
+  "projectname": "GymGuide-Pro",
+  "setting": {
+    "useCompilerPlugins": false,
+    "urlCheck": true,
+    "es6": true,
+    "enhance": true,
+    "postcss": true,
+    "minified": true,
+    "coverView": true,
+    "showShadowRootInWxmlPanel": true,
+    "packNpmManually": false,
+    "ignoreUploadUnusedFiles": false,
+    "compileWorklet": false,
+    "uglifyFileName": false,
+    "uploadWithSourceMap": true,
+    "packNpmRelationList": [],
+    "minifyWXSS": true,
+    "minifyWXML": true,
+    "localPlugins": false,
+    "disableUseStrict": false,
+    "condition": false,
+    "babelSetting": {
+      "ignore": [],
+      "disablePlugins": [],
+      "outputPath": ""
+    }
+  },
+  "condition": {},
+  "simulatorPluginLibVersion": {},
+  "packOptions": {
+    "ignore": [
+      { "type": "folder", "value": "images/exercise-vector" },
+      { "type": "folder", "value": "components/motion-sketch" },
+      { "type": "folder", "value": "components/teaching-video-entry" },
+      { "type": "file", "value": "data/exercise-index.js" },
+      { "type": "file", "value": "data/equipment-extra.js" },
+      { "type": "file", "value": "utils/exercise-vector.js" },
+      { "type": "file", "value": "utils/public-teaching-media.js" },
+      { "type": "file", "value": "utils/public-teaching-video.js" }
+    ],
+    "include": [
+      {
+        "type": "folder",
+        "value": "images/equipment"
+      },
+      {
+        "type": "folder",
+        "value": "images/workout"
+      }
+    ]
+  },
+  "editorSetting": {}
+}

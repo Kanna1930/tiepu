@@ -1,0 +1,20 @@
+.feed-media-frame { position: relative; overflow: hidden; background: var(--skeleton-base, #E8E4DF); }
+.feed-skeleton-region { background: var(--skeleton-base, #E8E4DF); pointer-events: none; }
+.feed-media-placeholder, .feed-media-image { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
+.feed-media-image { background: #FFFFFF; }
+.feed-media-pending { opacity: 0; }
+.feed-media-fallback { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; padding: 12rpx; }
+.feed-reveal-avatar { animation: feed-block-in 240ms ease-out both; }
+.feed-reveal-title { animation: feed-block-in 240ms ease-out 60ms both; }
+.feed-reveal-image { animation: feed-block-in 240ms ease-out 120ms both; }
+.feed-skeleton-done-avatar { animation: feed-block-out 240ms ease-out both; }
+.feed-skeleton-done-title { animation: feed-block-out 240ms ease-out 60ms both; }
+.feed-skeleton-done-image { animation: feed-block-out 240ms ease-out 120ms both; }
+@keyframes feed-block-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes feed-block-out { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .feed-reveal-avatar, .feed-reveal-title, .feed-reveal-image { animation: none; transform: none; }
+  .feed-skeleton-done-avatar, .feed-skeleton-done-title, .feed-skeleton-done-image { animation: none; opacity: 0; }
+}
+.feed-copy-frame { position: relative; }
+.feed-copy-placeholder { position: absolute; left: 0; right: 0; top: 16%; bottom: 16%; border-radius: 6rpx; background: var(--skeleton-base); pointer-events: none; }

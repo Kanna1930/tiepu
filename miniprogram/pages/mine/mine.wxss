@@ -1,0 +1,53 @@
+@import "../../styles/feed-loading.wxss";
+.profile-card {
+  margin-top: 24rpx;
+  align-items: center;
+}
+
+.avatar-placeholder {
+  width: 104rpx;
+  height: 104rpx;
+  margin-right: 24rpx;
+  color: var(--text-primary);
+  background: var(--accent-orange);
+  border-radius: 50%;
+  font-size: 42rpx;
+  font-weight: 700;
+}
+
+.avatar-image { width: 104rpx; height: 104rpx; margin-right: 24rpx; border-radius: 50%; flex-shrink: 0; }
+.avatar-placeholder { flex-shrink: 0; }
+.profile-avatar-frame { position: relative; width: 104rpx; height: 104rpx; margin-right: 24rpx; flex-shrink: 0; border-radius: 50%; overflow: hidden; }
+.profile-avatar-frame .avatar-image, .profile-avatar-frame .avatar-placeholder { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; }
+.profile-avatar-frame .feed-media-image { background: transparent; }
+.profile-name-frame { position: relative; height: 48rpx; margin-bottom: 12rpx; overflow: hidden; }
+.profile-name-frame .section-title { position: absolute; inset: 0; margin: 0; line-height: 48rpx; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.profile-title-placeholder { position: absolute; inset: 0; width: 76%; border-radius: 12rpx; }
+.login-consent { display: flex; align-items: flex-start; margin: 28rpx 0; color: var(--text-body); font-size: 24rpx; line-height: 1.6; }
+.consent-check { flex-shrink: 0; transform: scale(0.85); margin-right: 8rpx; }
+.consent-copy { flex: 1; }
+.login-note { margin: 20rpx 0; font-size: 24rpx; line-height: 1.6; }
+.button-secondary { display: flex; align-items: center; justify-content: center; width: 100% !important; min-height: 48px; padding: 16rpx 20rpx; line-height: 1.5; margin-top: 24rpx; color: var(--text-accent); background: var(--control-bg); border-radius: var(--radius-control); font-size: 28rpx; }
+.button-secondary::after, .logout-button::after, .avatar-chooser::after { border: 0; }
+.logout-button { min-height: 48px; margin-top: 32rpx; background: transparent; color: var(--text-muted); font-size: 26rpx; }
+.avatar-chooser { display: flex; align-items: center; justify-content: center; width: 108rpx !important; min-width: 0 !important; height: 108rpx; margin: 0 18rpx 0 0; padding: 0; flex-shrink: 0; background: var(--control-bg); border-radius: var(--radius-control); color: var(--text-accent); font-size: 22rpx; }
+.avatar-preview { width: 108rpx; height: 108rpx; }
+.nickname-input { flex: 1; min-width: 0; height: 48px; padding: 0 16rpx; background: var(--control-bg); border-radius: var(--radius-control); color: var(--text-primary); font-size: 28rpx; }
+.login-error { margin: 20rpx 4rpx; color: var(--state-red); line-height: 1.6; }
+.profile-mask { position: fixed; inset: 0; z-index: 1200; background: rgba(0, 0, 0, .65); }
+.profile-sheet { position: absolute; left: 0; right: 0; padding: 32rpx 32rpx calc(32rpx + env(safe-area-inset-bottom)); border-radius: 28rpx 28rpx 0 0; background: var(--card-bg); }
+.sheet-scroll { width: 100%; }
+.sheet-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 26rpx; }
+.sheet-close { width: 48px !important; min-width: 48px !important; height: 48px; margin: 0; padding: 0; line-height: 68rpx; color: var(--text-muted); background: transparent; font-size: 52rpx; }
+.sheet-close::after { border: 0; }
+.profile-field { display: flex; flex-wrap: wrap; align-items: center; padding: 22rpx 0; border-top: 1rpx solid var(--line-soft); }
+.field-label { width: 108rpx; flex-shrink: 0; font-size: 30rpx; }
+.field-hint { flex: 1; min-width: 0; font-size: 22rpx; line-height: 1.6; }
+.sheet-save { width: 100% !important; margin-top: 24rpx; }
+.button-secondary.is-disabled, .sheet-save.is-disabled { color: var(--disabled-text); background: var(--disabled-bg); opacity: 1; }
+
+.profile-card { background:transparent; border:0; box-shadow:none; padding:20rpx 0 32rpx; }
+.profile-sheet { background:var(--sheet-bg); border-radius:64rpx 64rpx 0 0; }
+/* Soft accent fill so the action reads as a button on the white card. */
+.button-secondary { color:var(--text-accent); background:var(--accent-soft); font-weight:600; }
+.avatar-placeholder { color:var(--accent-foreground); }

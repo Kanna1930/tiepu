@@ -1,0 +1,38 @@
+{
+  "light": {
+    "navigationBarTextStyle": "black",
+    "navigationBarBackgroundColor": "#F6F4F1",
+    "backgroundColor": "#F6F4F1",
+    "backgroundTextStyle": "dark",
+    "tabBarColor": "#655D57",
+    "tabBarSelectedColor": "#B74310",
+    "tabBarBackgroundColor": "#F6F4F1",
+    "tabBarBorderStyle": "white",
+    "tabHomeIcon": "images/tab_home.png",
+    "tabHomeIconActive": "images/tab_home_active.png",
+    "tabPlanIcon": "images/tab_plan.png",
+    "tabPlanIconActive": "images/tab_plan_active.png",
+    "tabCategoryIcon": "images/tab_category.png",
+    "tabCategoryIconActive": "images/tab_category_active.png",
+    "tabMineIcon": "images/tab_mine.png",
+    "tabMineIconActive": "images/tab_mine_active.png"
+  },
+  "dark": {
+    "navigationBarTextStyle": "white",
+    "navigationBarBackgroundColor": "#17191C",
+    "backgroundColor": "#17191C",
+    "backgroundTextStyle": "light",
+    "tabBarColor": "#C4BCB4",
+    "tabBarSelectedColor": "#FFB087",
+    "tabBarBackgroundColor": "#17191C",
+    "tabBarBorderStyle": "black",
+    "tabHomeIcon": "images/tab_home.png",
+    "tabHomeIconActive": "images/tab_home_active.png",
+    "tabPlanIcon": "images/tab_plan.png",
+    "tabPlanIconActive": "images/tab_plan_active.png",
+    "tabCategoryIcon": "images/tab_category.png",
+    "tabCategoryIconActive": "images/tab_category_active.png",
+    "tabMineIcon": "images/tab_mine.png",
+    "tabMineIconActive": "images/tab_mine_active.png"
+  }
+}

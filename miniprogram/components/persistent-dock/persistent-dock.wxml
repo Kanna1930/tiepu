@@ -1,0 +1,15 @@
+<view wx:if="{{!hidden}}" class="dock dock--{{theme}} {{pressedIndex >= 0 ? 'dock--pressed' : ''}}" catchtouchmove="onTouchMove" bindtouchend="onTouchEnd" bindtouchcancel="onTouchCancel">
+  <view class="dock-track" style="{{motionVars}}">
+    <view class="dock-motion-preference" aria-hidden="true"></view>
+    <view class="dock-lens {{motionClass}}" style="left:{{moving ? 0 : restIndex * 25}}%;" data-id="{{motionId}}" bindanimationstart="onMotionStart" bindanimationend="onMotionEnd" aria-hidden="true"></view>
+    <view class="dock-buttons">
+      <button wx:for="{{list}}" wx:key="key" class="dock-item {{selected === index ? 'dock-item-selected' : ''}}" data-index="{{index}}" bindtouchstart="onTouchStart" bindtap="onTap" aria-label="{{item.text}}" aria-current="{{selected === index ? 'page' : 'false'}}">
+        <view class="dock-icon-frame"><image class="dock-icon dock-icon-default" src="/images/tab_{{item.key}}{{theme === 'dark' ? '_dark' : ''}}.png" aria-hidden="true" /><image class="dock-icon dock-icon-fallback" src="/images/tab_{{item.key}}{{theme === 'dark' ? '_dark' : ''}}_active.png" aria-hidden="true" /></view>
+        <text class="dock-label">{{item.text}}</text>
+      </button>
+    </view>
+    <view class="dock-tint-row {{motionClass}}" style="{{moving ? '' : tintStatic}}" aria-hidden="true">
+      <view wx:for="{{list}}" wx:key="key" class="dock-paint-item"><view class="dock-icon-frame"><image class="dock-icon" src="/images/tab_{{item.key}}{{theme === 'dark' ? '_dark' : ''}}_active.png" /></view><text class="dock-label">{{item.text}}</text></view>
+    </view>
+  </view>
+</view>

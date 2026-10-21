@@ -1,0 +1,14 @@
+<view wx:if="{{!hidden && !shellOwned}}" class="tab-bar">
+  <view class="tab-list">
+    <view class="motion-preference" aria-hidden="true"></view>
+    <view wx:if="{{!animating}}" class="tab-indicator" style="left: {{indicatorPosition}}%;" aria-hidden="true"></view>
+    <view wx:for="{{movingIndicators}}" wx:key="id" class="tab-indicator tab-indicator-moving" animation="{{item.animation}}" aria-hidden="true"></view>
+    <button wx:for="{{list}}" wx:key="pagePath" class="tab-item {{selected === index ? 'tab-item-selected' : ''}}" aria-label="{{item.text}}" aria-current="{{selected === index ? 'page' : 'false'}}" data-index="{{index}}" bindtap="onTabTap">
+      <view class="tab-icon-wrap" animation="{{selected === index ? iconAnimation : iconRestAnimation}}">
+        <image class="tab-icon tab-icon-default" src="{{theme === 'dark' ? item.darkIcon : item.iconPath}}" mode="aspectFit" aria-hidden="true" />
+        <image class="tab-icon tab-icon-active" src="{{theme === 'dark' ? item.darkActive : item.selectedIconPath}}" mode="aspectFit" aria-hidden="true" />
+      </view>
+      <text class="tab-label">{{item.text}}</text>
+    </button>
+  </view>
+</view>

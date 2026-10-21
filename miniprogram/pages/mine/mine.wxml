@@ -1,0 +1,68 @@
+<view class="page">
+  <view class="tab-content">
+  <view class="page-title" animation="{{tabContentAnimation}}">我的</view>
+  <view class="card flex-row profile-card">
+    <view class="profile-avatar-frame">
+      <image wx:if="{{avatarPath && !restoring}}" class="avatar-image {{avatarReady ? 'feed-reveal-avatar' : 'feed-media-pending'}}" src="{{avatarPath}}" mode="aspectFill" data-src="{{avatarPath}}" bindload="onAvatarLoad" binderror="onAvatarError" />
+      <view wx:if="{{!restoring && !avatarPath}}" class="avatar-placeholder flex-center {{profileArrival ? 'feed-reveal-avatar' : ''}}">G</view>
+      <view wx:if="{{restoring || avatarPath}}" class="feed-media-placeholder feed-skeleton-region {{!restoring && avatarReady ? 'feed-skeleton-done-avatar' : 'is-loading'}}" data-shape="avatar" aria-hidden="true"></view>
+    </view>
+    <view class="flex-1">
+      <view class="profile-name-frame"><view wx:if="{{!restoring}}" class="section-title {{profileArrival ? 'feed-reveal-title' : ''}}" aria-label="{{nickname}}">{{nickname}}</view><view wx:if="{{restoring || profileArrival}}" class="profile-title-placeholder feed-skeleton-region {{restoring ? 'is-loading' : 'feed-skeleton-done-title'}}" aria-hidden="true"></view></view>
+      <view class="muted">{{loginStatus}}</view>
+    </view>
+  </view>
+  <view wx:if="{{!loggedIn}}" class="card">
+    <view class="section-title">{{restoring ? '正在恢复上次登录' : '登录，保存你的训练计划'}}</view>
+    <view class="body-text">首次登录由你主动确认。之后会验证并恢复已授权的登录状态，不获取手机号，也不会静默读取微信头像和昵称。</view>
+    <checkbox-group wx:if="{{!restoring}}" bindchange="onConsentChange">
+      <label class="login-consent"><checkbox class="consent-check" value="agree" checked="{{consent}}" disabled="{{busy}}" color="#ff5722" /><text class="consent-copy">同意使用微信身份标识（OPENID）绑定账号，并将本机训练档案及计划备份到当前云环境。未登录仍可使用本地教学和评估。</text></label>
+    </checkbox-group>
+    <button wx:if="{{!restoring}}" class="button-primary" bindtap="onLogin" loading="{{busy}}" disabled="{{busy}}">{{busy ? '正在登录…' : '微信登录'}}</button>
+    <view wx:else class="muted login-note">正在安全核对本机保存的登录状态…</view>
+    <view wx:if="{{!restoring}}" class="muted login-note">退出登录会清除本机登录状态；关闭小程序不会退出。</view>
+  </view>
+  <view wx:if="{{loggedIn}}" class="card">
+    <view class="section-title">个人资料</view>
+    <view class="muted login-note">{{syncText || '登录后可备份与恢复个人训练计划'}}</view>
+    <view class="body-text">头像和昵称由你选择、填写，仅保存在本机，不上传云端；不会影响训练档案。</view>
+    <button class="button-secondary {{busy ? 'is-disabled' : ''}}" bindtap="onEditProfile" disabled="{{busy}}">设置头像与昵称</button>
+    <button class="logout-button" bindtap="onLogout" disabled="{{busy || saving}}">退出登录</button>
+  </view>
+  <view wx:if="{{errorText && !editing}}" class="login-error">{{errorText}}</view>
+  <view class="card"><view class="section-title">隐私与服务说明</view><view class="body-text">提供一般健身器械教学与训练计划参考，不提供医疗诊疗服务。微信身份用于账号隔离，头像昵称仅存本机。</view><button class="button-secondary" bindtap="onOpenPrivacy">查看隐私保护指引</button></view>
+  </view>
+</view>
+<feed-skeleton id="feed-skeleton" />
+
+<privacy-dialog visible="{{privacyVisible}}" bindagree="onPrivacyAgree" bindreject="onPrivacyReject" bindopen="onOpenPrivacy" />
+
+<view wx:if="{{editing && loggedIn}}" class="profile-mask" bindtap="onCancelEdit" catchtouchmove="noop">
+  <view class="profile-sheet" style="bottom: {{keyboardHeight}}px;" catchtap="noop" role="dialog" aria-modal="true" aria-label="填写头像昵称">
+    <scroll-view scroll-y class="sheet-scroll" style="max-height: calc(85vh - {{keyboardHeight}}px);">
+      <view class="sheet-header">
+        <view class="section-title">GymGuide · 个人资料</view>
+        <button class="sheet-close" bindtap="onCancelEdit" disabled="{{saving}}" aria-label="关闭">×</button>
+      </view>
+      <view class="section-title">填写你的头像、昵称</view>
+      <view class="muted login-note">用于显示个人中心，仅保存在本机，不上传。</view>
+      <form bindsubmit="onSaveProfile">
+        <view class="profile-field">
+          <view class="field-label">头像</view>
+          <button class="avatar-chooser" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar" disabled="{{saving}}">
+            <image wx:if="{{draftAvatar || avatarPath}}" class="avatar-preview" src="{{draftAvatar || avatarPath}}" mode="aspectFill" binderror="onAvatarError" />
+            <text wx:else>选择头像</text>
+          </button>
+          <view class="muted field-hint">点击使用微信头像或选择图片</view>
+        </view>
+        <view class="profile-field">
+          <view class="field-label">昵称</view>
+          <input class="nickname-input" name="nickname" type="nickname" placeholder="请输入昵称" maxlength="20" value="{{draftNickname}}" bindinput="onNicknameInput" bindblur="onNicknameInput" adjust-position="{{false}}" disabled="{{saving}}" />
+        </view>
+        <view class="muted login-note">点击昵称框，可使用微信昵称填写；头像可保留默认。</view>
+        <view wx:if="{{errorText}}" class="login-error">{{errorText}}</view>
+        <button class="button-primary sheet-save {{saving || !draftNickname ? 'is-disabled' : ''}}" form-type="submit" loading="{{saving}}" disabled="{{saving || !draftNickname}}">保存</button>
+      </form>
+    </scroll-view>
+  </view>
+</view>

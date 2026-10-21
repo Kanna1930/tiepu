@@ -1,0 +1,47 @@
+const router = require('../../utils/tab-router')
+const TITLES = ['精选', '今日跟练', '器械库', '我的']
+Page({
+  onReady() { require('../../utils/share').enable(this, 'shell') },
+  onShareAppMessage() { return require('../../utils/share').friend(this, 'shell') },
+  onShareTimeline() { return require('../../utils/share').timeline(this, 'shell') },
+  data: { activeIndex: 0, mounted: [false, false, false, false], scrollTop: [0, 0, 0, 0], pageVisible: false, dockHidden: false, panelError: '' },
+  onLoad(options = {}) {
+    router.attach(this); this._scroll = [0, 0, 0, 0]
+    const pending = router.consume(0)
+    const index = options.tab === 'library' ? 2 : options.tab === 'home' ? 0 : pending
+    this.setData({ activeIndex: index, ['mounted[' + index + ']']: true })
+  },
+  onShow() {
+    this._pageVisible = true
+    const index = router.consume(this.data.activeIndex)
+    this.selectTab(index)
+    this.setData({ pageVisible: true })
+  },
+  onHide() { this._pageVisible = false; this.setData({ pageVisible: false }) },
+  onUnload() { router.detach(this) },
+  onTabChange(event) { this.selectTab(Number(event.detail.index), true) },
+  selectTab(index, fromDock) {
+    if (!router.valid(index)) return
+    const patch = { dockHidden: false, panelError: '' }
+    if (index !== this.data.activeIndex) patch.activeIndex = index
+    if (!this.data.mounted[index]) patch['mounted[' + index + ']'] = true
+    if (Object.keys(patch).some(key => this.data[key] !== patch[key])) this.setData(patch)
+    if (wx.setNavigationBarTitle) wx.setNavigationBarTitle({ title: TITLES[index] })
+    const dock = this.selectComponent && this.selectComponent('#persistent-dock')
+    if (dock && !fromDock) dock.setSelected(index)
+  },
+  onPanelScroll(event) {
+    const index = Number(event.currentTarget.dataset.index)
+    if (index !== this.data.activeIndex || !this._pageVisible) return
+    this._scroll[index] = Math.max(0, Number(event.detail.scrollTop) || 0)
+    const panel = this.selectComponent('#panel-' + index)
+    if (panel && panel.onPanelScroll) panel.onPanelScroll(event)
+  },
+  onScrollTop(event) {
+    const index = event.detail.index
+    if (index !== this.data.activeIndex) return
+    this.setData({ ['scrollTop[' + index + ']']: this._scroll[index] || 1 }, () => this.setData({ ['scrollTop[' + index + ']']: 0 }))
+  },
+  onOverlayChange(event) { if (event.detail.index === this.data.activeIndex && this.data.dockHidden !== event.detail.hidden) this.setData({ dockHidden: event.detail.hidden }) },
+  onPanelError(event) { if (event.detail.index === this.data.activeIndex) this.setData({ panelError: '页面暂未就绪，请切换后重试；本机记录仍保留。' }) }
+})

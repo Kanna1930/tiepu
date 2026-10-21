@@ -1,0 +1,7 @@
+{
+  "usingComponents": {
+    "privacy-dialog": "/components/privacy-dialog/privacy-dialog",
+    "feed-skeleton": "/components/feed-skeleton/feed-skeleton"
+  },
+  "component": true
+}

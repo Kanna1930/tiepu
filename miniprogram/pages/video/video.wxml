@@ -1,0 +1,16 @@
+<view class="page video-page">
+  <block wx:if="{{lesson}}">
+    <view class="page-title">{{lesson.title}}</view><view class="body-text">{{lesson.group}} · 购买的教学视频</view>
+    <view class="player-card card">
+      <video wx:if="{{src}}" id="lesson-video" class="lesson-video" src="{{src}}" data-src="{{src}}" poster="{{lesson.posterPath}}" initial-time="{{initialTime}}" autoplay="{{true}}" controls="{{true}}" show-progress="{{true}}" enable-progress-gesture="{{true}}" show-center-play-btn="{{false}}" object-fit="contain" bindplay="onPlaying" bindpause="onPause" bindended="onPause" bindtimeupdate="onTimeUpdate" binderror="onVideoError" />
+      <view wx:else class="player-placeholder"><image class="loading-poster" src="{{lesson.posterPath}}" mode="aspectFit" /><text class="loading-label">{{loading ? '正在加载本节视频…' : '视频暂不可用，请稍后重试'}}</text></view>
+      <view wx:if="{{error}}" class="video-error" role="alert">{{error}}</view>
+      <button wx:if="{{error}}" class="play-button button-primary" bindtap="onRetry">重新加载视频</button>
+      <view class="section-title before-try">练习前先确认</view><view wx:for="{{lesson.tips}}" wx:key="*this" class="lesson-tip">{{index + 1}}. {{item}}</view>
+      <button class="secondary-button" disabled="{{watched}}" bindtap="onMarkWatched">{{watched ? '已看过 · 保存在本机' : '标记本节已看过'}}</button>
+    </view>
+    <button class="secondary-button" bindtap="onOpenDirectory">查看分类教学视频</button><button class="secondary-button" bindtap="onOpenAnimations">前往器械库</button>
+    <view class="safety-note muted">视频按需加载，离开页面停止播放。观看不等于完成训练，不会自动打卡；不替代医生或康复师的评估。不是谭成义本人视频。</view>
+  </block>
+  <block wx:else><view class="section-title">暂无这节教学视频</view><view class="body-text">请从当前视频目录选择，不会播放未知地址或其他动作顶替。</view><button class="secondary-button" bindtap="onOpenDirectory">打开教学视频目录</button></block>
+</view>

@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "精选",
+  "usingComponents": {
+    "privacy-dialog": "/components/privacy-dialog/privacy-dialog",
+    "recognition-hud": "/components/recognition-hud/recognition-hud"
+  }
+}

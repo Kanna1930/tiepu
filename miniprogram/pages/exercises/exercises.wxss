@@ -1,0 +1,15 @@
+.machine-note { margin: 24rpx 0 32rpx; padding: 24rpx 28rpx; border-radius: var(--radius-control); background: var(--accent-soft); color: var(--text-body); font-size: 26rpx; line-height: 1.7; }
+.machine-search { min-height: 52px; padding: 20rpx 28rpx; border-radius: var(--radius-control); background: var(--control-bg); font-size: 28rpx; }
+.machine-section { margin: 36rpx 0 12rpx; }
+.machine-section .section-title { margin-bottom: 0; }
+.machine-action { display: flex; align-items: center; gap: 24rpx; min-height: 120rpx; padding: 24rpx 0; border-bottom: 1rpx solid var(--line-soft); }
+.machine-thumbnail { flex-shrink: 0; width: 144rpx; height: 144rpx; border-radius: 28rpx; background: #FFFFFF; }
+.thumbnail-fallback { display: flex; align-items: center; justify-content: center; padding: 16rpx; color: #655D57; font-size: 24rpx; text-align: center; }
+.machine-copy { min-width: 0; flex: 1; }
+.machine-name { font-size: 30rpx; font-weight: 650; line-height: 1.5; overflow-wrap: break-word; }
+.machine-muscles { color: var(--text-muted); font-size: 26rpx; margin-top: 6rpx; }
+.machine-link { display: block; color: var(--text-accent); font-size: 24rpx; margin-top: 8rpx; }
+.machine-pagination { display: flex; align-items: center; gap: 18rpx; margin-top: 28rpx; color: var(--text-muted); font-size: 26rpx; }
+.machine-pagination button, .machine-library { min-height: 48px; background: var(--control-bg); color: var(--text-body); border-radius: var(--radius-control); font-size: 28rpx; line-height: 1.6; padding: 18rpx; }
+.machine-pagination button { flex: 1; }
+.machine-library { width: 100%; margin-top: 32rpx; }

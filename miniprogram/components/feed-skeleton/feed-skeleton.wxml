@@ -1,0 +1,1 @@
+<view wx:if="{{maskStyle}}" class="feed-shimmer {{paused ? 'feed-shimmer-paused' : ''}}" style="{{maskStyle}}" aria-hidden="true"><view class="feed-shimmer-band"></view></view>

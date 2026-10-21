@@ -1,0 +1,41 @@
+.follow-intro { margin: 20rpx 0 32rpx; }
+.follow-days { display: flex; gap: 12rpx; padding: 8rpx; border-radius: var(--radius-control); background: var(--control-bg); }
+.follow-day { flex: 1; width: auto !important; min-height: 48px; margin: 0; padding: 12rpx; background: transparent; color: var(--text-body); font-size: 28rpx; border-radius: var(--radius-control); line-height: 1.5; }
+.follow-day--active { background: var(--accent-soft); color: var(--text-accent); font-weight: 650; }
+.follow-focus { color: var(--text-muted); font-size: 26rpx; margin: 20rpx 4rpx 28rpx; }
+.follow-teaching { padding: 32rpx; }
+.follow-sequence { font-size: 24rpx; color: var(--text-muted); margin-bottom: 16rpx; }
+.follow-media-state { display: flex; align-items: flex-start; gap: 20rpx; padding: 24rpx; border-radius: var(--radius-control); background: var(--control-bg); color: var(--text-body); font-size: 26rpx; line-height: 1.6; margin: 24rpx 0; }
+.follow-copy { color: var(--text-body); font-size: 28rpx; line-height: 1.8; }
+.follow-variant { padding: 20rpx; margin: 24rpx 0; background: var(--accent-soft); color: var(--text-body); border-radius: var(--radius-control); font-size: 26rpx; line-height: 1.7; }
+.follow-media-title { margin: 20rpx 0 12rpx; color: var(--text-muted); font-size: 24rpx; line-height: 1.6; }
+.follow-effort { margin-top: 24rpx; font-size: 26rpx; }
+.follow-plan, .follow-assessment { width: 100% !important; min-height: 48px; margin: 28rpx 0 0; padding: 20rpx; border-radius: var(--radius-control); background: var(--accent-soft); color: var(--text-accent); font-size: 27rpx; line-height: 1.5; }
+.follow-list-title { margin: 44rpx 0 20rpx; }
+.follow-lesson { width: 100% !important; display: flex; align-items: center; gap: 18rpx; min-height: 56px; margin: 0; padding: 24rpx 8rpx; background: transparent; color: var(--text-primary); text-align: left; border-radius: 0; border-bottom: 1px solid var(--line-soft); font-size: 28rpx; line-height: 1.5; }
+.follow-lesson--active { color: var(--text-accent); }
+.follow-lesson-number { width: 32rpx; flex-shrink: 0; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.follow-lesson-name { flex: 1; min-width: 0; }
+.follow-lesson-state { flex-shrink: 0; color: var(--text-muted); font-size: 23rpx; }
+.follow-lesson--active .follow-lesson-state { color: var(--text-accent); }
+.follow-safety { margin-top: 32rpx; font-size: 24rpx; line-height: 1.8; }
+.follow-plan::after, .follow-assessment::after, .follow-lesson::after, .follow-day::after { border: 0; }
+.follow-intro, .follow-copy, .follow-day, .follow-lesson { font-size: 16px; }
+.follow-focus, .follow-sequence, .follow-variant, .follow-media-title, .follow-safety, .follow-lesson-state, .follow-effort { font-size: 14px; }
+.follow-plan, .follow-assessment { font-size: 16px; }
+.follow-teaching, .follow-lesson-name { overflow-wrap: break-word; }
+.follow-page { padding-bottom: calc(48rpx + env(safe-area-inset-bottom)); }
+.follow-page--resting { padding-bottom: calc(240rpx + env(safe-area-inset-bottom)); }
+.follow-progress { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12rpx; margin-bottom: 24rpx; color: var(--text-muted); font-size: 14px; line-height: 1.6; }
+.follow-start { padding: 28rpx; border-radius: var(--radius-control); background: var(--control-bg); margin-bottom: 28rpx; }
+.follow-start-copy, .follow-scope, .follow-side-note, .follow-list-meta { color: var(--text-muted); font-size: 14px; line-height: 1.7; margin-top: 12rpx; }
+.follow-readiness { display: flex; align-items: flex-start; gap: 16rpx; min-height: 48px; margin-top: 24rpx; color: var(--text-body); font-size: 16px; line-height: 1.7; }
+.follow-readiness checkbox { flex-shrink: 0; }
+.follow-start-button { display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 20rpx; margin-top: 24rpx; font-size: 16px; }
+.follow-prescription { color: var(--text-accent); font-size: 16px; line-height: 1.7; margin: 16rpx 0; }
+.follow-teaching-toggle, .follow-next { display: flex; align-items: center; justify-content: center; min-height: 48px; width: 100% !important; padding: 18rpx; margin-top: 24rpx; border-radius: var(--radius-control); background: var(--accent-soft); color: var(--text-accent); font-size: 16px; line-height: 1.5; }
+.follow-next--disabled { background: var(--disabled-bg); color: var(--disabled-text); }
+.follow-next::after, .follow-start-button::after, .follow-teaching-toggle::after { border: 0; }
+.follow-error { color: var(--state-red); font-size: 14px; line-height: 1.7; margin-top: 16rpx; }
+.follow-completed { background: var(--accent-soft); color: var(--text-accent); padding: 20rpx; margin-top: 24rpx; border-radius: var(--radius-control); font-size: 16px; line-height: 1.7; }
+.follow-list-meta { margin-top: 6rpx; }

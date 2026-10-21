@@ -1,0 +1,55 @@
+<view class="page catalog-page">
+  <view class="tab-content">
+  <view class="page-title" animation="{{tabContentAnimation}}">器械库</view>
+  <view class="mode-switch" role="tablist">
+    <button class="mode-tab {{mode === 'equipment' ? 'mode-tab--active' : ''}}" disabled="{{catalogLoading}}" role="tab" aria-selected="{{mode === 'equipment'}}" data-mode="equipment" bindtap="onSwitchMode">按器械 · {{machineCount}}</button>
+    <button class="mode-tab {{mode === 'exercise' ? 'mode-tab--active' : ''}}" disabled="{{catalogLoading}}" role="tab" aria-selected="{{mode === 'exercise'}}" data-mode="exercise" bindtap="onSwitchMode">按动作 · {{exerciseCount}}</button>
+  </view>
+  <block wx:if="{{mode === 'equipment'}}">
+    <view class="machine-grid">
+      <view wx:for="{{machines}}" wx:key="id" class="machine-card" role="button" aria-label="{{item.name}}，{{item.actionCount}} 个动作" data-id="{{item.id}}" bindtap="onOpenMachine" hover-class="machine-card--pressed">
+        <view class="machine-image feed-media-frame">
+          <image wx:if="{{item.thumbnail}}" class="feed-media-image {{item.posterReady ? 'feed-reveal-image' : 'feed-media-pending'}}" src="{{item.thumbnail}}" mode="aspectFit" lazy-load="{{true}}" data-id="{{item.id}}" data-src="{{item.thumbnail}}" bindload="onMachinePosterLoad" binderror="onMachineImageError" />
+          <view wx:if="{{item.thumbnail || !item.posterFailed}}" class="feed-media-placeholder feed-skeleton-region {{item.posterReady ? 'feed-skeleton-done-image' : 'is-loading'}}" aria-hidden="true"></view>
+          <view wx:else class="feed-media-fallback machine-image--empty"><text>{{item.initial}}</text></view>
+        </view>
+        <view class="machine-card-name">{{item.name}}</view>
+        <view class="machine-card-meta">{{item.actionCount}} 个动作</view>
+      </view>
+    </view>
+  </block>
+  <block wx:else>
+  <view class="search-field">
+    <input class="catalog-search" placeholder="搜索动作、器械或肌群" placeholder-class="search-placeholder" aria-label="搜索动作、器械或肌群" value="{{query}}" bindinput="onSearch" maxlength="80" confirm-type="search" />
+    <button wx:if="{{query}}" class="search-clear" bindtap="onClearSearch" aria-label="清空搜索关键词">清空</button>
+  </view>
+  <scroll-view scroll-x class="category-scroll" show-scrollbar="{{false}}"><view class="category-track"><button wx:for="{{categories}}" wx:key="id" class="category-tab {{selected === item.id ? 'category-tab--active' : ''}}" aria-pressed="{{selected === item.id}}" data-id="{{item.id}}" bindtap="onSelectCategory">{{item.name}}</button></view></scroll-view>
+  <view class="catalog-filter-row">
+    <picker class="equipment-picker" mode="selector" range="{{equipmentTypes}}" range-key="name" value="{{equipmentIndex}}" bindchange="onEquipmentChange" aria-label="选择训练器械与方式">
+      <view class="equipment-picker-control"><text class="equipment-picker-label">器械</text><text class="equipment-picker-value">{{equipmentTypeName}}</text><view class="picker-chevron" aria-hidden="true"></view></view>
+    </picker>
+    <button wx:if="{{hasFilters}}" class="filter-reset" bindtap="onResetFilters">重置</button>
+  </view>
+  <view class="catalog-results-head"><view class="section-title">动作图鉴</view><text class="muted result-count">{{matchedCount}} 个 · {{pageIndex + 1}} / {{pageCount}} 页</text></view>
+  <view wx:if="{{visibleItems.length}}" class="exercise-list">
+  <view wx:for="{{visibleItems}}" wx:key="id" class="exercise-card" role="button" aria-label="{{item.name}}，查看动作教学" data-id="{{item.id}}" data-type="{{item.type}}" bindtap="onOpenTutorial" hover-class="exercise-card--pressed">
+    <view class="exercise-thumbnail feed-media-frame">
+      <image wx:if="{{item.anatomicalSrc}}" class="feed-media-image {{item.posterReady ? 'feed-reveal-image' : 'feed-media-pending'}}" src="{{item.anatomicalSrc}}" mode="aspectFit" lazy-load="{{true}}" data-id="{{item.id}}" data-src="{{item.anatomicalSrc}}" bindload="onExercisePosterLoad" binderror="onAnatomyError" />
+      <view wx:if="{{item.anatomicalSrc || item.thumbnailLabel === '插画加载中'}}" class="feed-media-placeholder feed-skeleton-region {{item.posterReady ? 'feed-skeleton-done-image' : 'is-loading'}}" aria-hidden="true"></view>
+      <view wx:else class="feed-media-fallback exercise-thumbnail--empty"><text class="thumbnail-fallback-copy">{{item.thumbnailLabel}}</text></view>
+    </view>
+    <view class="exercise-copy">
+      <view class="feed-copy-frame"><view class="exercise-name {{catalogLoading ? 'feed-media-pending' : item.copyArrival ? 'feed-reveal-title' : ''}}">{{item.name}}</view><view wx:if="{{catalogLoading || item.copyArrival}}" class="feed-copy-placeholder feed-skeleton-region {{catalogLoading ? 'is-loading' : 'feed-skeleton-done-title'}}" aria-hidden="true"></view></view>
+      <view class="feed-copy-frame"><view class="exercise-meta {{catalogLoading ? 'feed-media-pending' : item.copyArrival ? 'feed-reveal-title' : ''}}">{{item.type === 'equipment' ? item.category : item.equipmentLabel}}<text wx:if="{{item.targetMusclesText}}"> · {{item.targetMusclesText}}</text></view><view wx:if="{{catalogLoading || item.copyArrival}}" class="feed-copy-placeholder feed-skeleton-region {{catalogLoading ? 'is-loading' : 'feed-skeleton-done-title'}}" aria-hidden="true"></view></view>
+    </view>
+    <view class="row-chevron" aria-hidden="true"></view>
+  </view>
+  </view>
+  <view wx:else class="empty-result"><view class="section-title">没有找到匹配动作</view><view class="muted empty-copy">试试更短的关键词，或重置筛选查看全部动作。</view><button class="button-primary" bindtap="onResetFilters">查看全部动作</button></view>
+  <view wx:if="{{matchedCount}}" class="pagination"><button class="pagination-button {{catalogLoading || pageIndex === 0 ? 'is-disabled' : ''}}" disabled="{{catalogLoading || pageIndex === 0}}" bindtap="onPrevious">上一页</button><button class="pagination-button {{catalogLoading || pageIndex + 1 >= pageCount ? 'is-disabled' : ''}}" disabled="{{catalogLoading || pageIndex + 1 >= pageCount}}" bindtap="onNext">下一页</button></view>
+  </block>
+  <navigator class="beginner-entry" url="/pages/beginner/beginner"><view><view class="section-title">第一次进健身房？</view><view class="muted">按部位查看新手教学视频</view></view><view class="row-chevron" aria-hidden="true"></view></navigator>
+  <view class="muted safety-note">插画仅供动作参考，收录不代表适合你的训练计划。</view>
+  </view>
+</view>
+<feed-skeleton id="feed-skeleton" />

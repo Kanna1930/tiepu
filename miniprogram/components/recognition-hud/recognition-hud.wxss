@@ -1,0 +1,22 @@
+.hud-card { position: relative; z-index: 3; padding: 26rpx; border: 1rpx solid rgba(255,255,255,.16); border-radius: 22rpx; background: var(--card-raised); color: var(--text-primary); box-shadow: var(--shadow-soft); box-sizing: border-box; animation: hud-enter .26s ease-out both; }
+.hud-status { display: flex; align-items: center; gap: 10rpx; color: var(--state-green); font-size: 22rpx; line-height: 1.4; }
+.hud-status-dot { width: 8rpx; height: 8rpx; border-radius: 50%; background: var(--state-green); }
+.hud-summary { display: flex; align-items: center; gap: 18rpx; margin-top: 14rpx; }
+.hud-summary-copy { flex: 1; min-width: 0; }
+.hud-photo { flex-shrink: 0; width: 132rpx; height: 132rpx; border: 1rpx solid rgba(255,255,255,.12); border-radius: var(--radius-control); background: var(--control-bg); }
+.hud-name { font-size: 34rpx; font-weight: 600; line-height: 1.35; }
+.hud-tags { display: flex; flex-wrap: wrap; gap: 10rpx; margin-top: 16rpx; }
+.hud-tag { padding: 6rpx 12rpx; border-radius: 8rpx; background: var(--control-bg); color: var(--text-body); font-size: 21rpx; line-height: 1.4; }
+.tag-difficulty { background: var(--accent-soft); color: var(--text-accent); }
+.hud-prompt { margin-top: 20rpx; color: var(--text-body); font-size: 24rpx; line-height: 1.6; }
+.hud-error { margin-top: 16rpx; padding: 14rpx; border-radius: 10rpx; background: rgba(255,59,48,.12); color: var(--state-red); font-size: 24rpx; line-height: 1.6; }
+.hud-actions { display: flex; gap: 14rpx; margin-top: 22rpx; }
+.hud-action { display: flex; align-items: center; justify-content: center; flex: 1; min-width: 0; min-height: 48px; padding: 12rpx 8rpx; margin: 0; font-size: 26rpx; line-height: 1.4; border-radius: var(--radius-control); white-space: nowrap; }
+.hud-action::after, .hud-details-toggle::after { border: 0; }
+.hud-reject { color: var(--text-body); background: var(--control-bg); }
+.hud-confirm { color: var(--accent-foreground); background: var(--accent-orange); font-weight: 600; }
+.hud-action-disabled { background: var(--disabled-bg); color: var(--disabled-text); }
+.hud-details-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; width: 100%; min-height: 44px; padding: 18rpx 0 0; margin: 0; background: transparent; color: var(--text-muted); text-align: left; font-size: 21rpx; line-height: 1.5; }
+.hud-details { padding-top: 12rpx; border-top: 1rpx solid var(--line-soft); color: var(--text-muted); font-size: 22rpx; line-height: 1.7; }
+@keyframes hud-enter { from { opacity: 0; transform: translateY(16rpx); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .hud-card { animation: none; } }

@@ -1,0 +1,4 @@
+{
+  "navigationBarTitleText": "器械库",
+  "usingComponents": { "feed-skeleton": "/components/feed-skeleton/feed-skeleton" }
+}

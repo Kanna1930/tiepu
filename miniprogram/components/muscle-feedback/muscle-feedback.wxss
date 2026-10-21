@@ -1,0 +1,26 @@
+:host { display: block; }
+.muscle-feedback { color: var(--text-body); font-size: 26rpx; }
+.feedback-heading { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; color: var(--text-primary); font-size: 30rpx; font-weight: 600; }
+.feedback-count { color: var(--text-accent); font-size: 24rpx; font-weight: 400; white-space: nowrap; }
+.body-canvas { position: relative; width: 100%; height: 0; padding-top: 75%; margin: 16rpx 0 20rpx; }
+.body-image { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.body-light { transition: opacity .45s ease; }
+.body-light--pulse { animation: muscle-glow 1.8s ease-out; }
+@keyframes muscle-glow { 0% { opacity: 0; filter: drop-shadow(0 0 2px rgba(255,94,30,.3)); } 30%,70% { opacity: var(--lit-opacity); filter: drop-shadow(0 0 9px rgba(255,94,30,.8)); } 50%,100% { opacity: var(--lit-opacity); filter: drop-shadow(0 0 2px rgba(255,94,30,.3)); } }
+.body-view-label { position: absolute; bottom: -12rpx; color: var(--text-muted); font-size: 22rpx; }
+.body-view-label--front { left: 23%; }.body-view-label--back { left: 70%; }
+.feedback-pop, .feedback-hint { margin-bottom: 20rpx; color: var(--text-accent); font-size: 26rpx; line-height: 1.6; text-align: center; }
+.feedback-pop { animation: feedback-pop .3s ease-out; }
+@keyframes feedback-pop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.goal-row { display: flex; justify-content: space-between; font-size: 24rpx; }
+.goal-track { height: 8rpx; margin: 12rpx 0 18rpx; border-radius: 999rpx; background: var(--line-soft); overflow: hidden; }
+.goal-fill { height: 100%; background: var(--accent-orange); border-radius: 999rpx; transition: width .3s ease; }
+.muscle-tags { display: flex; flex-wrap: wrap; gap: 10rpx; }
+.muscle-tag { padding: 6rpx 12rpx; color: var(--text-muted); background: var(--control-bg); border-radius: 8rpx; font-size: 22rpx; }
+.muscle-tag--lit { color: var(--text-accent); background: var(--accent-soft); }
+.feedback-note { margin-top: 16rpx; color: var(--text-muted); font-size: 24rpx; line-height: 1.6; }
+.muscle-feedback--compact { width: 106px; }
+.muscle-feedback--compact .body-canvas { margin: 0; }
+.compact-progress { text-align: center; color: var(--text-accent); font-size: 24rpx; line-height: 1.5; margin-top: 4rpx; }
+.compact-pop { position: absolute; right: -4rpx; top: -8rpx; padding: 2rpx 8rpx; border-radius: 8rpx; color: var(--text-accent); background: var(--card-bg); font-size: 24rpx; line-height: 1.5; animation: feedback-pop .3s ease-out; }
+@media (prefers-reduced-motion: reduce) { .body-light--pulse, .feedback-pop, .compact-pop { animation: none; }.body-light, .goal-fill { transition: none; } }

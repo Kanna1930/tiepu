@@ -1,0 +1,8 @@
+.rest-timer { position: fixed; z-index: 100; left: 24rpx; right: 24rpx; bottom: calc(92px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 16rpx; padding: 20rpx; background: var(--card-bg); border: 1px solid var(--line-soft); border-radius: var(--radius-control); box-shadow: var(--shadow-soft); color: var(--text-primary); box-sizing: border-box; }
+.timer-copy { flex: 1; min-width: 0; }
+.timer-title { font-size: 26rpx; font-weight: 600; line-height: 1.5; }
+.timer-label { font-size: 22rpx; color: var(--text-muted); margin-top: 8rpx; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.5; }
+.rest-timer .timer-skip { flex: 0 0 52px; width: 52px !important; min-width: 48px; min-height: 48px; line-height: 1.4; margin: 0; padding: 8rpx; font-size: 24rpx; background: var(--line-soft); color: var(--text-body); border-radius: var(--radius-control); display: flex; align-items: center; justify-content: center; }
+.timer-skip::after { border: 0; }
+.timer-title { font-size: 16px; }
+.timer-label, .rest-timer .timer-skip { font-size: 14px; }

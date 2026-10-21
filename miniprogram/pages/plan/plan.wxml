@@ -1,0 +1,111 @@
+<view class="page">
+  <view class="tab-content">
+  <view wx:if="{{planLoading}}" aria-label="正在读取本机训练计划">
+    <view class="training-status">今日记录 · {{loadingHeader.today}}<text class="training-status-copy">正在读取本机计划…</text></view>
+    <view class="feed-copy-frame"><view class="page-title feed-media-pending">{{loadingHeader.name}}</view><view class="feed-copy-placeholder" aria-hidden="true"></view></view>
+    <view class="feed-copy-frame"><view class="plan-meta feed-media-pending">{{loadingHeader.mode}} · 每周 {{loadingHeader.days}} 天 · 每次 {{loadingHeader.minutes}} 分钟</view><view class="feed-copy-placeholder" aria-hidden="true"></view></view>
+  </view>
+  <block wx:elif="{{hasPlan}}">
+    <view class="training-status">今日记录 · {{today}}<text class="training-status-copy">{{syncText}}</text></view>
+    <view class="page-title" animation="{{tabContentAnimation}}">{{plan.planName}}</view>
+    <view class="plan-meta">{{plan.trainingModeLabel}} · 每周 {{plan.daysPerWeek}} 天 · 每次 {{plan.sessionDurationMinutes}} 分钟</view>
+    <button class="plan-info-toggle" bindtap="onTogglePlanInfo" aria-expanded="{{planInfoExpanded}}"><text>计划说明与个性化安排</text><text>{{planInfoExpanded ? '−' : '+'}}</text></button>
+    <view wx:if="{{planInfoExpanded}}" class="card plan-info">
+      <view class="plan-source">{{approachText}}</view>
+      <view wx:for="{{plan.personalizationNotes}}" wx:key="*this" class="plan-personalization">{{item}}</view>
+      <view wx:if="{{plan.schedulingNote}}" class="plan-personalization">{{plan.schedulingNote}}</view>
+      <block wx:if="{{plan.trainingGuidance}}">
+        <view class="plan-personalization">适用边界：{{plan.trainingGuidance.scope}}</view>
+        <view class="plan-personalization">训练前：{{plan.trainingGuidance.warmup}}</view>
+        <view class="plan-personalization">日常活动：{{plan.trainingGuidance.cardio}}</view>
+        <view class="plan-personalization">每周复盘：{{plan.trainingGuidance.review}}</view>
+        <view class="plan-personalization">状态不佳：{{plan.trainingGuidance.regression}}</view>
+      </block>
+      <view class="plan-source">{{plan.sourceAttribution}}</view>
+      <view wx:for="{{plan.sources}}" wx:key="id" class="plan-source source-url">{{item.name}}<text selectable>{{item.url}}</text></view>
+      <view wx:if="{{!plan.sources && plan.sourceUrl}}" class="plan-source source-url"><text selectable>{{plan.sourceUrl}}</text></view>
+    </view>
+    <scroll-view class="week-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+      <view class="week-tabs"><button wx:for="{{weekTabs}}" wx:key="week" class="week-tab {{activeWeekIndex == index ? 'week-tab--active' : ''}}" aria-pressed="{{activeWeekIndex == index}}" data-index="{{index}}" bindtap="onSelectWeek"><view class="week-label">{{item.label}}</view><view class="week-focus">{{item.focus}}</view></button></view>
+    </scroll-view>
+    <view class="week-summary"><view class="section-title">第 {{activeWeek.week}} 周 · {{activeWeek.focus}}</view><view class="effort-chip">吃力程度参考 {{activeWeek.progression.rpe}} / 10</view></view>
+    <view wx:if="{{activeWeek.progressionNote}}" class="progression-note">{{activeWeek.progressionNote}}</view>
+    <view class="session-choice-label">选择今天跟练的训练日</view>
+    <scroll-view class="session-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+      <view class="session-tabs"><button wx:for="{{activeWeek.sessions}}" wx:key="id" class="session-tab {{activeSessionIndex === index ? 'session-tab--active' : ''}}" aria-pressed="{{activeSessionIndex === index}}" data-index="{{index}}" bindtap="onSelectSession">训练日 {{item.day}}</button></view>
+    </scroll-view>
+    <view class="card progress-card">
+      <button class="muscle-map-toggle" bindtap="onToggleMuscleMap" aria-expanded="{{showMuscleMap}}"><text>已记录 {{muscleFeedback.completedSets}} / {{muscleFeedback.totalSets}} 组</text><text class="map-toggle-action">{{showMuscleMap ? '收起肌群图 −' : '查看肌群图 +'}}</text></button>
+      <view wx:if="{{!showMuscleMap}}" class="goal-track"><view class="goal-fill" style="width:{{muscleFeedback.percent}}%;"></view></view>
+      <muscle-feedback wx:if="{{showMuscleMap}}" id="session-muscles" feedback="{{muscleFeedback}}" pulse-key="{{feedbackPulse}}" latest-label="{{latestLabel}}" />
+      <view wx:else class="progress-note">动作卡片上会点亮对应分区；百分比仅反映已记录组数。</view>
+    </view>
+
+    <block wx:for="{{activeWeek.sessions}}" wx:key="id" wx:for-item="session" wx:for-index="sessionIndex">
+    <view wx:if="{{activeSessionIndex === sessionIndex}}" class="card session-card">
+      <view class="session-heading">
+        <view class="session-day">训练日 {{session.day}} · {{session.durationMinutes}} 分钟</view>
+        <view class="section-title session-title">{{session.name}}</view>
+        <view class="session-focus">{{session.focus}}</view>
+      </view>
+      <view wx:if="{{session.timeBreakdown}}" class="session-time">热身 {{session.timeBreakdown.warmupMinutes}} 分钟 · 主训 {{session.timeBreakdown.mainMinutes}} 分钟 · 整理 {{session.timeBreakdown.cooldownMinutes}} 分钟</view>
+      <view wx:if="{{session.coachingNote}}" class="session-guidance">{{session.coachingNote}}</view>
+      <view wx:if="{{planInfoExpanded && session.minimumVersion}}" class="session-guidance">{{session.minimumVersion.note}}</view>
+      <view wx:for="{{session.sections}}" wx:key="type" wx:for-item="section" wx:for-index="sectionIndex" class="phase-block">
+        <view class="phase-title"><text class="phase-dot phase-dot--{{section.type}}"></text>{{section.type === 'activation' ? '准备活动' : section.type === 'main' ? '正式训练' : '整理拉伸'}}</view>
+        <view wx:for="{{section.exercises}}" wx:key="id" wx:for-item="exercise" wx:for-index="exerciseIndex" class="exercise-block">
+          <view class="exercise-heading">
+            <image wx:if="{{exercise.mediaId && teachingPosters[exercise.mediaId]}}" class="exercise-poster" src="{{teachingPosters[exercise.mediaId]}}" mode="aspectFit" lazy-load="{{true}}" data-id="{{exercise.mediaId}}" binderror="onPosterError" aria-label="{{exercise.name}}动作插画" />
+            <view class="exercise-heading-copy"><view class="exercise-name">{{exercise.name}}</view><view wx:if="{{exercise.targetText}}" class="exercise-target">练到：{{exercise.targetText}}</view></view>
+          </view>
+          <view class="exercise-meta">{{exercise.prescriptionText}}</view>
+          <view wx:if="{{section.type == 'main' && exercise.coachingCue}}" class="exercise-cue">{{exercise.coachingCue}}</view>
+          <view class="exercise-load">{{exercise.loadText}}</view>
+          <view wx:if="{{exercise.substitutionText}}" class="replacement-note">{{exercise.substitutionText}}</view>
+          <view wx:if="{{exercise.mediaSelectionText}}" class="replacement-note">{{exercise.mediaSelectionText}}</view>
+          <set-checkin id="checkin-{{sessionIndex}}-{{sectionIndex}}-{{exerciseIndex}}" completed-sets="{{exercise.completedSets}}" total-sets="{{exercise.totalSets}}" checked-sets="{{exercise.checkedSets}}" set-description="{{exercise.setDescription}}"
+            resting="{{resting}}" active-rest="{{restExerciseKey === exercise.teachingKey}}" remaining="{{restRemaining}}" total-seconds="{{restTotal}}"
+            feedback="{{exercise.muscleFeedback}}" pulse-key="{{restExerciseKey === exercise.teachingKey ? feedbackPulse : 0}}"
+            data-session-index="{{sessionIndex}}" data-section-index="{{sectionIndex}}" data-exercise-index="{{exerciseIndex}}" bind:complete="onCompleteSet" bind:toggle="onToggleSet" />
+          <view class="exercise-actions">
+            <button class="teaching-button" data-key="{{exercise.teachingKey}}" bindtap="onToggleTeaching" aria-expanded="{{expandedTeachingKey == exercise.teachingKey}}">{{expandedTeachingKey == exercise.teachingKey ? '收起要点' : '查看动作'}}</button>
+            <button wx:if="{{section.type == 'main'}}" class="substitute-button {{resting ? 'is-disabled' : ''}}" disabled="{{resting}}" data-session-index="{{sessionIndex}}" data-section-index="{{sectionIndex}}" data-exercise-index="{{exerciseIndex}}" bindtap="onSubstitute">被占？平替</button>
+          </view>
+          <view wx:if="{{expandedTeachingKey == exercise.teachingKey}}" class="teaching-panel">
+            <view wx:if="{{exercise.sourceLesson}}" class="exercise-cue">{{exercise.sourceLesson}}</view>
+            <block wx:if="{{exercise.guidance}}">
+              <view class="exercise-cue">{{exercise.guidance.effortNote}}</view>
+              <view wx:if="{{exercise.guidance.sideNote}}" class="exercise-cue">{{exercise.guidance.sideNote}}</view>
+              <view class="exercise-cue">如何进阶：{{exercise.guidance.progressionNote}}</view>
+              <view class="exercise-cue">{{exercise.guidance.loadNote}}</view>
+            </block>
+            <block wx:if="{{exercise.atlasTeaching}}">
+              <view class="teaching-title">动作图鉴：{{exercise.atlasTeaching.name}}</view>
+              <anatomical-demo exercise-id="{{exercise.atlasTeaching.id}}" embedded="{{true}}" />
+              <button wx:if="{{!exercise.atlasTeaching.supplemental}}" class="tutorial-button" data-key="{{exercise.teachingKey}}" bindtap="onOpenTutorial">查看完整动作教学</button>
+            </block>
+            <block wx:if="{{exercise.teaching}}">
+              <view class="teaching-title">{{exercise.name}} · 红绿避坑</view>
+              <compare-card correct-text="{{exercise.teaching.compareCards[0].mnemonic}}" wrong-text="{{exercise.teaching.compareCards[0].wrongText}}" consequence="{{exercise.teaching.compareCards[0].consequence}}" mnemonic="{{exercise.teaching.compareCards[0].mnemonic}}" />
+            </block>
+            <block wx:if="{{!exercise.atlasTeaching || exercise.atlasTeaching.supplemental}}">
+              <view class="teaching-missing">{{exercise.atlasTeaching ? '本机动作要点 · 配合上方新购动图' : '文字指导 · 暂无已核对的对应动图，不用相似动作顶替。'}}</view>
+              <view wx:for="{{textTeachingSteps}}" wx:key="*this" class="exercise-cue">{{index + 1}}. {{item}}</view>
+            </block>
+          </view>
+        </view>
+      </view>
+      <view wx:if="{{session.recoveryNote}}" class="session-guidance session-guidance--recovery">{{session.recoveryNote}}</view>
+    </view>
+    </block>
+    <button class="reassess-button {{resting ? 'is-disabled' : ''}}" disabled="{{resting}}" bindtap="onStartAssessment">重新评估并生成计划</button>
+    <view class="safety-note">{{plan.safetyNote}} 本小程序提供一般训练记录与指导，不替代医疗评估。</view>
+  </block>
+  <view wx:else class="empty-state">
+    <view class="empty-icon" aria-hidden="true"><view class="empty-icon-line"></view><view class="empty-icon-line"></view><view class="empty-icon-line"></view></view><view class="page-title empty-title">还没有训练计划</view>
+    <view class="body-text empty-copy">完成一次本地体态评估，即可生成四周训练课表。</view>
+    <button class="button-primary" bindtap="onStartAssessment">开始体态评估</button>
+  </view>
+  </view>
+  <rest-timer id="rest-timer" bindstatechange="onRestState" bindfinish="onRestFinish" />
+</view>

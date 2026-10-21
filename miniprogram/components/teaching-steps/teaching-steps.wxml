@@ -1,0 +1,33 @@
+<view wx:if="{{steps.length}}" class="teaching">
+  <view wx:if="{{diagram}}" class="diagram-panel">
+    <view class="diagram-caption">点橙色标记，找到要调的部位</view>
+    <view wx:if="{{!diagramFailed}}" class="diagram-canvas">
+      <image class="diagram-image" src="{{diagram.image}}" mode="aspectFit" binderror="onDiagramError" />
+      <button wx:for="{{diagram.parts}}" wx:key="id" data-part="{{item.id}}" bindtap="onPartTap"
+        class="part-target {{activePart === item.id ? 'part-target--active' : ''}} {{locating && activePart === item.id ? 'part-target--locating' : ''}}"
+        style="left:{{item.x}}%;top:{{item.y}}%;" aria-label="{{item.label}}，查看调节步骤">
+        <view class="part-dot"></view><view class="part-label">{{item.label}}</view>
+      </button>
+    </view>
+    <view wx:else class="diagram-fallback">示意图暂不可用，仍可点击下方步骤查看要点。</view>
+    <view class="diagram-note">{{diagram.note}}</view>
+  </view>
+  <scroll-view class="step-scroll" scroll-x enhanced show-scrollbar="{{false}}" scroll-into-view="{{scrollTarget}}" scroll-with-animation>
+    <view class="step-track">
+      <button wx:for="{{steps}}" wx:key="index" id="teaching-step-{{index}}" data-index="{{index}}" bindtap="onStepTap"
+        class="step-pill {{activeIndex === index ? 'step-pill--active' : ''}}" aria-label="{{item.title}}">
+        <text wx:if="{{item.title !== '步骤 ' + (index + 1)}}" class="pill-number">{{index + 1}}</text>{{item.title}}
+      </button>
+    </view>
+  </scroll-view>
+  <view wx:if="{{activeStep}}" class="step-panel">
+    <button class="step-fold" bindtap="onToggle" aria-expanded="{{expanded}}">
+      <text>{{activeStep.title}}</text><text class="fold-icon">{{expanded ? '−' : '+'}}</text>
+    </button>
+    <view wx:if="{{expanded}}" class="step-detail">
+      <view class="step-copy">{{activeStep.detail}}</view>
+      <button wx:if="{{diagram && activePart && !diagramFailed}}" class="locate-button" bindtap="onLocate">{{locating ? '正在高亮部位…' : '⌖ 高亮部位 · 3 秒'}}</button>
+    </view>
+  </view>
+  <view class="step-progress">{{activeIndex + 1}} / {{steps.length}} · 左右滑动查看其他步骤</view>
+</view>

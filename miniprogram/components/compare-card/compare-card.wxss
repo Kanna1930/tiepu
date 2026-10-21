@@ -1,0 +1,19 @@
+:host { display: block; }
+.compare-card { color: var(--text-body); font-size: 28rpx; }
+.compare-panel { width: 100%; margin: 0 0 16rpx; padding: 24rpx; border: 1px solid; border-radius: var(--radius-control); box-sizing: border-box; text-align: left; line-height: 1.7; }
+.compare-panel--correct { background: rgba(0,230,118,.08); border-color: rgba(0,230,118,.35); }
+.compare-panel--wrong { width: 100% !important; color: var(--text-body); background: rgba(255,59,48,.08); border-color: rgba(255,59,48,.4); min-height: 48px; font-size: 28rpx; }
+.compare-panel--wrong::after, .explanation-toggle::after { border: 0; }
+.compare-panel--warning { animation: warning-flash .35s ease-out; }
+@keyframes warning-flash { 0% { background: rgba(255,59,48,.3); transform: translateX(-2px); } 50% { transform: translateX(2px); } 100% { background: rgba(255,59,48,.08); transform: translateX(0); } }
+.panel-label { margin-bottom: 12rpx; font-size: 28rpx; font-weight: 600; color: var(--state-green); }
+.compare-panel--wrong .panel-label { color: var(--state-red); }
+.panel-content { display: flex; align-items: center; }
+.compare-image { flex-shrink: 0; width: 150rpx; height: 160rpx; margin-right: 20rpx; border-radius: var(--radius-control); background: var(--control-bg); }
+.panel-copy { flex: 1; min-width: 0; overflow-wrap: break-word; }
+.media-note { margin-top: 12rpx; font-size: 24rpx; color: var(--text-muted); line-height: 1.6; }
+.mnemonic { display: flex; flex-direction: column; padding: 12rpx 4rpx; line-height: 1.75; }
+.mnemonic-label { color: var(--state-green); font-size: 22rpx; }
+.explanation-toggle { width: 100% !important; display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; margin: 8rpx 0 0; padding: 12rpx 4rpx; color: var(--text-muted); background: transparent; text-align: left; font-size: 24rpx; line-height: 1.4; }
+.consequence { padding: 0 4rpx 16rpx; color: var(--text-body); line-height: 1.7; font-size: 24rpx; }
+@media (prefers-reduced-motion: reduce) { .compare-panel--warning { animation: none; } }

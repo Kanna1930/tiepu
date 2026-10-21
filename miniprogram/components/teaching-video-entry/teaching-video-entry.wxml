@@ -1,0 +1,5 @@
+<button class="video-entry {{compact ? 'video-entry--compact' : ''}}" catchtap="onOpen" aria-label="播放{{lessonTitle}}视频教学">
+  <view class="video-entry-icon"><view class="video-entry-play"></view></view>
+  <view class="video-entry-copy"><view class="video-entry-title">视频教学</view><view wx:if="{{!compact}}" class="video-entry-subtitle">{{lessonTitle}} · 点击进入播放</view></view>
+  <text class="video-entry-arrow">›</text>
+</button>

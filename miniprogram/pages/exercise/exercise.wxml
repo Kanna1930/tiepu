@@ -1,0 +1,23 @@
+<view class="page teaching-page">
+  <block wx:if="{{exercise}}">
+    <view class="chip">{{exercise.equipmentLabel}} · 新包动作图鉴</view><view class="page-title exercise-title">{{exercise.name}}</view>
+    <view wx:if="{{exercise.description}}" class="body-text muscles">{{exercise.description}}</view>
+    <view class="body-text muscles">主要肌群：{{exercise.targetMusclesText || exercise.targetMuscles}}</view>
+    <view wx:if="{{exercise.secondaryMuscles.length}}" class="muted secondary-muscles">辅助肌群：{{exercise.secondaryMuscles}}</view>
+    <anatomical-demo wx:if="{{anatomicalMedia}}" id="exercise-anatomy" exercise-id="{{exercise.id}}" bind:unavailable="onAnatomicalUnavailable" />
+    <view wx:if="{{loading}}" class="status" role="status">正在加载新包分步教学…</view><view wx:if="{{errorText}}" class="status" role="alert">{{errorText}}</view>
+    <view wx:if="{{teachingSteps.length}}" class="card steps-card"><view class="section-title">一步一步，慢慢来</view>
+      <teaching-steps id="exercise-steps" steps="{{teachingSteps}}" selected-index="{{selectedStep}}" bind:select="onSelectStep" />
+      <view class="translation-note">中文步骤来自素材包，尚未逐条经过教练审核；如有歧义，请由现场教练示范确认。</view>
+    </view>
+    <view wx:if="{{formGuide}}" class="card form-guide-card"><view class="section-title">这样做，少走弯路</view>
+      <compare-card id="exercise-compare" generic="{{true}}" correct-text="{{formGuide.correct}}" wrong-text="{{formGuide.wrong}}" />
+      <view class="translation-note">这是按类别整理的通用文字提醒，不是该动作的错误姿势实拍；请以动作步骤和现场教练核对为准。</view>
+    </view>
+    <view wx:if="{{exercise.safetyTips.length}}" class="card safety-card"><view class="section-title">安全提醒</view><view wx:for="{{exercise.safetyTips}}" wx:key="*this" class="safety-line">{{item}}</view></view>
+    <button class="retry-button" disabled="{{watched}}" bindtap="onMarkWatched">{{watched ? '✓ 已看过 · 保存在本机' : '标记本动作已看过'}}</button>
+    <button class="retry-button" disabled="{{loading}}" bindtap="onRetry">重新加载教学文字</button>
+    <view class="translation-note medical-note">观看不等于完成训练，不会自动打卡。本页不替代医生或康复师的评估。</view>
+  </block>
+  <view wx:elif="{{notFound}}" class="body-text empty-result">此旧动作已从新图鉴移除，不再提供旧素材。<button class="retry-button" bindtap="onBackToLibrary">返回新动作图鉴</button></view>
+</view>

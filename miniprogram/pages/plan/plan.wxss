@@ -1,0 +1,66 @@
+@import "../../styles/feed-loading.wxss";
+.page { padding-bottom: calc(240px + env(safe-area-inset-bottom)); }
+.training-status { font-size: 24rpx; color: var(--text-body); margin-bottom: 24rpx; }
+.training-status .training-status-copy { display: block; margin-top: 8rpx; color: var(--text-muted); font-size: 24rpx; }
+.page-title { font-size: 42rpx; }
+.plan-meta { margin: 16rpx 0; color: var(--text-muted); font-size: 24rpx; line-height: 1.6; }
+.plan-info-toggle, .muscle-map-toggle { display: flex; align-items: center; justify-content: space-between; gap: 14rpx; width: 100% !important; min-height: 48px; margin: 0 0 12rpx; padding: 12rpx 0; color: var(--text-body); background: transparent; font-size: 24rpx; line-height: 1.4; text-align: left; }
+.plan-info-toggle::after, .muscle-map-toggle::after { border: 0; }
+.plan-source, .plan-personalization { color: var(--text-muted); font-size: 24rpx; line-height: 1.7; margin-bottom: 12rpx; }
+.source-url { overflow-wrap: break-word; }
+.week-scroll, .session-scroll { width: 100%; white-space: nowrap; margin-bottom: 20rpx; }
+.week-tabs, .session-tabs { display: inline-flex; gap: 12rpx; padding: 4rpx 0; }
+.week-tab { display: flex; flex-direction: column; justify-content: center; width: auto !important; min-width: 48px; min-height: 48px; margin: 0; padding: 14rpx 22rpx; color: var(--text-muted); background: var(--card-bg); border: 1px solid var(--line-soft); border-radius: var(--radius-control); line-height: 1.4; }
+.week-tab::after, .session-tab::after { border: 0; }
+.week-tab--active, .session-tab--active { color: var(--text-primary); background: var(--accent-soft); border-color: var(--accent-orange); }
+.week-label { font-weight: 600; font-size: 26rpx; }.week-focus { margin-top: 4rpx; font-size: 24rpx; }
+.week-summary { margin: 24rpx 0 16rpx; }.week-summary .section-title { font-size: 30rpx; }
+.effort-chip { display: inline-block; color: var(--text-muted); font-size: 24rpx; }
+.progression-note { margin-bottom: 24rpx; color: var(--text-body); font-size: 24rpx; line-height: 1.7; }
+.session-choice-label { color: var(--text-muted); font-size: 24rpx; margin-bottom: 12rpx; }
+.session-tab { min-height: 48px; min-width: 48px; width: auto !important; margin: 0; padding: 12rpx 26rpx; color: var(--text-body); background: var(--control-bg); border: 1px solid transparent; border-radius: 999rpx; font-size: 25rpx; line-height: 1.4; }
+.session-tab--active { border-color: var(--accent-orange); color: var(--text-primary); background: var(--accent-soft); }
+.progress-card { padding: 20rpx 24rpx; }
+.muscle-map-toggle { margin: 0; }
+.muscle-map-toggle .map-toggle-action { color: var(--text-accent); font-size: 24rpx; }
+.goal-track { height: 8rpx; margin: 12rpx 0; background: var(--line-soft); border-radius: 999rpx; overflow: hidden; }
+.goal-fill { height: 100%; background: var(--accent-orange); transition: width .3s ease; }
+.progress-note { font-size: 24rpx; color: var(--text-muted); line-height: 1.6; }
+.session-card { padding: 0; background: transparent; border: 0; border-radius: 0; }
+.session-heading { margin: 28rpx 0 16rpx; }
+.session-day { color: var(--text-muted); font-size: 24rpx; font-weight: 600; margin-bottom: 8rpx; }
+.session-title { font-size: 32rpx; }.session-focus { color: var(--text-muted); font-size: 24rpx; line-height: 1.6; }
+.session-time { color: var(--text-muted); font-size: 24rpx; line-height: 1.6; margin: 16rpx 0; padding: 10rpx 18rpx; border-radius: 20rpx; background: var(--control-bg); font-variant-numeric: tabular-nums; }
+.session-guidance { color: var(--text-body); font-size: 24rpx; line-height: 1.7; margin: 16rpx 0; }
+.session-guidance--recovery { color: var(--text-muted); }
+.phase-block { margin-top: 28rpx; }
+.phase-title { display: flex; align-items: center; gap: 12rpx; margin-bottom: 18rpx; color: var(--text-primary); font-size: 28rpx; font-weight: 600; }
+.phase-dot { width: 12rpx; height: 12rpx; border-radius: 50%; background: var(--text-muted); }
+.phase-dot--activation { background: var(--state-green); }.phase-dot--main { background: var(--accent-orange); }.phase-dot--stretch { background: var(--text-body); }
+.exercise-block { padding: 22rpx; margin-bottom: 18rpx; background: var(--card-bg); border: 1rpx solid var(--line-soft); border-radius: var(--radius-control); }
+.exercise-name { color: var(--text-primary); font-weight: 600; font-size: 30rpx; margin-bottom: 10rpx; }
+.exercise-target, .exercise-meta { color: var(--text-muted); font-size: 24rpx; line-height: 1.7; }
+.exercise-cue, .exercise-load { color: var(--text-body); font-size: 24rpx; line-height: 1.7; margin-top: 10rpx; }
+.replacement-note { color: var(--state-green); font-size: 24rpx; line-height: 1.6; margin-top: 10rpx; }
+.exercise-actions { display: flex; gap: 12rpx; margin-top: 12rpx; }
+.exercise-actions .teaching-button, .exercise-actions .substitute-button { display: flex; align-items: center; justify-content: center; flex: 1; width: 100% !important; min-width: 48px; height: 64rpx; min-height: 48px; margin: 0; padding: 10rpx; color: var(--text-body); background: var(--control-bg); border-radius: var(--radius-control); line-height: 1.4; font-size: 22rpx; white-space: nowrap; }
+.exercise-actions .substitute-button { font-size: 22rpx; white-space: nowrap; height: 64rpx; min-height: 48px; color: var(--text-accent); background: var(--accent-soft); }
+.exercise-actions .substitute-button.is-disabled, .reassess-button.is-disabled { color: var(--text-muted) !important; background: var(--control-bg) !important; }
+.teaching-button::after, .substitute-button::after, .tutorial-button::after, .reassess-button::after { border: 0; }
+.teaching-panel { margin-top: 20rpx; }
+.teaching-title { color: var(--text-primary); font-size: 26rpx; margin-bottom: 16rpx; }
+.teaching-missing { padding: 18rpx; color: var(--text-body); background: var(--control-bg); font-size: 24rpx; line-height: 1.7; border-radius: var(--radius-control); }
+.tutorial-button, .reassess-button { display: flex; align-items: center; justify-content: center; width: 100% !important; min-height: 48px; padding: 12rpx 20rpx; color: var(--text-accent); background: var(--accent-soft); font-size: 26rpx; line-height: 1.5; border-radius: var(--radius-control); margin-top: 20rpx; }
+.safety-note { color: var(--text-muted); font-size: 24rpx; line-height: 1.7; margin-top: 24rpx; }
+.empty-state { padding-top: 100rpx; text-align: center; }.empty-icon { display: flex; flex-direction: column; justify-content: center; gap: 10rpx; width: 88rpx; height: 88rpx; padding: 18rpx; margin: 0 auto 28rpx; border: 3rpx solid var(--text-accent); border-radius: var(--radius-control); }.empty-icon-line { height: 3rpx; width: 100%; background: var(--text-accent); }.empty-copy { margin: 24rpx 0 36rpx; }.empty-state .button-primary { min-height: 48px; width: 100% !important; }
+@media (prefers-reduced-motion: reduce) { .goal-fill { transition: none; } }
+
+.exercise-heading { display:flex; align-items:center; gap:20rpx; margin-bottom:16rpx; }
+.exercise-heading-copy { flex:1; min-width:0; }
+.exercise-poster { width:124rpx; height:124rpx; flex-shrink:0; background:#FFFFFF; border-radius:24rpx; }
+.exercise-block { padding:28rpx; border-radius:var(--radius-card); background:var(--card-bg); border:0; }
+.week-tab--active, .session-tab--active { color:var(--text-accent); }
+.phase-title { margin-top:36rpx; }
+.training-status { padding-top:8rpx; }
+.teaching-panel .exercise-cue, .teaching-missing, .replacement-note { font-size: 14px; }
+.teaching-title, .tutorial-button { font-size: 16px; }

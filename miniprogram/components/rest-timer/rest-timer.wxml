@@ -1,0 +1,5 @@
+<view wx:if="{{visible}}" class="rest-timer" style="bottom:calc({{bottomInset}}px + env(safe-area-inset-bottom));" role="status">
+  <progress-ring id="rest-ring" percent="{{percent}}" value="{{remaining}}" />
+  <view class="timer-copy"><view class="timer-title">休息一下，再继续</view><view class="timer-label">{{label}}</view></view>
+  <button class="timer-skip" bindtap="stop">跳过</button>
+</view>

@@ -1,0 +1,154 @@
+<view class="page assessment-page">
+  <view class="page-title">体态评估</view>
+  <view class="body-text assessment-intro">本地立即生成四周计划，主动登录后可云端备份。</view>
+  <view class="step-track">
+    <view wx:for="{{stepTitles}}" wx:key="*this" class="step-label {{currentStep == index ? 'step-label--active' : ''}}">{{index + 1}} · {{item}}</view>
+  </view>
+  <swiper class="assessment-swiper" current="{{currentStep}}" disable-touch="{{true}}" duration="0">
+  <swiper-item>
+  <scroll-view scroll-y class="step-scroll">
+
+  <view class="card form-card screening-card">
+    <view class="section-title">开始前，确认是否适合这份计划</view>
+    <view class="field-label">适用年龄范围</view>
+    <view class="choice-row">
+      <button class="choice {{screeningAge === 'adult' ? 'choice--selected' : ''}}" data-field="screeningAge" data-value="adult" bindtap="onSafetySelect" aria-pressed="{{screeningAge === 'adult'}}">我在 18–55 岁</button>
+      <button class="choice {{screeningAge === 'outside' ? 'choice--selected' : ''}}" data-field="screeningAge" data-value="outside" bindtap="onSafetySelect" aria-pressed="{{screeningAge === 'outside'}}">不在此范围</button>
+    </view>
+    <view class="field-label section-gap">是否存在需要先评估的情况？</view>
+    <view class="hint">胸痛、异常气短、晕厥、异常心悸伴不适、进行性麻木无力、急性外伤、近期手术、医生要求的活动限制，或妊娠／产后及重大疾病专项训练需求。</view>
+    <view class="choice-row">
+      <button class="choice {{screeningRisk === 'clear' ? 'choice--selected' : ''}}" data-field="screeningRisk" data-value="clear" bindtap="onSafetySelect" aria-pressed="{{screeningRisk === 'clear'}}">以上情况均没有</button>
+      <button class="choice {{screeningRisk === 'restricted' ? 'choice--selected' : ''}}" data-field="screeningRisk" data-value="restricted" bindtap="onSafetySelect" aria-pressed="{{screeningRisk === 'restricted'}}">有其中一种情况</button>
+    </view>
+    <view wx:if="{{screeningError}}" class="screening-error" role="alert">{{screeningError}}</view>
+    <view class="hint">这不是医学诊断；未确认时不生成计划。两项回答仅用于本页判断，不保存或上传，重新评估需再次确认。</view>
+  </view>
+  <view class="card form-card">
+    <view class="section-title">身体数据</view>
+    <view class="field-label">性别</view>
+    <view class="choice-row gender-row">
+      <button wx:for="{{genders}}" wx:key="value" class="choice {{form.gender == item.value ? 'choice--selected' : ''}}" data-field="gender" data-value="{{item.value}}" bindtap="onSelectOption" aria-pressed="{{form.gender == item.value}}">{{item.label}}</button>
+    </view>
+    <view class="field-grid">
+      <view class="field-block">
+        <view class="field-label">身高（cm）</view>
+        <input class="number-input" type="digit" aria-label="身高，厘米" value="{{form.height}}" data-field="height" bindinput="onNumberInput" />
+      </view>
+      <view class="field-block">
+        <view class="field-label">体重（kg）</view>
+        <input class="number-input" type="digit" aria-label="体重，千克" value="{{form.weight}}" data-field="weight" bindinput="onNumberInput" />
+      </view>
+    </view>
+  </view>
+  </scroll-view>
+  </swiper-item>
+  <swiper-item>
+  <scroll-view scroll-y class="step-scroll">
+  <view class="card form-card">
+    <view class="section-title">训练基础</view>
+    <view class="choice-row">
+      <button
+        wx:for="{{fitnessLevels}}"
+        wx:key="value"
+        class="choice {{form.fitnessLevel == item.value ? 'choice--selected' : ''}}"
+        data-field="fitnessLevel"
+        data-value="{{item.value}}"
+        bindtap="onSelectOption"
+       aria-pressed="{{form.fitnessLevel == item.value}}">{{item.label}}</button>
+    </view>
+
+    <view class="hint">新手将使用较低强度与保守起步重量；有基础者逐周递进。</view>
+
+    <view class="field-label section-gap">目前可用的训练器材</view>
+    <view class="choice-row">
+      <button wx:for="{{trainingEnvironments}}" wx:key="value" class="choice choice--compact {{form.trainingEnvironment == item.value ? 'choice--selected' : ''}}" data-field="trainingEnvironment" data-value="{{item.value}}" bindtap="onSelectOption" aria-pressed="{{form.trainingEnvironment == item.value}}">{{item.label}}</button>
+    </view>
+
+    <view class="field-label section-gap">平时活动情况</view>
+    <view class="choice-row">
+      <button wx:for="{{dailyActivities}}" wx:key="value" class="choice choice--compact {{form.dailyActivity == item.value ? 'choice--selected' : ''}}" data-field="dailyActivity" data-value="{{item.value}}" bindtap="onSelectOption" aria-pressed="{{form.dailyActivity == item.value}}">{{item.label}}</button>
+    </view>
+    <view class="hint">请选择你通常能使用的器材。用于动作替换和热身提示；不需要提供工作单位或健康诊断。</view>
+  </view>
+  </scroll-view>
+  </swiper-item>
+  <swiper-item>
+  <scroll-view scroll-y class="step-scroll">
+  <view class="card form-card">
+    <view class="section-title">主要目标</view>
+    <view class="choice-row">
+      <button
+        wx:for="{{goals}}"
+        wx:key="value"
+        class="choice {{form.primaryGoal == item.value ? 'choice--selected' : ''}}"
+        data-field="primaryGoal"
+        data-value="{{item.value}}"
+        bindtap="onSelectOption"
+       aria-pressed="{{form.primaryGoal == item.value}}">{{item.label}}</button>
+    </view>
+  </view>
+  <view class="card form-card">
+    <view class="section-title">需要关注的体态</view>
+    <checkbox-group bindchange="onPostureChange">
+      <label wx:for="{{postureOptions}}" wx:key="value" class="check-row">
+        <checkbox value="{{item.value}}" checked="{{item.checked}}" color="#FF5722" />
+        <text>{{item.label}}</text>
+      </label>
+    </checkbox-group>
+    <view class="hint">可多选或不选。这些是你的主观关注项，只用于选择动作与提示，不代表体态诊断。</view>
+  </view>
+  </scroll-view>
+  </swiper-item>
+  <swiper-item>
+  <scroll-view scroll-y class="step-scroll">
+  <view class="card form-card">
+    <view class="section-title">训练安排</view>
+    <view class="field-label">每次时长</view>
+    <view class="choice-row choice-row--duration">
+      <button
+        wx:for="{{durations}}"
+        wx:key="*this"
+        class="choice choice--compact {{form.durationMinutes == item ? 'choice--selected' : ''}}"
+        data-field="durationMinutes"
+        data-value="{{item}}"
+        bindtap="onSelectOption"
+       aria-pressed="{{form.durationMinutes == item}}">{{item}} 分钟</button>
+    </view>
+
+    <view class="field-label section-gap">每周训练</view>
+    <view class="choice-row">
+      <button
+        wx:for="{{trainingDays}}"
+        wx:key="*this"
+        class="choice choice--compact {{form.daysPerWeek == item ? 'choice--selected' : ''}}"
+        data-field="daysPerWeek"
+        data-value="{{item}}"
+        bindtap="onSelectOption"
+       aria-pressed="{{form.daysPerWeek == item}}">{{item}} 天</button>
+    </view>
+
+    <view class="field-label section-gap">训练编排</view>
+    <view class="choice-row">
+      <button
+        wx:for="{{trainingModes}}"
+        wx:key="value"
+        class="choice choice--compact {{form.trainingMode == item.value ? 'choice--selected' : ''}}"
+        data-field="trainingMode"
+        data-value="{{item.value}}"
+        bindtap="onSelectOption"
+       aria-pressed="{{form.trainingMode == item.value}}">{{item.label}}</button>
+    </view>
+    <view class="hint">推拉腿固定每周 3 练；有基础者参考凯圣王与谭成义课表，新手使用基础变式。所有计划融合健康训练的热身、余力、进阶和复盘规则，按时间调整组数；不安排力竭追加组。内容来源在计划说明中注明。</view>
+  </view>
+  </scroll-view>
+  </swiper-item>
+  </swiper>
+  <view class="wizard-actions">
+    <button wx:if="{{currentStep > 0}}" class="previous-button" bindtap="onPrevious">上一步</button>
+    <button wx:if="{{currentStep < 3}}" class="button-primary next-button" bindtap="onNext">下一步</button>
+    <button wx:else class="button-primary next-button" disabled="{{submitting}}" bindtap="onSubmit">生成四周计划</button>
+  </view>
+  <view class="hint">{{currentStep + 1}} / 4 · 信息仅用于训练编排，可随时重新评估。</view>
+  <button class="reset-button" disabled="{{submitting}}" bindtap="onReset">恢复示例数据</button>
+</view>

@@ -1,0 +1,16 @@
+<view class="app-shell">
+  <scroll-view wx:if="{{mounted[0]}}" scroll-y class="panel-scroll {{activeIndex === 0 ? 'panel-active' : 'panel-parked'}}" aria-hidden="{{activeIndex !== 0}}" scroll-top="{{scrollTop[0]}}" data-index="0" bindscroll="onPanelScroll">
+    <home-panel id="panel-0" active="{{activeIndex === 0 && pageVisible}}" bindoverlaychange="onOverlayChange" bindpanelerror="onPanelError" bindscrolltop="onScrollTop" />
+  </scroll-view>
+  <scroll-view wx:if="{{mounted[1]}}" scroll-y class="panel-scroll {{activeIndex === 1 ? 'panel-active' : 'panel-parked'}}" aria-hidden="{{activeIndex !== 1}}" scroll-top="{{scrollTop[1]}}" data-index="1" bindscroll="onPanelScroll">
+    <plan-panel id="panel-1" active="{{activeIndex === 1 && pageVisible}}" bindoverlaychange="onOverlayChange" bindpanelerror="onPanelError" bindscrolltop="onScrollTop" />
+  </scroll-view>
+  <scroll-view wx:if="{{mounted[2]}}" scroll-y class="panel-scroll {{activeIndex === 2 ? 'panel-active' : 'panel-parked'}}" aria-hidden="{{activeIndex !== 2}}" scroll-top="{{scrollTop[2]}}" data-index="2" bindscroll="onPanelScroll">
+    <library-panel id="panel-2" active="{{activeIndex === 2 && pageVisible}}" bindoverlaychange="onOverlayChange" bindpanelerror="onPanelError" bindscrolltop="onScrollTop" />
+  </scroll-view>
+  <scroll-view wx:if="{{mounted[3]}}" scroll-y class="panel-scroll {{activeIndex === 3 ? 'panel-active' : 'panel-parked'}}" aria-hidden="{{activeIndex !== 3}}" scroll-top="{{scrollTop[3]}}" data-index="3" bindscroll="onPanelScroll">
+    <profile-panel id="panel-3" active="{{activeIndex === 3 && pageVisible}}" bindoverlaychange="onOverlayChange" bindpanelerror="onPanelError" bindscrolltop="onScrollTop" />
+  </scroll-view>
+  <view wx:if="{{panelError}}" class="shell-error" role="alert">{{panelError}}</view>
+  <persistent-dock id="persistent-dock" current-index="{{activeIndex}}" hidden="{{dockHidden}}" bindchange="onTabChange" />
+</view>

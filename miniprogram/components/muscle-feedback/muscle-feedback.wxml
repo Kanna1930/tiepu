@@ -1,0 +1,19 @@
+<view wx:if="{{feedback}}" class="muscle-feedback {{compact ? 'muscle-feedback--compact' : ''}}">
+  <view wx:if="{{!compact}}" class="feedback-heading"><text>每一组，都算数</text><text class="feedback-count">{{feedback.completedSets}} / {{feedback.totalSets}} 组</text></view>
+  <view class="body-canvas">
+    <image class="body-image" src="/images/workout/body-outline.svg" mode="aspectFit" />
+    <image wx:for="{{feedback.regions}}" wx:key="id" wx:if="{{item.completed}}" class="body-image body-light {{pulsing && item.recent ? 'body-light--pulse' : ''}}" src="{{item.image}}" mode="aspectFit" style="--lit-opacity:{{item.opacity}};opacity:{{item.opacity}};" />
+    <view wx:if="{{compact && pulsing}}" class="compact-pop">＋1 组</view>
+    <block wx:if="{{!compact}}"><view class="body-view-label body-view-label--front">正面</view><view class="body-view-label body-view-label--back">背面</view></block>
+  </view>
+  <view wx:if="{{compact}}" class="compact-progress">动作目标 {{feedback.percent}}%</view>
+  <block wx:else>
+  <view wx:if="{{pulsing && latestLabel}}" class="feedback-pop" role="status">{{latestLabel}} · ＋1 组</view>
+  <view wx:elif="{{!feedback.completedSets}}" class="feedback-hint">完成一组，点亮练到的部位</view>
+  <view wx:else class="feedback-hint">{{feedback.percent === 100 ? '本训练日目标已完成，给自己一个肯定' : '已保存，照自己的节奏继续'}}</view>
+  <view class="goal-row"><text>本训练日目标</text><text>{{feedback.percent}}%</text></view>
+  <view class="goal-track"><view class="goal-fill" style="width:{{feedback.percent}}%;"></view></view>
+  <view class="muscle-tags"><view wx:for="{{feedback.regions}}" wx:key="id" wx:if="{{item.total}}" class="muscle-tag {{item.completed ? 'muscle-tag--lit' : ''}}">{{item.label}} {{item.percent}}%</view></view>
+  <view class="feedback-note">分区示意 · 点亮与百分比仅代表已记录组数，不代表充血程度或身体测量。</view>
+  </block>
+</view>

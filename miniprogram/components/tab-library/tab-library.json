@@ -1,0 +1,6 @@
+{
+  "usingComponents": {
+    "feed-skeleton": "/components/feed-skeleton/feed-skeleton"
+  },
+  "component": true
+}

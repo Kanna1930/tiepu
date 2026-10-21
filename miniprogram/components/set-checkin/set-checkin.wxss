@@ -1,0 +1,22 @@
+:host { display: block; }
+.set-hint { margin-top:20rpx; color:var(--text-muted); font-size:24rpx; line-height:1.6; }
+.set-list { display:flex; flex-wrap:wrap; gap:12rpx; margin:24rpx 0; }
+.set-toggle { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6rpx; width:calc(50% - 6rpx) !important; min-height:64px; margin:0; padding:12rpx; border:1px solid var(--line-soft); border-radius:var(--radius-control); background:var(--control-bg); color:var(--text-body); font-size:26rpx; line-height:1.5; }
+.set-toggle::after { border:0; }
+.set-toggle--checked { border-color:var(--text-accent); color:var(--text-accent); background:var(--accent-soft); }
+.set-toggle--disabled { background:var(--disabled-bg); color:var(--disabled-text); }
+.set-check { width:26rpx; height:26rpx; border:1px solid currentColor; border-radius:8rpx; line-height:26rpx; font-size:24rpx; }
+.set-description { font-size:24rpx; }
+.set-toggle:active { transform:scale(.98); }
+@media(prefers-reduced-motion:reduce) { .set-toggle:active { transform:none; } }
+.set-overview { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; margin: 12rpx 0 16rpx; }
+.set-meta { display: flex; flex-direction: column; gap: 10rpx; font-size: 24rpx; color: var(--text-muted); }
+.set-current { font-size: 28rpx; font-weight: 600; color: var(--text-body); }
+.set-saved { color: var(--state-green); }
+.checkin .complete-button { display: flex; align-items: center; justify-content: center; gap: 16rpx; width: 100% !important; min-height: 56px; margin: 0; padding: 10rpx 16rpx; color: var(--accent-foreground); background: var(--accent-orange); font-size: 28rpx; font-weight: 600; line-height: 1.4; border-radius: var(--radius-control); }
+.complete-button::after { border: 0; }
+.checkin .complete-button--resting { background: var(--disabled-bg); color: var(--disabled-text); }
+.checkin .complete-button--done { background: var(--accent-soft); color: var(--state-green); }
+.checkin .complete-button--resting.complete-button--done { background: var(--disabled-bg); color: var(--disabled-text); }
+.set-toggle, .set-current, .checkin .complete-button { font-size: 16px; }
+.set-hint, .set-description, .set-meta { font-size: 14px; }

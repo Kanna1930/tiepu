@@ -1,0 +1,62 @@
+{
+  "pages": [
+    "pages/shell/shell",
+    "pages/index/index",
+    "pages/plan/plan",
+    "pages/category/category",
+    "pages/mine/mine",
+    "pages/detail/detail",
+    "pages/assessment/assessment",
+    "pages/exercises/exercises",
+    "pages/exercise/exercise",
+    "pages/beginner/beginner",
+    "pages/video/video",
+    "pages/follow/follow"
+  ],
+  "window": {
+    "backgroundTextStyle": "@backgroundTextStyle",
+    "navigationBarBackgroundColor": "@navigationBarBackgroundColor",
+    "navigationBarTitleText": "器械与体态指南",
+    "navigationBarTextStyle": "@navigationBarTextStyle",
+    "navigationStyle": "default",
+    "backgroundColor": "@backgroundColor"
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "@tabBarColor",
+    "selectedColor": "@tabBarSelectedColor",
+    "backgroundColor": "@tabBarBackgroundColor",
+    "borderStyle": "@tabBarBorderStyle",
+    "list": [
+      {
+        "pagePath": "pages/shell/shell",
+        "text": "精选",
+        "iconPath": "@tabHomeIcon",
+        "selectedIconPath": "@tabHomeIconActive"
+      },
+      {
+        "pagePath": "pages/plan/plan",
+        "text": "计划",
+        "iconPath": "@tabPlanIcon",
+        "selectedIconPath": "@tabPlanIconActive"
+      },
+      {
+        "pagePath": "pages/category/category",
+        "text": "器械库",
+        "iconPath": "@tabCategoryIcon",
+        "selectedIconPath": "@tabCategoryIconActive"
+      },
+      {
+        "pagePath": "pages/mine/mine",
+        "text": "我的",
+        "iconPath": "@tabMineIcon",
+        "selectedIconPath": "@tabMineIconActive"
+      }
+    ]
+  },
+  "style": "v2",
+  "darkmode": true,
+  "themeLocation": "theme.json",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

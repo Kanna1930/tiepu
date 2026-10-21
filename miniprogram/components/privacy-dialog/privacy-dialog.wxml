@@ -1,0 +1,12 @@
+<view wx:if="{{visible}}" class="privacy-mask" catchtouchmove="noop">
+  <view class="privacy-dialog" role="dialog" aria-modal="true" aria-label="微信隐私授权">
+    <view class="privacy-title">用户隐私保护指引</view>
+    <view class="privacy-copy">登录、照片识别和头像昵称填写会处理个人信息。请先阅读微信平台上的完整指引，再自主决定是否同意。</view>
+    <button class="privacy-link" bindtap="onOpen">阅读完整隐私保护指引</button>
+    <view class="privacy-copy">拒绝不会影响离线器械教学和本机计划。照片识别及训练样本归档还需要单独确认用途。</view>
+    <view class="privacy-actions">
+      <button class="privacy-reject" bindtap="onReject">暂不同意</button>
+      <button id="gymguide-privacy-agree" class="privacy-agree" open-type="agreePrivacyAuthorization" bindagreeprivacyauthorization="onAgree">阅读并同意</button>
+    </view>
+  </view>
+</view>

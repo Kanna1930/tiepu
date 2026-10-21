@@ -1,0 +1,11 @@
+{
+  "navigationBarTitleText": "精选",
+  "disableScroll": true,
+  "usingComponents": {
+    "home-panel": "/components/tab-home/tab-home",
+    "plan-panel": "/components/tab-plan/tab-plan",
+    "library-panel": "/components/tab-library/tab-library",
+    "profile-panel": "/components/tab-profile/tab-profile",
+    "persistent-dock": "/components/persistent-dock/persistent-dock"
+  }
+}

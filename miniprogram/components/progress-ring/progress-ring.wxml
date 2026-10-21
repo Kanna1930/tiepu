@@ -1,0 +1,3 @@
+<view class="progress-ring {{compact ? 'progress-ring--compact' : ''}}" style="{{ringStyle}}" aria-label="{{value}}{{unit}}">
+  <view class="ring-center"><text class="ring-number">{{value}}</text><text wx:if="{{!compact}}" class="ring-unit">{{unit}}</text></view>
+</view>

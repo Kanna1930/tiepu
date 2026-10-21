@@ -1,0 +1,23 @@
+.teaching-page { padding-bottom: calc(48rpx + env(safe-area-inset-bottom)); }
+.exercise-title { font-size: 42rpx; }
+.name-en, .secondary-muscles { font-size: 24rpx; line-height: 1.6; overflow-wrap: break-word; }
+.muscles { margin: 16rpx 0 8rpx; font-size: 26rpx; }
+.status { padding: 20rpx 0; color: var(--text-body); font-size: 26rpx; line-height: 1.7; }
+.advanced-note { color: var(--text-accent); padding: 20rpx 0; font-size: 26rpx; line-height: 1.7; }
+.steps-card, .pose-card, .form-guide-card { padding: 24rpx; margin-top: 24rpx; }
+.pose-swiper { height: 390rpx; margin-top: 16rpx; }
+.pose-label { font-size: 24rpx; color: var(--text-muted); margin-bottom: 12rpx; }
+.pose-image { width: 100%; height: 324rpx; display: block; border-radius: var(--radius-control); background: var(--control-bg); }
+.picture-placeholder, .video-placeholder { display: flex; align-items: center; justify-content: center; height: 280rpx; padding: 28rpx; color: var(--text-muted); font-size: 24rpx; background: var(--control-bg); border-radius: var(--radius-control); text-align: center; }
+.translation-note { margin-top: 16rpx; color: var(--text-muted); font-size: 24rpx; line-height: 1.7; }
+.english-toggle, .retry-button, .login-button { width: 100% !important; min-height: 48px; margin: 20rpx 0; padding: 12rpx 20rpx; color: var(--text-body); background: var(--control-bg); border-radius: var(--radius-control); font-size: 26rpx; line-height: 1.5; display: flex; align-items: center; justify-content: center; }
+.english-original { padding: 20rpx 0; color: var(--text-body); font-size: 24rpx; line-height: 1.8; overflow-wrap: break-word; }
+.english-original view { margin-bottom: 16rpx; }
+.exercise-video { display: block; width: 100%; height: 440rpx; margin-top: 20rpx; background: var(--bg-main); border-radius: var(--radius-control); }
+.video-button { width: 100% !important; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin-top: 20rpx; padding: 12rpx; color: var(--text-primary); background: var(--accent-orange); font-size: 28rpx; line-height: 1.5; border-radius: var(--radius-control); }
+.video-error { color: var(--state-red); margin-top: 16rpx; line-height: 1.6; font-size: 24rpx; }
+.safety-line { padding: 8rpx 0; font-size: 26rpx; color: var(--text-body); line-height: 1.7; }
+.medical-note { margin: 24rpx 0; }
+.empty-result { padding-top: 160rpx; }
+.original-media-toggle { width: 100% !important; min-height: 48px; margin: 0 0 24rpx !important; color: var(--text-body); background: var(--control-bg); font-size: 26rpx !important; line-height: 1.5 !important; display: flex; align-items: center; justify-content: center; padding: 12rpx !important; }
+.retry-button[disabled], .login-button[disabled], .video-button[disabled] { color: var(--disabled-text); background: var(--disabled-bg); opacity: 1; }

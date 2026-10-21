@@ -1,0 +1,73 @@
+<view class="page lens-page">
+  <view class="tab-content">
+  <view class="lens-header" animation="{{tabContentAnimation}}">
+    <view class="lens-kicker">GymGuide · 器械教学</view>
+    <view class="lens-title">{{cameraUnavailable ? '相机暂不可用' : '器械不会用？'}}<text wx:if="{{!cameraUnavailable}}" class="title-second-line">拍一下就懂。</text></view>
+  </view>
+
+  <view class="viewfinder {{busy ? 'is-scanning' : ''}} {{match ? 'has-match' : ''}} {{candidates.length ? 'has-candidates' : ''}}">
+    <image wx:if="{{photoPath && !match}}" class="photo-preview" src="{{photoPath}}" mode="aspectFit" binderror="onPreviewError" />
+    <view wx:if="{{!photoPath && !match}}" class="lens-placeholder">
+      <image wx:if="{{heroThumbnail}}" class="hero-illustration" src="{{heroThumbnail}}" mode="aspectFit" binderror="onHeroImageError" aria-label="器械推胸教学插画" />
+      <view wx:else class="hero-image-fallback"><image src="/images/tab_category.png" class="hero-fallback-icon" aria-hidden="true" /><text>器械教学</text></view>
+      <view class="placeholder-copy">{{cameraUnavailable ? '试试相册，或搜索器械名称。' : '拍下器械，从候选中选出它，查看调节方法与动作教学。'}}</view>
+    </view>
+    <view wx:if="{{busy && !match}}" class="scan-line"></view>
+
+    <recognition-hud id="recognition-hud" class="recognition-hud" wx:if="{{match}}" match="{{match}}" confidence-text="{{confidenceText}}" photo-size="{{photoSize}}" photo-path="{{photoPath}}" busy="{{busy}}" confirming="{{confirming}}" error-text="{{errorText}}" bindconfirm="onConfirmMatch" bindreject="onBackToCandidates" />
+
+    <button wx:if="{{!match && !candidates.length}}" class="button-primary hero-capture" bindtap="onTakePhoto" disabled="{{busy || confirming}}" aria-label="拍照识别器械"><view class="camera-symbol"><view class="camera-lens"></view></view><text>{{busy ? '识别中…' : '拍照识别'}}</text></button>
+    <view class="frame-bottom"><text>{{confirming ? '正在保存你确认的器械…' : busy ? statusText : match ? '核对名称与结构，再打开教学' : candidates.length ? '请在下方选择你拍的器械' : '支持 ' + equipmentCount + ' 种器械 · 请避开人脸'}}</text></view>
+  </view>
+
+  <view wx:if="{{candidates.length && !match}}" class="candidate-panel">
+    <view class="section-title">选出你拍的器械</view>
+    <view class="candidate-hint">{{candidates.length === 3 ? '这 3 台器械最接近，按相似程度排列。' : '目前只找到 ' + candidates.length + ' 个有依据的候选。'}}对照把手、座椅与连接结构选择；AI 可能认错。</view>
+    <button wx:for="{{candidates}}" wx:key="id" class="candidate-option" data-id="{{item.id}}" bindtap="onSelectCandidate" disabled="{{busy || confirming}}" aria-label="{{item.name}}，选择这台器械">
+      <image wx:if="{{item.thumbnail}}" class="candidate-thumb" src="{{item.thumbnail}}" mode="aspectFit" lazy-load="{{true}}" data-id="{{item.id}}" binderror="onCandidateImageError" aria-label="{{item.name}}教学参考插画" />
+      <view wx:else class="candidate-thumb candidate-thumb--empty"><text>{{index + 1}}</text></view>
+      <view class="candidate-copy"><text class="candidate-name">{{item.name}}</text><text class="candidate-description">{{item.description}}</text></view>
+      <view class="candidate-chevron" aria-hidden="true"></view>
+    </button>
+    <picker range="{{allEquipment}}" range-key="name" bindchange="onPickEquipment" disabled="{{busy || confirming}}"><view class="candidate-retry candidate-manual" role="button">都不是，从全部器械中选择</view></picker>
+    <button class="candidate-retry" bindtap="onRejectMatch" disabled="{{busy || confirming}}">不确定，取消并重拍</button>
+  </view>
+  <view wx:if="{{manualPick && !candidates.length && !busy}}" class="candidate-panel">
+    <picker range="{{allEquipment}}" range-key="name" bindchange="onPickEquipment"><view class="candidate-retry candidate-manual" role="button">手动选择器械</view></picker>
+  </view>
+
+  <view wx:if="{{errorText && !match}}" class="lens-error" role="alert">{{errorText}}</view>
+
+  <view class="capture-actions">
+    <button class="album-button capture-action" bindtap="onChoosePhoto" disabled="{{busy || match || candidates.length || confirming}}" aria-label="从相册选择器械照片">
+      <view class="album-symbol"><view class="album-sun"></view><view class="album-mountain"></view></view>
+      <text>相册选图</text>
+    </button>
+    <button class="library-button capture-action" bindtap="onOpenLibrary" disabled="{{busy || confirming}}" aria-label="进入器械库搜索"><image src="/images/tab_category.png" class="shortcut-icon" aria-hidden="true" /><text>器械速查</text></button>
+  </view>
+
+  <navigator class="follow-entry" url="/pages/follow/follow" aria-label="打开谭成义训练教学专栏">
+    <view class="follow-entry-copy"><view class="follow-entry-title">谭成义 · 跟练专栏</view><view class="follow-entry-summary">推、拉、腿 · 逐组记录与休息计时</view></view><view class="follow-entry-action">开始跟练<view class="follow-entry-arrow" aria-hidden="true"></view></view>
+  </navigator>
+  <view class="quick-entries">
+    <navigator class="quick-entry assessment-entry" url="/pages/assessment/assessment"><view class="quick-title">找到你的训练节奏<text class="entry-arrow">›</text></view><text class="quick-copy">四步评估 · 四周计划</text></navigator>
+    <navigator class="quick-entry beginner-entry" url="/pages/beginner/beginner"><view class="quick-title">第一次进健身房<text class="entry-arrow">›</text></view><text class="quick-copy">按部位查看教学视频</text></navigator>
+  </view>
+  <button class="lens-info" bindtap="onLensInfo"><text>使用说明与照片用途</text></button>
+  </view>
+</view>
+
+<view wx:if="{{consentVisible}}" class="photo-consent-mask" catchtouchmove="noop">
+  <view class="photo-consent-sheet" role="dialog" aria-modal="true" aria-label="确认照片用途">
+    <view class="sheet-handle"></view>
+    <view class="sheet-title">识别前，确认照片用途</view>
+    <view class="sheet-copy">只拍器械，避开人脸。识别需联网；照片会上传云端并发送智谱进行识别。</view>
+    <checkbox-group bindchange="onConsentChange">
+      <label class="photo-consent-row"><checkbox class="photo-consent-check" value="agree" checked="{{consent}}" color="#FF5E1E" /><text>我同意上述照片用途；仅在我确认器械后，将压缩照片及标签保存为训练样本，用于改善器械识别。</text></label>
+    </checkbox-group>
+    <view class="sheet-note">候选需你核对并确认；取消或未确认不加入训练集。教学只提供一般训练指导，不提供医疗诊断或治疗。</view>
+    <view wx:if="{{consentError}}" class="consent-error" role="alert">{{consentError}}</view>
+    <view class="consent-actions"><button class="consent-cancel consent-action" bindtap="onCancelPhotoConsent">暂不识别</button><button class="consent-continue consent-action" bindtap="onContinuePhotoConsent">继续</button></view>
+  </view>
+</view>
+<privacy-dialog visible="{{privacyVisible}}" bindagree="onPrivacyAgree" bindreject="onPrivacyReject" bindopen="onOpenPrivacy" />

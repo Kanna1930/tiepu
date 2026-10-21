@@ -1,0 +1,16 @@
+<view wx:if="{{sketch}}" class="sketch">
+  <view class="sketch-heading"><text>简笔动作示意</text><text class="view-tag">{{sketch.view}} · 预览</text></view>
+  <view class="sketch-stage {{expanded ? 'sketch-stage--large' : ''}}">
+    <canvas wx:if="{{!canvasFailed}}" id="sketch-canvas" type="2d" class="sketch-canvas" />
+    <image wx:if="{{canvasFailed && !posterFailed}}" class="sketch-poster" src="{{pose === 1 ? sketch.endPoster : sketch.poster}}" mode="aspectFit" binderror="onPosterError" />
+    <view wx:if="{{canvasFailed && posterFailed}}" class="sketch-error">示意图暂不可用，下方原教学仍可查看。</view>
+  </view>
+  <view class="sketch-cue">{{sketch.cue}}</view>
+  <view class="sketch-controls">
+    <button class="sketch-play" disabled="{{!ready}}" bindtap="onPlay">{{playing ? '暂停' : '▶ 播放'}}</button>
+    <button data-pose="0" class="sketch-control" bindtap="onPose">起始姿势</button>
+    <button data-pose="1" class="sketch-control" bindtap="onPose">结束姿势</button>
+  </view>
+  <view class="sketch-controls sketch-controls--secondary"><button class="sketch-control" bindtap="onSpeed">{{speed === 1 ? '切换慢速' : '慢速 · 切回正常'}}</button><button class="sketch-control" bindtap="onExpand">{{expanded ? '收起大图' : '放大查看'}}</button></view>
+  <view class="sketch-note">{{sketch.note}} 橙色只是绘图强调色，不表示目标肌群或肌肉激活强度。点击后演示三轮即停止。</view>
+</view>

@@ -1,0 +1,26 @@
+.teaching-page { padding-bottom: calc(48rpx + env(safe-area-inset-bottom)); }
+.hero-meta { display: flex; align-items: center; gap: 20rpx; }
+.hero-copy { flex: 1; min-width: 0; }
+.hero-meta .page-title { font-size: 42rpx; }
+.hero-meta .body-text { font-size: 24rpx; }
+.hero-image { flex-shrink: 0; width: 144rpx; height: 164rpx; border-radius: var(--radius-control); background: var(--card-bg); }
+.hero-image--anatomical { background: #FFFFFF; }
+.muscle-row { display: flex; flex-wrap: wrap; gap: 10rpx; margin: 20rpx 0 28rpx; }
+.muscle-chip { padding: 6rpx 14rpx; border-radius: 999rpx; background: var(--control-bg); color: var(--text-body); font-size: 24rpx; }
+.setup-card, .compare-section { padding: 24rpx; }
+.demo-card .muted { font-size: 24rpx; line-height: 1.7; }
+.demo-video { display: block; width: 100%; height: 440rpx; margin: 20rpx 0; background: var(--bg-main); border-radius: var(--radius-control); }
+.demo-play-button { width: 100% !important; min-height: 48px; margin-top: 20rpx; font-size: 28rpx; line-height: 1.4; }
+.video-error { margin-top: 16rpx; color: var(--state-red); font-size: 24rpx; line-height: 1.6; }
+.pose-swiper { height: 390rpx; margin-top: 16rpx; }
+.pose-label { font-size: 24rpx; color: var(--text-muted); margin-bottom: 12rpx; }
+.pose-image { width: 100%; height: 324rpx; display: block; background: var(--control-bg); border-radius: var(--radius-control); }
+.safety-card { background: var(--card-bg); }
+.safety-row { display: flex; gap: 14rpx; margin-top: 14rpx; }
+.safety-dot { flex-shrink: 0; width: 8rpx; height: 8rpx; margin-top: 16rpx; border-radius: 50%; background: var(--accent-orange); }
+.safety-text { flex: 1; color: var(--text-body); font-size: 26rpx; line-height: 1.7; }
+.medical-note { margin-top: 24rpx; padding-top: 18rpx; border-top: 1rpx solid var(--line-soft); color: var(--text-muted); font-size: 24rpx; line-height: 1.7; }
+.empty-state { padding-top: 160rpx; text-align: center; }
+.empty-copy { margin: 20rpx 0 32rpx; }
+.empty-state button { min-height: 48px; }
+.original-media-toggle { width: 100% !important; min-height: 48px; margin: 0 0 24rpx !important; color: var(--text-body); background: var(--control-bg); font-size: 26rpx !important; line-height: 1.5 !important; display: flex; align-items: center; justify-content: center; padding: 12rpx !important; }

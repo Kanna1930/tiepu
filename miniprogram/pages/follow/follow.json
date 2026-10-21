@@ -1,0 +1,1 @@
+{ "navigationBarTitleText": "谭成义跟练专栏", "usingComponents": { "anatomical-demo": "/components/anatomical-demo/anatomical-demo", "set-checkin": "/components/set-checkin/set-checkin", "rest-timer": "/components/rest-timer/rest-timer" } }
