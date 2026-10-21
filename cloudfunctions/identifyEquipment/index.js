@@ -4,7 +4,7 @@ const vision = require('./vision')
 const catalog = require('./catalog')
 const quota = require('./recognition-quota')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
-const MAX_BYTES = 512 * 1024
+const MAX_BYTES = 2 * 1024 * 1024
 let ready
 
 function failure(code, message) { return { success: false, code, message } }
@@ -97,7 +97,7 @@ exports.main = async (event = {}) => {
         return failure('INVALID_FILE', '照片路径无效')
       }
       const image = await cloud.downloadFile({ fileID: event.fileID })
-      if (!validImage(image.fileContent)) return failure('INVALID_IMAGE', '请上传不超过512KB的真实JPEG或PNG照片')
+      if (!validImage(image.fileContent)) return failure('INVALID_IMAGE', '请上传不超过2MB的真实JPEG或PNG照片')
       // Send the exact validated bytes instead of depending on a third-party fetch
       // of an expiring cloud URL. GLM-4.6V-FlashX supports image data URLs.
       const mime = image.fileContent[0] === 255 ? 'image/jpeg' : 'image/png'
@@ -165,7 +165,7 @@ exports.main = async (event = {}) => {
     if (['observation', 'classification'].includes(error.modelStage)) {
       const diagnostics = { stage: error.modelStage }
       if (['json', 'schema', 'truncated', 'envelope', 'content_size', 'response_size'].includes(error.formatIssue)) diagnostics.issue = error.formatIssue
-      if (Number.isFinite(error.modelElapsedMs)) diagnostics.elapsedMs = Math.max(0, Math.min(12000, error.modelElapsedMs))
+      if (Number.isFinite(error.modelElapsedMs)) diagnostics.elapsedMs = Math.max(0, Math.min(18000, error.modelElapsedMs))
       if (Number.isInteger(error.httpStatus) && error.httpStatus >= 400 && error.httpStatus <= 599) diagnostics.httpStatus = error.httpStatus
       if (/^\d{4}$/.test(error.providerCode || '')) diagnostics.providerCode = error.providerCode
       if (['object', 'apparatus', 'resistance_path', 'is_clear', 'subject_count', 'features_count', 'features_value', 'features_duplicate',

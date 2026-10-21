@@ -1,11 +1,12 @@
 const https = require('https')
 const catalog = require('./catalog')
 const CATALOG_VERSION = 'hardware-atlas-20261010-v2'
-// v10 ranks alternatives for user selection; invalidate tickets from the old policy.
-const PROMPT_VERSION = 'hardware-top3-v10'
-// User explicitly authorized FlashX after the bounded real-photo comparison.
+// v11: the observation stage no longer vetoes classification; wider image and time budgets.
+const PROMPT_VERSION = 'hardware-top3-v11'
+// The user authorized the full model on 2026-10-21 to improve recognition accuracy
+// (the earlier bounded comparison had selected the FlashX tier for cost/speed).
 // Fixed server-side model; failures never trigger another model or extra retry.
-const MODEL = 'glm-4.6v-flashx'
+const MODEL = 'glm-4.6v'
 const PATHS = ['free_barbell', 'guided_barbell', 'fixed_machine', 'cable', 'cardio', 'unknown']
 const FEATURES = ['free_bar', 'guide_rails', 'rigid_lever', 'cable_link', 'high_pulley', 'low_pulley',
   'overhead_bar', 'chest_handles', 'thigh_pad', 'backrest', 'flat_bench', 'inclined_bench', 'declined_bench',
@@ -119,7 +120,7 @@ function parseResult(content) {
   candidates.sort((a, b) => b.confidence - a.confidence)
   const other = candidates.find(item => item.equipment_id !== value.equipment_id)
   const reason = ['clear', 'unclear', 'multiple', 'unsupported', 'ambiguous'].includes(value.reason) ? value.reason : 'unclear'
-  const matched = value.is_matched && entry.resistancePath === resistancePath && resistancePath !== 'unknown' && value.confidence >= 0.7 && (!other || value.confidence - other.confidence >= 0.12) && reason === 'clear'
+  const matched = value.is_matched && entry.resistancePath === resistancePath && resistancePath !== 'unknown' && value.confidence >= 0.6 && (!other || value.confidence - other.confidence >= 0.08) && reason === 'clear'
   return { is_matched: !!matched, equipment_id: matched ? entry.id : null, equipment_name: matched ? entry.name : '',
     confidence: value.confidence, resistance_path: resistancePath, reason: matched ? 'clear' : reason === 'clear' ? 'ambiguous' : reason,
     candidates: ['multiple', 'unsupported'].includes(reason) ? [] : candidates.slice(0, 3),
@@ -187,33 +188,33 @@ function completion(imageURL, apiKey, prompt, maxTokens, remainingMs, model = MO
 
 async function identifyWithModel(imageURL, apiKey, model, ledger) {
   const started = Date.now()
-  const remaining = () => 12000 - (Date.now() - started)
+  const remaining = () => 18000 - (Date.now() - started)
   // Diagnostics contain only fixed labels and elapsed time, never model text or media.
   async function stage(name, prompt, tokens, parse) {
     try { return parse(await completion(imageURL, apiKey, prompt, tokens, remaining(), model, ledger)) }
     catch (error) {
       error.modelStage = name
-      error.modelElapsedMs = Math.max(0, Math.min(12000, Date.now() - started))
+      error.modelElapsedMs = Math.max(0, Math.min(18000, Date.now() - started))
       if (error.message === 'MODEL_FORMAT' && !error.formatIssue) error.formatIssue = 'schema'
       throw error
     }
   }
   const observation = await stage('observation', OBSERVATION_PROMPT, 240, parseObservation)
   if (ledger) ledger.evidence = observation
-  const missingConnection = observation.resistance_path === 'guided_barbell' && !observation.features.includes('guide_rails') ||
-    observation.resistance_path === 'free_barbell' && !observation.features.includes('free_bar')
-  if (observation.subject_count !== 1 || !observation.is_clear || missingConnection) {
+  if (observation.subject_count !== 1) {
     return { is_matched: false, equipment_id: null, equipment_name: '', confidence: 0,
-      resistance_path: observation.resistance_path, reason: observation.subject_count === 0 ? 'unsupported' :
-        observation.subject_count > 1 ? 'multiple' : 'unclear', candidates: [], evidence: observation }
+      resistance_path: observation.resistance_path, reason: observation.subject_count === 0 ? 'unsupported' : 'multiple',
+      candidates: [], evidence: observation }
   }
   const result = await stage('classification', buildPrompt(observation), 650, parseResult)
-  if (observation.resistance_path === 'unknown' || result.resistance_path !== observation.resistance_path) {
+  // The observation is advisory evidence only: the classification stage sees
+  // the original photo, so a resistance-path disagreement between the two
+  // stages must not void its result by itself. No label is saved until the
+  // user explicitly chooses + confirms.
+  if (!observation.is_clear) {
+    // A genuinely unclear photo yields candidates for the user, never an auto-match.
     result.is_matched = false; result.equipment_id = null; result.equipment_name = ''
-    result.reason = observation.resistance_path === 'unknown' ? 'unclear' : 'ambiguous'
-    result.resistance_path = observation.resistance_path
-    // Keep independently ranked alternatives even when the two model stages
-    // disagree. No label is saved until the user explicitly chooses + confirms.
+    if (result.reason === 'clear') result.reason = 'unclear'
   }
   result.evidence = observation
   return result
