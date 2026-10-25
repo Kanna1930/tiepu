@@ -1,0 +1,21 @@
+<view class="page training-page {{experienceMode === 'B' ? 'experience-professional' : ''}}">
+  <view class="page-title">你的训练安排</view><view class="training-note">修改用于以后开始的训练，已经保存的历史不受影响。</view>
+  <view wx:if="{{templates.length && !title && !exercises.length}}">
+    <view class="section-title">先选一份示例</view>
+    <view class="training-caption">选择后先编辑，保存前不会加入你的课表。也可以跳过，直接添加动作。</view>
+    <button wx:for="{{templates}}" wx:key="id" class="training-secondary" data-id="{{item.id}}" bindtap="onTemplate">使用{{item.title}}</button>
+  </view>
+  <view wx:if="{{fromTemplate}}" class="training-note">这是可编辑示例，沿用动作库默认组数与次数，不是个人评估结果。请按自己的安排修改，实际重量在训练时填写。</view>
+  <input class="training-input" value="{{title}}" maxlength="100" placeholder-class="training-placeholder" placeholder="课表名称，例如：上肢 A" bindinput="onTitle" aria-label="课表名称" />
+  <view wx:for="{{exercises}}" wx:key="id" wx:for-item="exercise" class="training-exercise">
+    <view class="training-exercise-title">{{index + 1}}. {{exercise.name}}</view>
+    <view wx:if="{{exercise.group}}" class="training-group">超级组 · 两个动作交替完成，整轮结束后休息</view>
+    <view class="training-fields"><view class="training-field"><text>组数／轮数</text><input class="training-input" type="number" value="{{exercise.sets}}" data-index="{{index}}" data-field="sets" bindinput="onField" aria-label="组数" /></view><view class="training-field"><text>目标次数</text><input class="training-input" value="{{exercise.targetReps}}" maxlength="30" data-index="{{index}}" data-field="targetReps" bindinput="onField" aria-label="目标次数" /></view><view class="training-field"><text>休息（秒）</text><input class="training-input" type="number" value="{{exercise.restSeconds}}" data-index="{{index}}" data-field="restSeconds" bindinput="onField" aria-label="休息秒数" /></view></view>
+    <picker range="{{meaningOptions}}" value="{{exercise.meaningIndex || 0}}" data-index="{{index}}" bindchange="onMeaning"><view class="training-secondary">重量含义：{{meaningOptions[exercise.meaningIndex || 0]}}</view></picker>
+    <picker range="{{kindOptions}}" value="{{exercise.kindIndex || 0}}" data-index="{{index}}" bindchange="onKind"><view class="training-secondary">记录类型：{{kindOptions[exercise.kindIndex || 0]}}</view></picker>
+    <view class="training-actions"><button class="training-link" data-index="{{index}}" data-direction="-1" bindtap="onMove" disabled="{{index === 0}}">上移</button><button class="training-link" data-index="{{index}}" data-direction="1" bindtap="onMove" disabled="{{index === exercises.length - 1}}">下移</button><button class="training-link" data-index="{{index}}" bindtap="onGroup">{{exercise.group ? '解除超级组' : '与下个动作组成超级组'}}</button><button class="training-link" data-index="{{index}}" bindtap="onRemove">移除</button></view>
+  </view>
+  <picker range="{{choices}}" range-key="name" bindchange="onAdd"><view class="training-secondary">添加动作</view></picker>
+  <view class="training-note">超级组的动作间不自动计时；每轮结束使用第二个动作的休息时间。请按你的计划设置，不确定时先使用普通组。</view>
+  <view wx:if="{{errorText}}" class="training-error" role="alert">{{errorText}}</view><button class="button-primary" bindtap="onSave">保存课表</button>
+</view>

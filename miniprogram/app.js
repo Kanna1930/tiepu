@@ -22,10 +22,15 @@ App({
     if (this._rememberedOpenid) this.globalData.sessionRestorePromise = this.restoreSession(this._rememberedOpenid)
     if (wx.onNetworkStatusChange) wx.onNetworkStatusChange(({ isConnected }) => {
       if (!isConnected) return
-      if (this.globalData.authenticated) profileSync.syncNow()
+      if (this.globalData.authenticated) { profileSync.syncNow(); require('./utils/training-sync').syncNow() }
       else if (this._rememberedOpenid && this.globalData.sessionRestoreFailed) {
         this.globalData.sessionRestorePromise = this.restoreSession(this._rememberedOpenid)
       }
+    })
+    // Native navigation and checkbox colors do not inherit WXSS theme variables.
+    if (wx.onThemeChange) wx.onThemeChange(({ theme }) => {
+      const pages = getCurrentPages()
+      require('./utils/experience-mode').refreshTheme(pages[pages.length - 1], theme)
     })
   },
 
@@ -36,7 +41,7 @@ App({
     if (this._restoreRequest) this._restoreRequest.then(result => {
       if (result && result.success) profileSync.syncNow()
     })
-    else if (this.globalData.authenticated) profileSync.syncNow()
+    else if (this.globalData.authenticated) { profileSync.syncNow(); require('./utils/training-sync').syncNow() }
   },
 
   // A previous, explicit sign-in may be restored; it never reads profile data or auto-creates a session.

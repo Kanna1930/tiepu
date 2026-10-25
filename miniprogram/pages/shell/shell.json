@@ -3,6 +3,7 @@
   "disableScroll": true,
   "usingComponents": {
     "home-panel": "/components/tab-home/tab-home",
+    "advanced-panel": "/components/tab-advanced/tab-advanced",
     "plan-panel": "/components/tab-plan/tab-plan",
     "library-panel": "/components/tab-library/tab-library",
     "profile-panel": "/components/tab-profile/tab-profile",

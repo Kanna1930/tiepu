@@ -7,7 +7,7 @@ const ITEMS = [
 function valid(index) { return Number.isInteger(index) && index >= 0 && index < 4 }
 Component({
   options: { styleIsolation: 'isolated' },
-  properties: { currentIndex: { type: Number, value: 0, observer(index) { this.setSelected(index) } }, hidden: { type: Boolean, value: false, observer(value) {
+  properties: { experienceMode: { type: String, value: 'A', observer(value) { this.setData({ 'list[0].text': value === 'B' ? '训练' : '精选' }) } }, currentIndex: { type: Number, value: 0, observer(index) { this.setSelected(index) } }, hidden: { type: Boolean, value: false, observer(value) {
     if (value) this._stop()
     else if (this._attached && wx.nextTick) wx.nextTick(() => this._measure())
   } } },

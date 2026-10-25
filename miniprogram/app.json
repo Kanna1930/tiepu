@@ -11,7 +11,12 @@
     "pages/exercise/exercise",
     "pages/beginner/beginner",
     "pages/video/video",
-    "pages/follow/follow"
+    "pages/follow/follow",
+    "pages/advanced/advanced",
+    "pages/routine/routine",
+    "pages/workout/workout",
+    "pages/history/history",
+    "pages/training-tools/training-tools"
   ],
   "window": {
     "backgroundTextStyle": "@backgroundTextStyle",

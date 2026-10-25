@@ -1,5 +1,7 @@
 .dock { --dock-surface: rgba(255,255,255,.98); --dock-lens-color: #FFF0E6; --dock-muted: #655D57; --dock-accent: #B74310; position: fixed; z-index: 999; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); padding: 4px; border-radius: 36px; overflow: hidden; background: var(--dock-surface); box-shadow: 0 6px 20px rgba(73,55,42,.10); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; transition: transform 120ms ease-out; }
 .dock--dark { --dock-surface: rgba(43,45,50,.98); --dock-lens-color: #41302A; --dock-muted: #C4BCB4; --dock-accent: #FFB087; box-shadow: 0 6px 20px rgba(0,0,0,.22); }
+.dock--professional { --dock-surface: #FFFFFF; --dock-lens-color: #DCE9FF; --dock-muted: #506580; --dock-accent: #1D4ED8; box-shadow: 0 6px 20px rgba(29,78,140,.12); }
+.dock--professional.dock--dark { --dock-surface: #1B304D; --dock-lens-color: #254873; --dock-muted: #AEC2DF; --dock-accent: #9CC5FF; box-shadow: 0 6px 20px rgba(0,0,0,.22); }
 .dock--pressed { transform: scale(1.012); }
 .dock-track { position: relative; height: 60px; width: 100%; }
 .dock-motion-preference { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }

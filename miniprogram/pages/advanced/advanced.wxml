@@ -1,0 +1,19 @@
+<view class="page training-page experience-professional">
+  <view class="page-title">练好今天这一场</view>
+  <view class="body-text">记录实际表现，沿用自己的训练节奏。</view>
+  <view wx:if="{{errorText}}" class="training-error" role="alert">{{errorText}}</view>
+  <view class="training-lead">
+    <block wx:if="{{activeWorkout}}"><view class="section-title">{{activeWorkout.title}}</view><view class="muted">你有一场尚未结束的训练</view><button class="button-primary" bindtap="onResume">继续本次训练</button></block>
+    <block wx:elif="{{nextTitle}}"><view class="section-title">下一次 · {{nextTitle}}</view><view class="muted">按完成顺序接着练，也可到计划页改选。</view><button class="button-primary" bindtap="onNext">开始训练</button></block>
+    <block wx:else><view class="section-title">从你的课表开始</view><view class="muted">从示例模板修改，或直接创建自己的安排。</view><button class="button-primary" bindtap="onTemplate">从模板开始</button><button class="training-link" bindtap="onCreate">创建空白课表</button></block>
+  </view>
+  <view class="training-heading"><view class="section-title">我的课表</view><button class="training-link" bindtap="onCreate">新建课表</button></view>
+  <view wx:if="{{!routines.length}}" class="training-empty">还没有自定义课表。可设置动作、组数、重量记录方式和超级组。</view>
+  <button wx:if="{{!routines.length && nextTitle}}" class="training-secondary" bindtap="onTemplate">从模板创建课表</button>
+  <view wx:for="{{routines}}" wx:key="id" class="training-list-row"><button class="training-row-main" data-id="{{item.id}}" bindtap="onRoutine"><text>{{item.title}}</text><text class="muted">{{item.exercises.length}} 个动作 · 开始训练</text></button><button class="training-link" data-id="{{item.id}}" bindtap="onEdit">编辑</button></view>
+  <button class="training-secondary" bindtap="onPlan">查看或生成四周计划</button>
+  <button class="training-secondary" bindtap="onTools">配重计算 · 按手边的片来配</button>
+  <view class="training-heading"><view class="section-title">最近训练</view><button class="training-link" bindtap="onHistory">全部记录</button></view>
+  <view wx:if="{{!recent.length}}" class="training-empty">完成一场训练后，这里会留下你的实际表现。</view>
+  <button wx:for="{{recent}}" wx:key="id" class="training-row-main training-history-row" data-id="{{item.id}}" bindtap="onOpen"><text>{{item.title}}</text><text class="muted">{{item.work}} 个正式组 · 已记录 {{item.done}} / {{item.total}} 组</text></button>
+</view>

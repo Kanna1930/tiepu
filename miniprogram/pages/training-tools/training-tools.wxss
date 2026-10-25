@@ -1,0 +1,3 @@
+@import "../../styles/training.wxss";
+.plate-targets { grid-template-columns: 1fr 1fr; }
+.plate-inventory { display: grid; grid-template-columns: 1fr 1fr; gap: 20rpx; margin: 24rpx 0; }

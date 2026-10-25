@@ -115,7 +115,10 @@ function syncNow() {
       storage.safeSet('PROFILE_CONFLICT_' + openid, result.snapshot)
       return { success: false, reason: 'PROFILE_CONFLICT', conflict: true }
     }
-    if (!result || !result.success) throw new Error(result && result.message || '云端备份暂不可用')
+    if (!result || !result.success) {
+      return { success: false, reason: result && result.code || 'CLOUD_UNAVAILABLE', offline: true }
+    }
+    if (saving && !Number.isSafeInteger(result.revision)) return { success: false, reason: 'CLOUD_VERSION_REQUIRED' }
     var latest = currentSnapshot()
     if (saving) {
       if (latest && latest.updatedAt === local.updatedAt) {
@@ -136,7 +139,7 @@ function syncNow() {
       storage.safeSet('ACCOUNT_PROFILE_' + openid, restored)
     }
     recent = { stamp: stamp, at: Date.now(), result: result }
-    return result
+    return Object.assign({}, result, { hasPlan: !!currentSnapshot() })
   }).catch(function (error) {
     console.warn('[profile-sync] 已保留本地计划，稍后重试', error.message)
     return { success: false, offline: true }
@@ -165,4 +168,44 @@ function resolveConflict(choice) {
   })
 }
 
-module.exports = { bindAccount: bindAccount, enterGuest: enterGuest, saveLocal: saveLocal, syncNow: syncNow, currentSnapshot: currentSnapshot, resolveConflict: resolveConflict }
+function backupStatus() {
+  var openid = owner(), local = currentSnapshot()
+  var proof = openid && storage.safeGet('BACKUP_PROOF_' + openid, null)
+  var verified = !!(local && !local.pending && proof && proof.revision === local.revision && proof.updatedAt === local.updatedAt)
+  return { hasPlan: !!(local && local.activePlan), pending: !!(local && local.pending), verified: verified,
+    verifiedAt: verified ? proof.checkedAt : null, revision: local && local.revision }
+}
+
+// A save acknowledgement is not a restore check. Read back without the 30-second load cache.
+async function verifyBackup() {
+  var openid = owner(), app = typeof getApp === 'function' ? getApp() : null
+  var version = app && app.getSessionVersion()
+  if (!openid) return { success: false, reason: 'LOGIN_REQUIRED' }
+  var synced = await syncNow()
+  if (!synced.success) return synced
+  var local = currentSnapshot()
+  if (!local || !local.activePlan) return { success: false, reason: 'NO_PLAN' }
+  if (local.pending) return { success: false, reason: 'LOCAL_CHANGED' }
+  try {
+    var response = await deadline.run(function () { return wx.cloud.callFunction({ name: 'syncProfile', data: { action: 'load' } }) }, 13000, 'PROFILE_TIMEOUT')
+    if (openid !== owner() || version !== app.getSessionVersion()) return { success: false, reason: 'ACCOUNT_CHANGED' }
+    var remote = response && response.result && response.result.success && response.result.snapshot
+    var latest = currentSnapshot()
+    if (!latest || latest.pending || latest.updatedAt !== local.updatedAt) return { success: false, reason: 'LOCAL_CHANGED' }
+    if (!remote || remote.revision !== local.revision || remote.updatedAt !== local.updatedAt ||
+      canonical(remote.profile) !== canonical(local.profile) || canonical(remote.activePlan) !== canonical(local.activePlan)) {
+      return { success: false, reason: 'READBACK_MISMATCH' }
+    }
+    var proof = { revision: remote.revision, updatedAt: remote.updatedAt, checkedAt: Date.now() }
+    if (!storage.safeSet('BACKUP_PROOF_' + openid, proof)) return { success: false, reason: 'LOCAL_SAVE_FAILED' }
+    return { success: true, verified: true, revision: remote.revision, checkedAt: proof.checkedAt }
+  } catch (_) { return { success: false, reason: 'READBACK_FAILED' } }
+}
+
+function canonical(value) {
+  if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']'
+  if (value && typeof value === 'object') return '{' + Object.keys(value).filter(key => value[key] !== undefined).sort().map(key => JSON.stringify(key) + ':' + canonical(value[key])).join(',') + '}'
+  return JSON.stringify(value)
+}
+
+module.exports = { bindAccount: bindAccount, enterGuest: enterGuest, saveLocal: saveLocal, syncNow: syncNow, currentSnapshot: currentSnapshot, resolveConflict: resolveConflict, backupStatus: backupStatus, verifyBackup: verifyBackup }

@@ -1,3 +1,4 @@
+@import "./styles/professional.wxss";
 page {
   --bg-main: #F6F4F1;
   --card-bg: rgba(255, 255, 255, .82);
@@ -95,7 +96,7 @@ view, text, navigator, button, input, textarea, scroll-view { box-sizing: border
 button { min-height: 44px; margin-left: 0; margin-right: 0; font-size: 28rpx; }
 .button-primary { display: flex; align-items: center; justify-content: center; width: 100% !important; min-height: 52px; padding: 22rpx 24rpx; color: var(--accent-foreground); background: var(--accent-orange); border-radius: 36rpx; font-weight: 650; font-size: 30rpx; line-height: 1.5; }
 button::after { border: 0; }
-button[disabled], .button-primary[disabled] { color: var(--disabled-text); background: var(--disabled-bg); opacity: 1; }
+button[disabled], button[disabled]:not([type]), .button-primary[disabled] { color: var(--disabled-text); background: var(--disabled-bg); opacity: 1; }
 button:active, navigator:active { opacity: .86; }
 button:focus-visible, navigator:focus-visible, input:focus-visible { outline: 2px solid var(--text-accent); outline-offset: 3px; }
 input, textarea { color: var(--text-primary); caret-color: var(--text-accent); }

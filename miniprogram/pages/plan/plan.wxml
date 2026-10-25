@@ -56,6 +56,8 @@
       <view wx:if="{{session.timeBreakdown}}" class="session-time">热身 {{session.timeBreakdown.warmupMinutes}} 分钟 · 主训 {{session.timeBreakdown.mainMinutes}} 分钟 · 整理 {{session.timeBreakdown.cooldownMinutes}} 分钟</view>
       <view wx:if="{{session.coachingNote}}" class="session-guidance">{{session.coachingNote}}</view>
       <view wx:if="{{planInfoExpanded && session.minimumVersion}}" class="session-guidance">{{session.minimumVersion.note}}</view>
+      <button class="button-primary" bindtap="onStartWorkout" disabled="{{resting}}">开始／继续本次训练，记录表现与反馈</button>
+      <view class="session-guidance">新训练记录保存实际重量、次数与训练后感受。下方保留原有的完成打卡，不会把勾选推测成实际表现。</view>
       <view wx:for="{{session.sections}}" wx:key="type" wx:for-item="section" wx:for-index="sectionIndex" class="phase-block">
         <view class="phase-title"><text class="phase-dot phase-dot--{{section.type}}"></text>{{section.type === 'activation' ? '准备活动' : section.type === 'main' ? '正式训练' : '整理拉伸'}}</view>
         <view wx:for="{{section.exercises}}" wx:key="id" wx:for-item="exercise" wx:for-index="exerciseIndex" class="exercise-block">

@@ -1,0 +1,357 @@
+{
+  "reference": "e9a303877d02e4237b183f96a9a6603990e8fafb",
+  "source": "https://github.com/DuarteSantos8/openGym/tree/e9a303877d02e4237b183f96a9a6603990e8fafb/catalogue",
+  "localAnimations": 1324,
+  "sourceJsonFiles": 6554,
+  "aliasFiles": 922,
+  "remoteEntries": 5632,
+  "matchingIds": 1324,
+  "missingEntries": 4308,
+  "localIdsNotFound": [],
+  "missingWithExistingNormalizedName": 7,
+  "sourceMedia": {
+    "clips": 6554,
+    "stills": 6554,
+    "bytes": 199160433,
+    "missingPairedMedia": []
+  },
+  "note": "6554 个 JSON 中有 922 个 variantOf 别名，实际可浏览条目 5632。差集包含新动作、细分变式及人物示范版本，不等于同数量全新训练动作；未改动现有云端或教学映射。",
+  "equipment": {
+    "assisted": 28,
+    "band": 207,
+    "barbell": 235,
+    "body weight": 1921,
+    "bosu ball": 9,
+    "cable": 289,
+    "dumbbell": 463,
+    "elliptical machine": 4,
+    "ez barbell": 27,
+    "kettlebell": 146,
+    "landmine": 33,
+    "leverage machine": 198,
+    "macebell": 2,
+    "medicine ball": 37,
+    "olympic barbell": 6,
+    "resistance band": 142,
+    "roller": 87,
+    "rope": 34,
+    "sandbag": 12,
+    "sled machine": 33,
+    "smith machine": 46,
+    "stability ball": 43,
+    "stationary bike": 4,
+    "suspension trainer": 133,
+    "tire": 1,
+    "trap bar": 9,
+    "weight plate": 45,
+    "weighted": 112,
+    "wheel roller": 2
+  },
+  "selected": [
+    {
+      "id": "1060",
+      "name": "barbell hip thrust",
+      "equipment": "barbell",
+      "target": "glutes",
+      "bodyPart": "upper-legs",
+      "nameZh": "杠铃臀推",
+      "nameAlreadyPresent": false,
+      "picture": "https://github.com/DuarteSantos8/openGym/blob/e9a303877d02e4237b183f96a9a6603990e8fafb/catalogue/media/still/1060.webp",
+      "clip": "https://github.com/DuarteSantos8/openGym/blob/e9a303877d02e4237b183f96a9a6603990e8fafb/catalogue/media/clip/1060.mp4",
+      "metadata": {
+        "category": "strength",
+        "femaleVariant": "2216",
+        "variantOf": null,
+        "instructionCount": 6
+      },
+      "files": [
+        {
+          "kind": "still",
+          "path": "C:\\Users\\l8866\\Desktop\\WeChat\\.codex-remote-attachments\\opengym-audit\\e9a303877d02e4237b183f96a9a6603990e8fafb\\samples\\1060.webp",
+          "bytes": 6536,
+          "sha256": "35b2cf95c344e38b5b4a03dae56872402a7cbacb4c6737a1fd3097a151d7151d"
+        },
+        {
+          "kind": "clip",
+          "path": "C:\\Users\\l8866\\Desktop\\WeChat\\.codex-remote-attachments\\opengym-audit\\e9a303877d02e4237b183f96a9a6603990e8fafb\\samples\\1060.mp4",
+          "bytes": 28574,
+          "sha256": "08816b5d5c1c9b2878ee2728d6577ffe28a5e5bebcbdbbabd9d0370d7b8253ce"
+        }
+      ]
+    },
+    {
+      "id": "1579",
+      "name": "sled one leg hack squat",
+      "equipment": "sled machine",
+      "target": "quads",
+      "bodyPart": "upper-legs",
+      "nameZh": "滑车单腿哈克深蹲",
+      "nameAlreadyPresent": false,
+      "picture": "https://github.com/DuarteSantos8/openGym/blob/e9a303877d02e4237b183f96a9a6603990e8fafb/catalogue/media/still/1579.webp",
+      "clip": "https://github.com/DuarteSantos8/openGym/blob/e9a303877d02e4237b183f96a9a6603990e8fafb/catalogue/media/clip/1579.mp4",
+      "metadata": {
+        "category": "strength",
+        "femaleVariant": null,
+        "variantOf": null,
+        "instructionCount": 5
+      },
+      "files": [
+        {
+          "kind": "still",
+          "path": "C:\\Users\\l8866\\Desktop\\WeChat\\.codex-remote-attachments\\opengym-audit\\e9a303877d02e4237b183f96a9a6603990e8fafb\\samples\\1579.webp",
+          "bytes": 7396,
+          "sha256": "e800b842f25c65184989c73423a1838c94290a47f6a41689a22e658154f2e856"
+        },
+        {
+          "kind": "clip",
+          "path": "C:\\Users\\l8866\\Desktop\\WeChat\\.codex-remote-attachments\\opengym-audit\\e9a303877d02e4237b183f96a9a6603990e8fafb\\samples\\1579.mp4",
+          "bytes": 26811,
+          "sha256": "7bd82f001909d8162308d177cc6f51bb0c2b04530fb1c3d05c0540f10152a9d1"
+        }
+      ]
+    },
+    {
+      "id": "10328",
+      "name": "lever belt bulgarian split squat",
+      "equipment": "leverage machine",
+      "target": "quads",
+      "bodyPart": "upper-legs",
+      "nameZh": "杠杆腰带保加利亚分腿蹲",
+      "nameAlreadyPresent": false,
+      "picture": "https://github.com/DuarteSantos8/openGym/blob/e9a303877d02e4237b183f96a9a6603990e8fafb/catalogue/media/still/10328.webp",
+      "clip": "https://github.com/DuarteSantos8/openGym/blob/e9a303877d02e4237b183f96a9a6603990e8fafb/catalogue/media/clip/10328.mp4",
+      "metadata": {
+        "category": "strength",
+        "femaleVariant": null,
+        "variantOf": null,
+        "instructionCount": 5
+      },
+      "files": [
+        {
+          "kind": "still",
+          "path": "C:\\Users\\l8866\\Desktop\\WeChat\\.codex-remote-attachments\\opengym-audit\\e9a303877d02e4237b183f96a9a6603990e8fafb\\samples\\10328.webp",
+          "bytes": 8222,
+          "sha256": "642cfb57d3bd87bebbab839adf9202cc97f9ff8ef45d8165c6314a46ac6ba773"
+        },
+        {
+          "kind": "clip",
+          "path": "C:\\Users\\l8866\\Desktop\\WeChat\\.codex-remote-attachments\\opengym-audit\\e9a303877d02e4237b183f96a9a6603990e8fafb\\samples\\10328.mp4",
+          "bytes": 30411,
+          "sha256": "a12dc5fd613cb50ffc77c21a80dfc1473a0eb92bf075814052eae80fd4c3d37f"
+        }
+      ]
+    },
+    {
+      "id": "10052",
+      "name": "landmine cossack squat",
+      "equipment": "landmine",
+      "target": "glutes",
+      "bodyPart": "upper-legs",
+      "nameZh": "地雷杆哥萨克深蹲",
+      "nameAlreadyPresent": false,
+      "picture": "https://github.com/DuarteSantos8/openGym/blob/e9a303877d02e4237b183f96a9a6603990e8fafb/catalogue/media/still/10052.webp",
+      "clip": "https://github.com/DuarteSantos8/openGym/blob/e9a303877d02e4237b183f96a9a6603990e8fafb/catalogue/media/clip/10052.mp4",
+      "metadata": {
+        "category": "strength",
+        "femaleVariant": null,
+        "variantOf": null,
+        "instructionCount": 6
+      },
+      "files": [
+        {
+          "kind": "still",
+          "path": "C:\\Users\\l8866\\Desktop\\WeChat\\.codex-remote-attachments\\opengym-audit\\e9a303877d02e4237b183f96a9a6603990e8fafb\\samples\\10052.webp",
+          "bytes": 2686,
+          "sha256": "fd10648d0530661a6a4d1994d6fec22db2d91c674ba8e1e60097940440c22f15"
+        },
+        {
+          "kind": "clip",
+          "path": "C:\\Users\\l8866\\Desktop\\WeChat\\.codex-remote-attachments\\opengym-audit\\e9a303877d02e4237b183f96a9a6603990e8fafb\\samples\\10052.mp4",
+          "bytes": 34256,
+          "sha256": "205a464cdf0b474f1bced8e3dd13e86e20cb851ec396c38ee75bc429b9758001"
+        }
+      ]
+    },
+    {
+      "id": "11060",
+      "name": "cable face pull with external rotation",
+      "equipment": "cable",
+      "target": "delts",
+      "bodyPart": "shoulders",
+      "nameZh": "绳索面拉加外旋",
+      "nameAlreadyPresent": false,
+      "picture": "https://github.com/DuarteSantos8/openGym/blob/e9a303877d02e4237b183f96a9a6603990e8fafb/catalogue/media/still/11060.webp",
+      "clip": "https://github.com/DuarteSantos8/openGym/blob/e9a303877d02e4237b183f96a9a6603990e8fafb/catalogue/media/clip/11060.mp4",
+      "metadata": {
+        "category": "strength",
+        "femaleVariant": null,
+        "variantOf": null,
+        "instructionCount": 5
+      },
+      "files": [
+        {
+          "kind": "still",
+          "path": "C:\\Users\\l8866\\Desktop\\WeChat\\.codex-remote-attachments\\opengym-audit\\e9a303877d02e4237b183f96a9a6603990e8fafb\\samples\\11060.webp",
+          "bytes": 7268,
+          "sha256": "5c107bdae28e21bc5513719b722d7d70e4fc42d50530042f54b5e29f67c4a112"
+        },
+        {
+          "kind": "clip",
+          "path": "C:\\Users\\l8866\\Desktop\\WeChat\\.codex-remote-attachments\\opengym-audit\\e9a303877d02e4237b183f96a9a6603990e8fafb\\samples\\11060.mp4",
+          "bytes": 21038,
+          "sha256": "c810c4ea369ad6e58103a0a2f0e73306a249bcc3dd313f53d8cf148fb92af5c7"
+        }
+      ]
+    },
+    {
+      "id": "11303",
+      "name": "smith bench squat",
+      "equipment": "smith machine",
+      "target": "quads",
+      "bodyPart": "upper-legs",
+      "nameZh": "史密斯机凳上深蹲",
+      "nameAlreadyPresent": false,
+      "picture": "https://github.com/DuarteSantos8/openGym/blob/e9a303877d02e4237b183f96a9a6603990e8fafb/catalogue/media/still/11303.webp",
+      "clip": "https://github.com/DuarteSantos8/openGym/blob/e9a303877d02e4237b183f96a9a6603990e8fafb/catalogue/media/clip/11303.mp4",
+      "metadata": {
+        "category": "strength",
+        "femaleVariant": "11304",
+        "variantOf": null,
+        "instructionCount": 5
+      },
+      "files": [
+        {
+          "kind": "still",
+          "path": "C:\\Users\\l8866\\Desktop\\WeChat\\.codex-remote-attachments\\opengym-audit\\e9a303877d02e4237b183f96a9a6603990e8fafb\\samples\\11303.webp",
+          "bytes": 7500,
+          "sha256": "0fefe972fba850586aa8682ba02e6707350b1612b1a81d8abdf6a8b524ca62d8"
+        },
+        {
+          "kind": "clip",
+          "path": "C:\\Users\\l8866\\Desktop\\WeChat\\.codex-remote-attachments\\opengym-audit\\e9a303877d02e4237b183f96a9a6603990e8fafb\\samples\\11303.mp4",
+          "bytes": 23210,
+          "sha256": "fe7e4a6595c734ea487316c982c688def308b4a3844c8486dd45ffc045c95ad9"
+        }
+      ]
+    },
+    {
+      "id": "1090",
+      "name": "suspension reverse fly",
+      "equipment": "suspension trainer",
+      "target": "delts",
+      "bodyPart": "shoulders",
+      "nameZh": "悬挂带反向飞鸟",
+      "nameAlreadyPresent": false,
+      "picture": "https://github.com/DuarteSantos8/openGym/blob/e9a303877d02e4237b183f96a9a6603990e8fafb/catalogue/media/still/1090.webp",
+      "clip": "https://github.com/DuarteSantos8/openGym/blob/e9a303877d02e4237b183f96a9a6603990e8fafb/catalogue/media/clip/1090.mp4",
+      "metadata": {
+        "category": "strength",
+        "femaleVariant": null,
+        "variantOf": null,
+        "instructionCount": 6
+      },
+      "files": [
+        {
+          "kind": "still",
+          "path": "C:\\Users\\l8866\\Desktop\\WeChat\\.codex-remote-attachments\\opengym-audit\\e9a303877d02e4237b183f96a9a6603990e8fafb\\samples\\1090.webp",
+          "bytes": 3458,
+          "sha256": "c1244106a7364294e30d9662ef21dbcb88a722d95398648eb7eb96049e9e7e5c"
+        },
+        {
+          "kind": "clip",
+          "path": "C:\\Users\\l8866\\Desktop\\WeChat\\.codex-remote-attachments\\opengym-audit\\e9a303877d02e4237b183f96a9a6603990e8fafb\\samples\\1090.mp4",
+          "bytes": 16971,
+          "sha256": "d6cb8bb6ddd25161da350b8bf80eec7b8dabf607b20db3c4360864787060d534"
+        }
+      ]
+    },
+    {
+      "id": "3342",
+      "name": "cable y raise",
+      "equipment": "cable",
+      "target": "delts",
+      "bodyPart": "shoulders",
+      "nameZh": "龙门架Y字上举",
+      "nameAlreadyPresent": false,
+      "picture": "https://github.com/DuarteSantos8/openGym/blob/e9a303877d02e4237b183f96a9a6603990e8fafb/catalogue/media/still/3342.webp",
+      "clip": "https://github.com/DuarteSantos8/openGym/blob/e9a303877d02e4237b183f96a9a6603990e8fafb/catalogue/media/clip/3342.mp4",
+      "metadata": {
+        "category": "strength",
+        "femaleVariant": null,
+        "variantOf": null,
+        "instructionCount": 5
+      },
+      "files": [
+        {
+          "kind": "still",
+          "path": "C:\\Users\\l8866\\Desktop\\WeChat\\.codex-remote-attachments\\opengym-audit\\e9a303877d02e4237b183f96a9a6603990e8fafb\\samples\\3342.webp",
+          "bytes": 7534,
+          "sha256": "fa5e72bf6b86554a7268efd93f95c2542f7fd4cbcb700c2735df79641a37005e"
+        },
+        {
+          "kind": "clip",
+          "path": "C:\\Users\\l8866\\Desktop\\WeChat\\.codex-remote-attachments\\opengym-audit\\e9a303877d02e4237b183f96a9a6603990e8fafb\\samples\\3342.mp4",
+          "bytes": 29009,
+          "sha256": "4f8c7b7d5eaf85073a9e9c1bfd7d58259134b5f4b3fa1d6ea105284886ede515"
+        }
+      ]
+    },
+    {
+      "id": "10184",
+      "name": "resistance band alternating split stance pallof press",
+      "equipment": "resistance band",
+      "target": "abs",
+      "bodyPart": "waist",
+      "nameZh": "弹力带交替分腿站姿帕洛夫推举",
+      "nameAlreadyPresent": false,
+      "picture": "https://github.com/DuarteSantos8/openGym/blob/e9a303877d02e4237b183f96a9a6603990e8fafb/catalogue/media/still/10184.webp",
+      "clip": "https://github.com/DuarteSantos8/openGym/blob/e9a303877d02e4237b183f96a9a6603990e8fafb/catalogue/media/clip/10184.mp4"
+    },
+    {
+      "id": "1243",
+      "name": "dead bug v. 2",
+      "equipment": "body weight",
+      "target": "abs",
+      "bodyPart": "waist",
+      "nameZh": "死虫式 v. 2",
+      "nameAlreadyPresent": false,
+      "picture": "https://github.com/DuarteSantos8/openGym/blob/e9a303877d02e4237b183f96a9a6603990e8fafb/catalogue/media/still/1243.webp",
+      "clip": "https://github.com/DuarteSantos8/openGym/blob/e9a303877d02e4237b183f96a9a6603990e8fafb/catalogue/media/clip/1243.mp4"
+    },
+    {
+      "id": "10198",
+      "name": "sled alternating single leg negative press",
+      "equipment": "sled machine",
+      "target": "quads",
+      "bodyPart": "upper-legs",
+      "nameZh": "雪橇交替单腿离心推举",
+      "nameAlreadyPresent": false,
+      "picture": "https://github.com/DuarteSantos8/openGym/blob/e9a303877d02e4237b183f96a9a6603990e8fafb/catalogue/media/still/10198.webp",
+      "clip": "https://github.com/DuarteSantos8/openGym/blob/e9a303877d02e4237b183f96a9a6603990e8fafb/catalogue/media/clip/10198.mp4"
+    },
+    {
+      "id": "2910",
+      "name": "dumbbell suitcase carry",
+      "equipment": "dumbbell",
+      "target": "glutes",
+      "bodyPart": "upper-legs",
+      "nameZh": "哑铃单侧负重行走",
+      "nameAlreadyPresent": false,
+      "picture": "https://github.com/DuarteSantos8/openGym/blob/e9a303877d02e4237b183f96a9a6603990e8fafb/catalogue/media/still/2910.webp",
+      "clip": "https://github.com/DuarteSantos8/openGym/blob/e9a303877d02e4237b183f96a9a6603990e8fafb/catalogue/media/clip/2910.mp4"
+    }
+  ],
+  "sampleReview": {
+    "samples": 8,
+    "decoded": true,
+    "dimensions": "180 × 180",
+    "samplePositions": [
+      0.07,
+      0.23,
+      0.51,
+      0.91
+    ],
+    "samplesWithDifferentFrames": 0,
+    "conclusion": "8 个候选 MP4 可解码，但每个视频四处抽样帧内容相同；暂作为静态图片候选，不标为已核验的动态动作教学。该结果不外推到全部源素材。"
+  }
+}

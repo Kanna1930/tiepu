@@ -1,0 +1,264 @@
+{
+  "reference": "e9a303877d02e4237b183f96a9a6603990e8fafb",
+  "decode": [
+    {
+      "id": "1060",
+      "position": ".35",
+      "width": 180,
+      "height": 180,
+      "duration": 3,
+      "decoded": true
+    },
+    {
+      "id": "1060",
+      "position": ".75",
+      "width": 180,
+      "height": 180,
+      "duration": 3,
+      "decoded": true
+    },
+    {
+      "id": "1579",
+      "position": ".35",
+      "width": 180,
+      "height": 180,
+      "duration": 3,
+      "decoded": true
+    },
+    {
+      "id": "1579",
+      "position": ".75",
+      "width": 180,
+      "height": 180,
+      "duration": 3,
+      "decoded": true
+    },
+    {
+      "id": "10328",
+      "position": ".35",
+      "width": 180,
+      "height": 180,
+      "duration": 3,
+      "decoded": true
+    },
+    {
+      "id": "10328",
+      "position": ".75",
+      "width": 180,
+      "height": 180,
+      "duration": 3,
+      "decoded": true
+    },
+    {
+      "id": "10052",
+      "position": ".35",
+      "width": 180,
+      "height": 180,
+      "duration": 5,
+      "decoded": true
+    },
+    {
+      "id": "10052",
+      "position": ".75",
+      "width": 180,
+      "height": 180,
+      "duration": 5,
+      "decoded": true
+    },
+    {
+      "id": "11060",
+      "position": ".35",
+      "width": 180,
+      "height": 180,
+      "duration": 3,
+      "decoded": true
+    },
+    {
+      "id": "11060",
+      "position": ".75",
+      "width": 180,
+      "height": 180,
+      "duration": 3,
+      "decoded": true
+    },
+    {
+      "id": "11303",
+      "position": ".35",
+      "width": 180,
+      "height": 180,
+      "duration": 3,
+      "decoded": true
+    },
+    {
+      "id": "11303",
+      "position": ".75",
+      "width": 180,
+      "height": 180,
+      "duration": 3,
+      "decoded": true
+    },
+    {
+      "id": "1090",
+      "position": ".35",
+      "width": 180,
+      "height": 180,
+      "duration": 3,
+      "decoded": true
+    },
+    {
+      "id": "1090",
+      "position": ".75",
+      "width": 180,
+      "height": 180,
+      "duration": 3,
+      "decoded": true
+    },
+    {
+      "id": "3342",
+      "position": ".35",
+      "width": 180,
+      "height": 180,
+      "duration": 3,
+      "decoded": true
+    },
+    {
+      "id": "3342",
+      "position": ".75",
+      "width": 180,
+      "height": 180,
+      "duration": 3,
+      "decoded": true
+    }
+  ],
+  "motion": [
+    {
+      "id": "1060",
+      "uniqueSampleFrames": 1,
+      "samplePositions": [
+        0.07,
+        0.23,
+        0.51,
+        0.91
+      ],
+      "hashes": [
+        "423bb39cb125bbd0cae7f55ecb1dec4610a9b6849a661fde5342a0e0fff786f4",
+        "423bb39cb125bbd0cae7f55ecb1dec4610a9b6849a661fde5342a0e0fff786f4",
+        "423bb39cb125bbd0cae7f55ecb1dec4610a9b6849a661fde5342a0e0fff786f4",
+        "423bb39cb125bbd0cae7f55ecb1dec4610a9b6849a661fde5342a0e0fff786f4"
+      ]
+    },
+    {
+      "id": "1579",
+      "uniqueSampleFrames": 1,
+      "samplePositions": [
+        0.07,
+        0.23,
+        0.51,
+        0.91
+      ],
+      "hashes": [
+        "a2874e340cddf60f8c1a87f5368a1b03159069b5b3d329f2caf3856dc86236eb",
+        "a2874e340cddf60f8c1a87f5368a1b03159069b5b3d329f2caf3856dc86236eb",
+        "a2874e340cddf60f8c1a87f5368a1b03159069b5b3d329f2caf3856dc86236eb",
+        "a2874e340cddf60f8c1a87f5368a1b03159069b5b3d329f2caf3856dc86236eb"
+      ]
+    },
+    {
+      "id": "10328",
+      "uniqueSampleFrames": 1,
+      "samplePositions": [
+        0.07,
+        0.23,
+        0.51,
+        0.91
+      ],
+      "hashes": [
+        "25649460e89175bd9bf0be72e2b6883a4bacb763872407ebfe5b86195eb638cb",
+        "25649460e89175bd9bf0be72e2b6883a4bacb763872407ebfe5b86195eb638cb",
+        "25649460e89175bd9bf0be72e2b6883a4bacb763872407ebfe5b86195eb638cb",
+        "25649460e89175bd9bf0be72e2b6883a4bacb763872407ebfe5b86195eb638cb"
+      ]
+    },
+    {
+      "id": "10052",
+      "uniqueSampleFrames": 1,
+      "samplePositions": [
+        0.07,
+        0.23,
+        0.51,
+        0.91
+      ],
+      "hashes": [
+        "ee3bf40a0caf85097f57a592f2a3692a2c0f10bdf80f7c7d6db3f47c5ecbb3dd",
+        "ee3bf40a0caf85097f57a592f2a3692a2c0f10bdf80f7c7d6db3f47c5ecbb3dd",
+        "ee3bf40a0caf85097f57a592f2a3692a2c0f10bdf80f7c7d6db3f47c5ecbb3dd",
+        "ee3bf40a0caf85097f57a592f2a3692a2c0f10bdf80f7c7d6db3f47c5ecbb3dd"
+      ]
+    },
+    {
+      "id": "11060",
+      "uniqueSampleFrames": 1,
+      "samplePositions": [
+        0.07,
+        0.23,
+        0.51,
+        0.91
+      ],
+      "hashes": [
+        "fe788667d83d941b8b9e70b7c705a3030e6620f1a8b7635fcba671777e0f281d",
+        "fe788667d83d941b8b9e70b7c705a3030e6620f1a8b7635fcba671777e0f281d",
+        "fe788667d83d941b8b9e70b7c705a3030e6620f1a8b7635fcba671777e0f281d",
+        "fe788667d83d941b8b9e70b7c705a3030e6620f1a8b7635fcba671777e0f281d"
+      ]
+    },
+    {
+      "id": "11303",
+      "uniqueSampleFrames": 1,
+      "samplePositions": [
+        0.07,
+        0.23,
+        0.51,
+        0.91
+      ],
+      "hashes": [
+        "7a12a10ef03295fc9f96bb85ea8e7d738678cc92905f9d366035a1145539238b",
+        "7a12a10ef03295fc9f96bb85ea8e7d738678cc92905f9d366035a1145539238b",
+        "7a12a10ef03295fc9f96bb85ea8e7d738678cc92905f9d366035a1145539238b",
+        "7a12a10ef03295fc9f96bb85ea8e7d738678cc92905f9d366035a1145539238b"
+      ]
+    },
+    {
+      "id": "1090",
+      "uniqueSampleFrames": 1,
+      "samplePositions": [
+        0.07,
+        0.23,
+        0.51,
+        0.91
+      ],
+      "hashes": [
+        "bfab152976704fa2748a7c14898c5505580801289f33360b8630d28c4e75f65f",
+        "bfab152976704fa2748a7c14898c5505580801289f33360b8630d28c4e75f65f",
+        "bfab152976704fa2748a7c14898c5505580801289f33360b8630d28c4e75f65f",
+        "bfab152976704fa2748a7c14898c5505580801289f33360b8630d28c4e75f65f"
+      ]
+    },
+    {
+      "id": "3342",
+      "uniqueSampleFrames": 1,
+      "samplePositions": [
+        0.07,
+        0.23,
+        0.51,
+        0.91
+      ],
+      "hashes": [
+        "0a5f0964b21a69164e10835c1e975d94b91d9e37336cb0659fe54af848e4ae52",
+        "0a5f0964b21a69164e10835c1e975d94b91d9e37336cb0659fe54af848e4ae52",
+        "0a5f0964b21a69164e10835c1e975d94b91d9e37336cb0659fe54af848e4ae52",
+        "0a5f0964b21a69164e10835c1e975d94b91d9e37336cb0659fe54af848e4ae52"
+      ]
+    }
+  ],
+  "conclusion": "8 个候选 MP4 可解码，但每个视频四处抽样帧内容相同；暂作为静态图片候选，不标为已核验的动态动作教学。该结果不外推到全部源素材。"
+}

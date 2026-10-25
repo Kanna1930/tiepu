@@ -200,6 +200,10 @@ require('../../utils/tab-panel-definition').register('plan', typeof Page === 'fu
   onStartAssessment() {
     wx.navigateTo({ url: '/pages/assessment/assessment' })
   },
+  onStartWorkout() {
+    if (this.data.resting) { wx.showToast({ title: '请先完成或跳过休息', icon: 'none' }); return }
+    wx.navigateTo({ url: '/pages/workout/workout?week=' + this.data.activeWeekIndex + '&session=' + this.data.activeSessionIndex })
+  },
 
   onSubstitute(event) {
     if (this.data.resting) {

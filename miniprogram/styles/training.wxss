@@ -1,0 +1,38 @@
+.training-page { padding-top: 36rpx; }
+.training-page .button-primary { margin-top: 28rpx; }
+.training-lead { padding: 36rpx 0 40rpx; margin: 20rpx 0 24rpx; border-bottom: 1rpx solid var(--line-soft); }
+.training-heading { display: flex; align-items: center; justify-content: space-between; margin-top: 44rpx; gap: 16rpx; }
+.training-heading .section-title { margin: 0; }
+.training-link { width: auto !important; min-width: 0 !important; background: transparent; color: var(--text-accent); padding: 12rpx 16rpx; margin: 0; font-size: 26rpx; line-height: 1.5; }
+.training-secondary { display: flex; align-items: center; justify-content: center; width: 100% !important; min-width: 0 !important; background: var(--control-bg); color: var(--text-accent); border-radius: var(--radius-control); padding: 22rpx; margin: 24rpx 0; font-size: 28rpx; line-height: 1.5; }
+.training-list-row { display: flex; align-items: center; gap: 12rpx; border-bottom: 1rpx solid var(--line-soft); }
+.training-row-main { display: flex; flex: 1; flex-direction: column; align-items: flex-start; text-align: left; gap: 8rpx; padding: 26rpx 0; margin: 0; background: transparent; color: var(--text-primary); line-height: 1.5; font-size: 30rpx; min-width: 0; }
+.training-row-main .muted { font-size: 24rpx; }
+.training-history-row { width: 100% !important; border-bottom: 1rpx solid var(--line-soft); }
+.training-empty, .training-note { color: var(--text-muted); font-size: 25rpx; line-height: 1.7; margin: 20rpx 0; }
+.training-error { color: var(--state-red); font-size: 26rpx; line-height: 1.7; margin: 20rpx 0; }
+.training-exercise { padding: 30rpx 0; border-bottom: 1rpx solid var(--line-soft); }
+.training-exercise-title { font-size: 34rpx; font-weight: 650; margin-bottom: 8rpx; }
+.training-caption { font-size: 23rpx; color: var(--text-muted); line-height: 1.7; margin: 8rpx 0 20rpx; }
+.training-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12rpx; margin: 20rpx 0; }
+.training-field { min-width: 0; }
+.training-field text { display: block; font-size: 23rpx; color: var(--text-muted); margin-bottom: 8rpx; }
+.training-input { width: 100%; min-height: 46px; padding: 12rpx 16rpx; background: var(--control-bg); border-radius: 20rpx; color: var(--text-primary); font-size: 28rpx; }
+.training-placeholder { color: var(--text-muted); opacity: 1; }
+.training-set { padding: 20rpx 0; border-top: 1rpx solid var(--line-soft); }
+.training-set-done { opacity: .85; }
+.training-set-title { display: flex; align-items: center; justify-content: space-between; gap: 8rpx; font-size: 25rpx; }
+.training-set-title text { color: var(--text-muted); }
+.training-complete { width: 100% !important; min-width: 0 !important; padding: 18rpx; background: var(--accent-soft); color: var(--text-accent); border-radius: 24rpx; line-height: 1.5; }
+.training-complete.is-done { background: var(--control-bg); color: var(--state-green); }
+.training-feedback { margin: 32rpx 0; padding: 28rpx 0; border-top: 1rpx solid var(--line-soft); }
+.training-options { display: grid; grid-template-columns: 1fr 1fr; gap: 16rpx; margin: 20rpx 0; }
+.training-option { width: 100% !important; min-width: 0 !important; background: var(--control-bg); color: var(--text-body); border-radius: 24rpx; padding: 20rpx 12rpx; line-height: 1.5; font-size: 26rpx; }
+.training-option.is-selected { background: var(--accent-soft); color: var(--text-accent); }
+.training-consent { display: flex; align-items: flex-start; gap: 12rpx; margin: 24rpx 0; color: var(--text-body); font-size: 25rpx; line-height: 1.7; }
+.training-group { font-size: 24rpx; color: var(--text-accent); margin-bottom: 12rpx; }
+.training-actions { display: flex; flex-wrap: wrap; gap: 8rpx; }
+.training-actions .training-link { flex: 0 1 auto; }
+.training-next-bar { position: fixed; left: 24rpx; right: 24rpx; bottom: calc(16rpx + env(safe-area-inset-bottom)); z-index: 900; display: flex; align-items: center; justify-content: space-between; gap: 20rpx; padding: 20rpx 24rpx; background: var(--sheet-bg); border: 1rpx solid var(--line-soft); border-radius: 28rpx; }
+.training-next-copy { flex: 1; min-width: 0; font-size: 25rpx; line-height: 1.5; color: var(--text-primary); }
+.training-status { color: var(--text-muted); font-size: 24rpx; margin: 16rpx 0; line-height: 1.7; }

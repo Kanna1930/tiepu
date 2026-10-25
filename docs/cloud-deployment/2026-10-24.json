@@ -1,0 +1,117 @@
+{
+  "date": "2026-10-24",
+  "timezone": "Asia/Hong_Kong",
+  "appid": "wx60e7a7a58572eafa",
+  "environment": "cloud1-d9gjnumaka4a986dc",
+  "functions": [
+    {
+      "name": "syncProfile",
+      "status": "Active",
+      "timeout": 10,
+      "runtime": "Nodejs16.13"
+    },
+    {
+      "name": "syncTraining",
+      "status": "Active",
+      "timeout": 10,
+      "runtime": "Nodejs16.13"
+    }
+  ],
+  "sourceHashes": {
+    "syncProfile": "bd455a5f59d7505334abcaa4007b6f0b22c97231ca3c098df55a84cd16c6c2b8",
+    "syncTraining": "81e0c7e76a1a8c01cd9bfe75647f66f64fa03a76c4d76ea5fec870c60e6c6252"
+  },
+  "plan": {
+    "savedAndReadBack": true,
+    "revision": 1,
+    "oldCloudCopyPreserved": true,
+    "requestId": "2843769a-cebc-4ab5-8312-99ba7823d850"
+  },
+  "training": {
+    "fixtureCount": 22,
+    "readPages": 2,
+    "sessionAndFeedbackMatch": true,
+    "idempotentRetry": true,
+    "concurrentConflict": true,
+    "invalidRecordRejected": true,
+    "staleProfileRejected": true,
+    "requestIds": [
+      "7157c170-f361-483d-bc51-599e0a85e3cf",
+      "9f89a7d1-c927-407f-9afc-a8e83e1bd97d",
+      "4a06b8ef-9843-4920-a61a-22b98a5475d4",
+      "b4b4b0f5-010e-4619-a286-3353dbb39569",
+      "28f4432c-b8a5-44b8-b5a5-7eca7fddbc9a",
+      "25b6555a-2318-4e5c-b536-6efd28133d67"
+    ],
+    "remainingFixtures": 0
+  },
+  "index": {
+    "name": "openid_id_asc",
+    "fields": [
+      {
+        "name": "_openid",
+        "direction": "asc"
+      },
+      {
+        "name": "_id",
+        "direction": "asc"
+      }
+    ]
+  },
+  "afterConfiguration": {
+    "syncProfile": {
+      "success": true,
+      "revision": 1,
+      "requestId": "b6d2d9b3-edcb-4f68-b023-816fe14a0c29"
+    },
+    "syncTraining": {
+      "success": true,
+      "count": 0,
+      "requestId": "175747b3-f3b7-433a-a63b-29366cda501f"
+    }
+  },
+  "permissions": {
+    "target": "ADMINONLY",
+    "consoleLabel": "所有用户不可读写",
+    "status": "verified",
+    "client": {
+      "user_profiles": {
+        "readDenied": true,
+        "readCode": -502003,
+        "writeDenied": true,
+        "writeCode": -502003
+      },
+      "training_records_v1": {
+        "readDenied": true,
+        "readCode": -502003,
+        "writeDenied": true,
+        "writeCode": -502003
+      }
+    },
+    "cloud": {
+      "syncProfile": {
+        "success": true,
+        "requestId": "0ca2946d-ea72-4adc-bd38-507278875762",
+        "revision": 1,
+        "localPending": false,
+        "planMatches": true,
+        "profileMatches": true
+      },
+      "syncTraining": {
+        "success": true,
+        "requestId": "cd51e89e-bf04-45b0-afda-65084919aa6b",
+        "records": 0
+      }
+    },
+    "probe": "Direct SDK reads and non-upsert updates of unique nonexistent document IDs; no probe documents were created."
+  },
+  "clientPublished": false,
+  "finalVerification": {
+    "success": true,
+    "planRevision": 1,
+    "profileMatches": true,
+    "planMatches": true,
+    "localPending": false,
+    "trainingRecordCount": 0
+  }
+}

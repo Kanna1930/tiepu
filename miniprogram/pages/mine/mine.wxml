@@ -16,7 +16,7 @@
     <view class="section-title">{{restoring ? '正在恢复上次登录' : '登录，保存你的训练计划'}}</view>
     <view class="body-text">首次登录由你主动确认。之后会验证并恢复已授权的登录状态，不获取手机号，也不会静默读取微信头像和昵称。</view>
     <checkbox-group wx:if="{{!restoring}}" bindchange="onConsentChange">
-      <label class="login-consent"><checkbox class="consent-check" value="agree" checked="{{consent}}" disabled="{{busy}}" color="#ff5722" /><text class="consent-copy">同意使用微信身份标识（OPENID）绑定账号，并将本机训练档案及计划备份到当前云环境。未登录仍可使用本地教学和评估。</text></label>
+      <label class="login-consent"><checkbox class="consent-check" value="agree" checked="{{consent}}" disabled="{{busy}}" color="{{accentColor}}" /><text class="consent-copy">同意使用微信身份标识（OPENID）绑定账号，并将本机训练档案及计划备份到当前云环境。未登录仍可使用本地教学和评估。</text></label>
     </checkbox-group>
     <button wx:if="{{!restoring}}" class="button-primary" bindtap="onLogin" loading="{{busy}}" disabled="{{busy}}">{{busy ? '正在登录…' : '微信登录'}}</button>
     <view wx:else class="muted login-note">正在安全核对本机保存的登录状态…</view>
@@ -30,6 +30,8 @@
     <button class="logout-button" bindtap="onLogout" disabled="{{busy || saving}}">退出登录</button>
   </view>
   <view wx:if="{{errorText && !editing}}" class="login-error">{{errorText}}</view>
+  <view class="card"><view class="section-title">训练模式</view><view class="body-text">当前：{{experienceMode === 'B' ? '进阶训练' : '新手引导'}}。切换后，计划和记录仍然保留。</view><button class="button-secondary" bindtap="onSwitchMode">切换训练模式</button><button class="button-secondary" bindtap="onTrainingHistory">训练记录与历史备份</button></view>
+  <view wx:if="{{loggedIn}}" class="card"><view class="section-title">个人计划云端备份</view><view class="body-text" role="status">{{backupText}}</view><view class="muted login-note">登录只代表身份验证成功。下方会保存计划，再从云端重新读取并核对；训练场次与反馈在训练记录页单独开启备份。</view><button class="button-secondary" bindtap="onVerifyBackup" loading="{{verifyingBackup}}" disabled="{{verifyingBackup || busy}}">立即备份并核验云端计划</button></view>
   <view class="card"><view class="section-title">隐私与服务说明</view><view class="body-text">提供一般健身器械教学与训练计划参考，不提供医疗诊疗服务。微信身份用于账号隔离，头像昵称仅存本机。</view><button class="button-secondary" bindtap="onOpenPrivacy">查看隐私保护指引</button></view>
   </view>
 </view>
