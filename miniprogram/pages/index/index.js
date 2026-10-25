@@ -4,6 +4,7 @@ var privacy = require('../../utils/privacy')
 var deadline = require('../../utils/request-timeout')
 var purchasedMedia = require('../../utils/purchased-media')
 var candidateSelection = require('../../utils/recognition-candidates')
+var trainingEntry = require('../../utils/training-entry')
 
 function cloudCall(data) {
   return deadline.run(function () {
@@ -17,6 +18,7 @@ function cloudCall(data) {
 
 require('../../utils/tab-panel-definition').register('home', typeof Page === 'function' ? Page : null, {
   data: {
+    trainingEntry: null, trainingEntryError: '',
     privacyVisible: false, consentVisible: false, consentError: '',
     equipmentCount: equipmentStore.listEquipment().length, cameraUnavailable: false,
     allEquipment: equipmentStore.listEquipment().map(function (item) { return { id: item.id, name: item.name } }),
@@ -26,7 +28,17 @@ require('../../utils/tab-panel-definition').register('home', typeof Page === 'fu
 
   onShow: function () {
     this.syncTabBar()
+    this.refreshTrainingEntry()
   },
+  refreshTrainingEntry: function () {
+    try { this.setData({ trainingEntry: trainingEntry.read(), trainingEntryError: '' }) }
+    catch (error) { this.setData({ trainingEntry: null, trainingEntryError: '训练记录暂不可用，已有数据已保留。请到训练记录核对。' }) }
+  },
+  onTrainingEntry: function () {
+    if (this.data.busy || this.data.confirming || this.data.consentVisible || this.data.privacyVisible) return
+    try { trainingEntry.openCurrent() } catch (error) { this.setData({ trainingEntryError: error.message }) }
+  },
+  onTrainingHistory: function () { wx.navigateTo({ url: '/pages/history/history' }) },
   syncTabBar: function () {
     var tabBar = this._panelDock || (this.getTabBar && this.getTabBar())
     if (tabBar) {

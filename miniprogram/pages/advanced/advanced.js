@@ -1,16 +1,14 @@
-const journal = require('../../utils/training-store')
-const plans = require('../../utils/training-plan')
+const entry = require('../../utils/training-entry')
 require('../../utils/tab-panel-definition').register('advanced', typeof Page === 'function' ? Page : null, {
-  data: { activeWorkout: null, nextTitle: '', nextLocation: null, routines: [], recent: [], errorText: '' },
-  onShow() {
+  data: { activeWorkout: null, nextTitle: '', nextLocation: null, planComplete: false, routines: [], recent: [], errorText: '' },
+  onShow() { this.refreshTrainingEntry() },
+  refreshTrainingEntry() {
     try {
-      const location = plans.nextLocation(), spec = location && plans.fromPlan(location.weekIndex, location.sessionIndex)
-      this.setData({ activeWorkout: journal.active(), nextLocation: location, nextTitle: spec ? spec.title : '',
-        routines: journal.read().routines, recent: journal.finished().slice(0, 3).map(item => ({ id: item.id, title: item.title, ...journal.summary(item) })), errorText: '' })
-    } catch (error) { this.setData({ activeWorkout: null, nextLocation: null, nextTitle: '', routines: [], recent: [], errorText: error.message }) }
+      this.setData(entry.read())
+    } catch (error) { this.setData({ activeWorkout: null, nextLocation: null, nextTitle: '', planComplete: false, routines: [], recent: [], errorText: error.message }) }
   },
-  onResume() { wx.navigateTo({ url: '/pages/workout/workout?id=' + this.data.activeWorkout.id }) },
-  onNext() { const loc = this.data.nextLocation; if (loc) wx.navigateTo({ url: '/pages/workout/workout?week=' + loc.weekIndex + '&session=' + loc.sessionIndex }) },
+  onResume() { try { entry.openCurrent() } catch (error) { this.setData({ errorText: error.message }) } },
+  onNext() { this.onResume() },
   onCreate() { wx.navigateTo({ url: '/pages/routine/routine' }) },
   onTemplate() { wx.navigateTo({ url: '/pages/routine/routine?templates=1' }) },
   onRoutine(event) { wx.navigateTo({ url: '/pages/workout/workout?routine=' + event.currentTarget.dataset.id }) },

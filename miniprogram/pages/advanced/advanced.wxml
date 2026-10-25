@@ -4,7 +4,8 @@
   <view wx:if="{{errorText}}" class="training-error" role="alert">{{errorText}}</view>
   <view class="training-lead">
     <block wx:if="{{activeWorkout}}"><view class="section-title">{{activeWorkout.title}}</view><view class="muted">你有一场尚未结束的训练</view><button class="button-primary" bindtap="onResume">继续本次训练</button></block>
-    <block wx:elif="{{nextTitle}}"><view class="section-title">下一次 · {{nextTitle}}</view><view class="muted">按完成顺序接着练，也可到计划页改选。</view><button class="button-primary" bindtap="onNext">开始训练</button></block>
+    <block wx:elif="{{nextTitle}}"><view class="section-title">下一次 · {{nextTitle}}</view><view class="muted">从最早未完成的训练日接着练，一次只安排一场；也可到计划页改选。</view><button class="button-primary" bindtap="onNext">开始训练</button></block>
+    <block wx:elif="{{planComplete}}"><view class="section-title">这一轮计划已完成</view><view class="muted">到计划页选择想再练的一天，或查看自己的训练记录。</view><button class="button-primary" bindtap="onPlan">查看与选择训练日</button><button class="training-link" bindtap="onHistory">查看训练记录</button></block>
     <block wx:else><view class="section-title">从你的课表开始</view><view class="muted">从示例模板修改，或直接创建自己的安排。</view><button class="button-primary" bindtap="onTemplate">从模板开始</button><button class="training-link" bindtap="onCreate">创建空白课表</button></block>
   </view>
   <view class="training-heading"><view class="section-title">我的课表</view><button class="training-link" bindtap="onCreate">新建课表</button></view>

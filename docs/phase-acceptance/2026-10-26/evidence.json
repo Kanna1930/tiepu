@@ -1,0 +1,47 @@
+{
+  "verifiedAt": "2026-10-25T22:47:34.105Z",
+  "syntheticLocalData": true,
+  "cloudWrites": false,
+  "physicalDevices": 0,
+  "firstUnfinishedRecommended": true,
+  "beginnerControlBounds": {
+    "entryWidth": 360.3999938964844,
+    "buttonWidth": 94,
+    "buttonHeight": 44
+  },
+  "sharedSessionAcrossModes": true,
+  "restDeadlinePreserved": true,
+  "modeSwitchDoesNotRewriteHistory": true,
+  "routineEditsPreserveSnapshots": true,
+  "futureRoutineUpdated": true,
+  "completedPlanState": true,
+  "success": true,
+  "originalStateRestored": true,
+  "tests": {
+    "total": 47,
+    "passed": 46,
+    "skipped": 1
+  },
+  "screenshots": [
+    {
+      "name": "advanced-complete.png",
+      "sha256": "6ce374af6fd07fa35e9d9e002f37587d2e817dc179ff2dda530448e3ced2e6be"
+    },
+    {
+      "name": "advanced-resume.png",
+      "sha256": "c19e1e365b9b3361c45979fe10f31d941582c34f2e3de1e49b2ac1f8f1ffddd2"
+    },
+    {
+      "name": "advanced-unfinished.png",
+      "sha256": "4f00e3271b85686b03c8b11e1c9112af782e02557d3ac9696dcfe14fa05ef97b"
+    },
+    {
+      "name": "beginner-complete.png",
+      "sha256": "56a8419cc9fa45842415d0614aa40413de07c9da9090b5319d7f1902c733a1d9"
+    },
+    {
+      "name": "beginner-resume.png",
+      "sha256": "87da96c29248ceecb6c7d261603e57c49a04fee901cb4dc555bde62ef7cd611d"
+    }
+  ]
+}

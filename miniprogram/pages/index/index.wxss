@@ -1,4 +1,10 @@
 .lens-header { margin: 8rpx 0 32rpx; }
+.home-training-entry { display: flex; align-items: center; gap: 20rpx; padding: 0 0 28rpx; margin-bottom: 24rpx; border-bottom: 1px solid var(--control-bg); }
+.home-training-copy { flex: 1; min-width: 0; }
+.home-training-title { font-size: 30rpx; font-weight: 650; line-height: 1.5; overflow-wrap: anywhere; }
+.home-training-note { color: var(--text-body); font-size: 24rpx; line-height: 1.6; margin-top: 6rpx; }
+.home-training-action { display: flex; align-items: center; justify-content: center; min-height: 44px; flex-shrink: 0; padding: 12rpx 20rpx; border-radius: var(--radius-control); background: var(--accent-soft); color: var(--text-accent); font-size: 26rpx; line-height: 1.5; }
+.home-training-entry .home-training-action { width: 176rpx; flex: 0 0 176rpx; }
 .lens-kicker { color: var(--text-accent); font-size: 24rpx; font-weight: 600; letter-spacing: 2rpx; margin-bottom: 14rpx; }
 .lens-title { font-size: 60rpx; font-weight: 700; line-height: 1.2; letter-spacing: -1rpx; }
 .title-second-line { display: block; }

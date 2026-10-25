@@ -5,6 +5,12 @@
     <view class="lens-title">{{cameraUnavailable ? '相机暂不可用' : '器械不会用？'}}<text wx:if="{{!cameraUnavailable}}" class="title-second-line">拍一下就懂。</text></view>
   </view>
 
+  <view wx:if="{{trainingEntry.activeWorkout || trainingEntry.nextLocation || trainingEntry.planComplete}}" class="home-training-entry">
+    <view class="home-training-copy"><view class="home-training-title">{{trainingEntry.activeWorkout ? trainingEntry.activeWorkout.title : trainingEntry.nextTitle || '这一轮计划已完成'}}</view><view class="home-training-note">{{trainingEntry.activeWorkout ? '上次未结束，继续记录与休息。' : trainingEntry.planComplete ? '可以到计划页改选想再练的一天。' : '下一次训练 · 教学与记录都在训练页。'}}</view></view>
+    <button class="home-training-action" bindtap="onTrainingEntry" disabled="{{busy || confirming || consentVisible || privacyVisible}}">{{trainingEntry.activeWorkout ? '继续训练' : trainingEntry.planComplete ? '查看计划' : '开始训练'}}</button>
+  </view>
+  <view wx:if="{{trainingEntryError || trainingEntry.errorText}}" class="home-training-note" role="alert">{{trainingEntryError || trainingEntry.errorText}}<button class="home-training-action" bindtap="onTrainingHistory">查看训练记录</button></view>
+
   <view class="viewfinder {{busy ? 'is-scanning' : ''}} {{match ? 'has-match' : ''}} {{candidates.length ? 'has-candidates' : ''}}">
     <image wx:if="{{photoPath && !match}}" class="photo-preview" src="{{photoPath}}" mode="aspectFit" binderror="onPreviewError" />
     <view wx:if="{{!photoPath && !match}}" class="lens-placeholder">

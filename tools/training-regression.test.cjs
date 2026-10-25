@@ -435,6 +435,104 @@ test('timer restoration retains the original deadline instead of restarting a fu
   assert.equal(timer.data.visible, false); assert.equal(events.at(-1).detail.running, false)
 })
 
+function stage3Plan() {
+  const ids = ['chest_press_machine', 'seated_row_machine', 'leg_press_machine']
+  return { planId: 'stage3-plan', weeklySchedule: Array.from({ length: 4 }, (_, week) => ({ sessions: ids.map((id, day) => ({
+    name: '第' + (week + 1) + '周训练' + (day + 1), sections: [{ type: 'main', exercises: [{ id, name: id, equipment: 'machine', prescription: { sets: 2, reps: '8-12', restSeconds: 60 } }] }]
+  })) })) }
+}
+function finishDay(journal, plans, week, day, partial = false) {
+  const item = journal.start(plans.fromPlan(week, day)).session
+  for (const ex of item.exercises) for (const [index, row] of ex.rows.entries()) if (!partial || index === 0) journal.editRow(item.id, ex.id, row.id, 'done', true)
+  return journal.finish(item.id)
+}
+
+test('next training day is the first unfinished day, with no skipped-day pileup or date-based assumptions', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), plans = h.load('miniprogram/utils/training-plan.js')
+  h.storage.safeSet('CURRENT_USER_PLAN', stage3Plan())
+  finishDay(j, plans, 0, 1)
+  assert.deepEqual(clone(plans.nextLocation()), { weekIndex: 0, sessionIndex: 0 })
+  finishDay(j, plans, 0, 0)
+  assert.deepEqual(clone(plans.nextLocation()), { weekIndex: 0, sessionIndex: 2 })
+  finishDay(j, plans, 0, 2, true)
+  assert.deepEqual(clone(plans.nextLocation()), { weekIndex: 0, sessionIndex: 2 })
+  j.abandon(j.start(plans.fromPlan(0, 2)).session.id)
+  assert.equal(plans.nextLocation().sessionIndex, 2)
+  finishDay(j, plans, 0, 2); finishDay(j, plans, 2, 0)
+  assert.deepEqual(clone(plans.nextLocation()), { weekIndex: 1, sessionIndex: 0 })
+})
+
+test('all-complete and historical corrections refresh recommendations without modifying snapshots', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), plans = h.load('miniprogram/utils/training-plan.js'), entry = h.load('miniprogram/utils/training-entry.js')
+  h.storage.safeSet('CURRENT_USER_PLAN', stage3Plan())
+  let first
+  for (let w = 0; w < 4; w++) for (let d = 0; d < 3; d++) { const row = finishDay(j, plans, w, d); if (!first) first = row }
+  assert.equal(plans.nextLocation(), null); assert.equal(entry.read().planComplete, true)
+  const stateBefore = JSON.stringify(j.read()); plans.nextLocation(); entry.read()
+  assert.equal(JSON.stringify(j.read()), stateBefore)
+  j.editRow(first.id, first.exercises[0].id, first.exercises[0].rows[0].id, 'done', false)
+  assert.deepEqual(clone(plans.nextLocation()), { weekIndex: 0, sessionIndex: 0 })
+  assert.equal(entry.read().planComplete, false)
+})
+
+test('plan changes and invalid old locations do not hide training; accepted lighter snapshots still count as completed', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), plans = h.load('miniprogram/utils/training-plan.js')
+  const plan = stage3Plan(); h.storage.safeSet('CURRENT_USER_PLAN', plan)
+  const original = plans.fromPlan(0, 0), lighter = clone(original); lighter.exercises[0].sets = 1
+  const item = complete(j, j.start(lighter).session)
+  assert.equal(plans.nextLocation().sessionIndex, 1)
+  const stale = j.read(); stale.sessions.push({ ...clone(item), id: 'orphan', source: { type: 'plan', planId: plan.planId, weekIndex: 99, sessionIndex: 99 } }); j.write(stale)
+  assert.equal(plans.nextLocation().sessionIndex, 1)
+  plan.weeklySchedule[0].sessions[0].sections[0].exercises[0].prescription.sets = 4
+  h.storage.safeSet('CURRENT_USER_PLAN', plan)
+  assert.equal(plans.nextLocation().sessionIndex, 0)
+  assert.equal(j.session(item.id).exercises[0].rows.length, 1)
+  const legacy = j.read(); delete legacy.sessions[0].source.daySignature; j.write(legacy)
+  assert.equal(plans.nextLocation().sessionIndex, 1) // old records can match action identities without inventing actual values.
+})
+
+test('both home modes share active training, tolerate a damaged plan and preserve rest and history when a routine changes', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), entry = h.load('miniprogram/utils/training-entry.js'), plans = h.load('miniprogram/utils/training-plan.js')
+  const mode = h.load('miniprogram/utils/experience-mode.js'), rest = h.load('miniprogram/utils/training-rest.js')
+  const routine = j.saveRoutine({ title: '原安排', exercises: [exercise()] })
+  const current = j.start(plans.fromRoutine(routine.id)).session, ex = current.exercises[0], row = ex.rows[0]
+  j.editRow(current.id, ex.id, row.id, 'done', true)
+  rest.save(current.id, { running: true, deadline: Date.now() + 60000, totalSeconds: 60, label: '休息中' }, row.id)
+  const snapshot = JSON.stringify(j.session(current.id))
+  mode.choose('A'); assert.equal(entry.read().activeWorkout.id, current.id)
+  mode.choose('B'); assert.equal(entry.read().activeWorkout.id, current.id)
+  assert.equal(rest.read(current.id).rowId, row.id); assert.equal(JSON.stringify(j.session(current.id)), snapshot)
+  h.storage.safeSet('CURRENT_USER_PLAN', { weeklySchedule: [{ sessions: [{ name: '损坏日' }] }] })
+  const result = entry.read()
+  assert.equal(result.activeWorkout.id, current.id); assert.equal(result.routines.length, 1); assert.ok(result.errorText)
+  h.wx.navigateTo = ({ url }) => { h.lastUrl = url }
+  entry.openCurrent(); assert.match(h.lastUrl, new RegExp(current.id + '$'))
+  j.finish(current.id)
+  const finishedSnapshot = JSON.stringify(j.session(current.id))
+  j.saveRoutine({ id: routine.id, title: '以后安排', exercises: [exercise('press', { sets: 5, restSeconds: 120 })] })
+  assert.equal(JSON.stringify(j.session(current.id)), finishedSnapshot)
+  const next = j.start(plans.fromRoutine(routine.id)).session
+  assert.equal(next.exercises[0].rows.length, 5); assert.equal(next.exercises[0].restSeconds, 120)
+})
+
+test('finishing account restore refreshes the visible home entry without forcing a tab change or refreshing a hidden page', async () => {
+  for (const hidden of [false, true]) {
+    const h = harness(); h.load('miniprogram/pages/shell/shell.js')
+    let finish, refreshes = 0
+    h.app.globalData.sessionRestorePromise = new Promise(resolve => { finish = resolve })
+    const definition = h.pages.get('miniprogram/pages/shell/shell.js')
+    const page = { ...definition, data: clone(definition.data), setData(patch) { Object.assign(this.data, clone(patch)) }, selectComponent(id) {
+      return id === '#panel-0' ? { refreshTrainingEntry() { refreshes++ } } : { setSelected() {} }
+    } }
+    page.onLoad({}); page.onShow()
+    if (hidden) page.onHide()
+    finish(); await new Promise(resolve => setTimeout(resolve, 0))
+    assert.equal(refreshes, hidden ? 0 : 1)
+    assert.equal(page.data.activeIndex, 0)
+    page.onUnload()
+  }
+})
+
 test('professional appearance follows theme changes and refreshes navigation and visible checkbox accents', () => {
   const h = harness(), navigation = [], background = [], profileUpdates = []
   h.wx.getAppBaseInfo = () => ({ theme: 'light' })

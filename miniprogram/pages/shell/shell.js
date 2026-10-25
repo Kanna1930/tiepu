@@ -19,7 +19,12 @@ Page({
     this.selectTab(index)
     this.setData({ pageVisible: true })
     const restore = getApp().globalData.sessionRestorePromise
-    if (restore) Promise.resolve(restore).then(() => { if (this._pageVisible) this.selectTab(this.data.activeIndex) })
+    if (restore) Promise.resolve(restore).then(() => {
+      if (!this._pageVisible) return
+      this.selectTab(this.data.activeIndex)
+      const home = this.data.activeIndex === 0 && this.selectComponent && this.selectComponent('#panel-0')
+      if (home && home.refreshTrainingEntry) home.refreshTrainingEntry()
+    })
   },
   onHide() { this._pageVisible = false; this.setData({ pageVisible: false }) },
   onUnload() { router.detach(this) },

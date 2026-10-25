@@ -4,12 +4,18 @@ const media = require('./plan-media')
 function meaning(ex) {
   return ex.equipment === 'assisted_machine' ? 'assistance' : ex.equipment === 'dumbbell' ? 'per_dumbbell' : ex.equipment === 'bodyweight' ? 'bodyweight_added' : 'external'
 }
+function daySignature(session) {
+  return JSON.stringify(session.sections.filter(section => section.type === 'main').flatMap(section => section.exercises.map(ex => [
+    ex.id, ex.equipment || 'unknown', Math.min(20, Number(ex.prescription.sets) || 1),
+    ex.prescription.durationSeconds || null, String(ex.prescription.reps || '')
+  ])))
+}
 function fromPlan(weekIndex, sessionIndex) {
   const plan = storage.safeGet('CURRENT_USER_PLAN', null), snapshot = storage.safeGet('PROFILE_SNAPSHOT', null)
   const week = plan && plan.weeklySchedule && plan.weeklySchedule[weekIndex], session = week && week.sessions[sessionIndex]
   if (!session) throw Error('课表已变化，请返回重新选择训练日。')
   return { title: session.name || '训练日 ' + (sessionIndex + 1),
-    source: { type: 'plan', planId: plan.planId || 'legacy', weekIndex, sessionIndex, version: snapshot ? snapshot.updatedAt : 0 },
+    source: { type: 'plan', planId: plan.planId || 'legacy', weekIndex, sessionIndex, version: snapshot ? snapshot.updatedAt : 0, daySignature: daySignature(session) },
     exercises: session.sections.flatMap(section => section.exercises.map(ex => {
       const teaching = media.teaching(ex.id)
       return { id: ex.id, name: ex.name, equipment: ex.equipment, weightMeaning: meaning(ex),
@@ -19,17 +25,35 @@ function fromPlan(weekIndex, sessionIndex) {
         mediaId: teaching ? teaching.id : '', cue: ex.coachingCue || ex.guidance && ex.guidance.effortNote || '', group: '' }
     })) }
 }
-function nextLocation() {
+function nextLocation(records) {
   const plan = storage.safeGet('CURRENT_USER_PLAN', null)
   if (!plan || !Array.isArray(plan.weeklySchedule)) return null
-  const last = journal.finished().find(row => row.source && row.source.type === 'plan' && row.source.planId === (plan.planId || 'legacy'))
-  if (!last) return { weekIndex: 0, sessionIndex: 0 }
-  let { weekIndex, sessionIndex } = last.source
-  if (last.exercises.filter(ex => ex.kind === 'work').every(ex => ex.rows.every(row => row.done))) {
-    sessionIndex++
-    if (sessionIndex >= plan.weeklySchedule[weekIndex].sessions.length) { sessionIndex = 0; weekIndex++ }
+  const completed = new Set()
+  for (const item of records || journal.read().sessions) {
+    const source = item.source
+    if (item.status !== 'finished' || !source || source.type !== 'plan' || source.planId !== (plan.planId || 'legacy') ||
+      !Number.isInteger(source.weekIndex) || source.weekIndex < 0 || !Number.isInteger(source.sessionIndex) || source.sessionIndex < 0) continue
+    const week = plan.weeklySchedule[source.weekIndex], day = week && Array.isArray(week.sessions) && week.sessions[source.sessionIndex]
+    if (!day || !Array.isArray(item.exercises)) continue
+    const work = item.exercises.filter(ex => ex.kind === 'work')
+    if (!work.length || !work.every(ex => Array.isArray(ex.rows) && ex.rows.length && ex.rows.every(row => row.done))) continue
+    if (source.daySignature) {
+      if (source.daySignature !== daySignature(day)) continue
+    } else {
+      // Legacy snapshots have no signature. Match action identities; never infer actual weights.
+      const ids = day.sections.filter(section => section.type === 'main').flatMap(section => section.exercises.map(ex => ex.id))
+      if (JSON.stringify(ids) !== JSON.stringify(work.map(ex => ex.exerciseId))) continue
+    }
+    completed.add(source.weekIndex + ':' + source.sessionIndex)
   }
-  return weekIndex < plan.weeklySchedule.length ? { weekIndex, sessionIndex } : null
+  for (let weekIndex = 0; weekIndex < plan.weeklySchedule.length; weekIndex++) {
+    const week = plan.weeklySchedule[weekIndex]
+    if (!week || !Array.isArray(week.sessions)) continue
+    for (let sessionIndex = 0; sessionIndex < week.sessions.length; sessionIndex++) {
+      if (week.sessions[sessionIndex] && !completed.has(weekIndex + ':' + sessionIndex)) return { weekIndex, sessionIndex }
+    }
+  }
+  return null
 }
 function fromRoutine(id) {
   const routine = journal.read().routines.find(row => row.id === id)
