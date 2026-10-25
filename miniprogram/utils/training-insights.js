@@ -1,10 +1,11 @@
 // Display metrics use recorded facts only; no physiological recovery or strength inference.
+const units = require('./training-units')
 function workRows(entry) { return entry.kind === 'work' ? entry.rows.filter(row => row.done) : [] }
 function exerciseHistory(sessions, exerciseId) {
   return sessions.filter(item => item.status === 'finished').sort((a, b) => b.finishedAt - a.finishedAt).flatMap(item =>
     item.exercises.filter(ex => ex.exerciseId === exerciseId && workRows(ex).length).map(ex => {
       const rows = workRows(ex), weights = rows.map(row => row.weight).filter(value => value !== null)
-      return { id: item.id + '_' + ex.id, sessionId: item.id, name: ex.name, date: item.finishedAt, equipment: ex.equipment, weightMeaning: ex.weightMeaning,
+      return { id: item.id + '_' + ex.id, sessionId: item.id, name: ex.name, date: item.finishedAt, equipment: ex.equipment, weightMeaning: ex.weightMeaning, repsMeaning: units.repsMeaning(ex), repsLabel: units.repsLabel(ex),
         bestWeight: weights.length ? ex.weightMeaning === 'assistance' ? Math.min(...weights) : Math.max(...weights) : null,
         sets: rows.length, detail: rows.map(row => [row.weight === null ? '重量未记' : row.weight + 'kg', row.reps === null ? '' : row.reps + '次', row.seconds === null ? '' : row.seconds + '秒'].filter(Boolean).join(' × ')).join('；') }
     }))
@@ -15,7 +16,7 @@ function workoutText(item) {
     const rows = ex.rows.filter(row => row.done)
     if (!rows.length) continue
     const meaning = { per_dumbbell: '每只哑铃重量', assistance: '助力重量，越大助力越多', bodyweight_added: '额外负重', external: '器械显示重量／杠铃总重' }[ex.weightMeaning] || '重量口径未记录'
-    lines.push('', ex.name + (ex.kind !== 'work' ? '（' + (ex.kind === 'warmup' ? '准备组' : '整理活动') + '）' : '') + (ex.group ? ' · 超级组' : ''), meaning)
+    lines.push('', ex.name + (ex.kind !== 'work' ? '（' + (ex.kind === 'warmup' ? '准备组' : '整理活动') + '）' : '') + (ex.group ? ' · 超级组' : ''), meaning + ' · ' + units.repsLabel(ex))
     rows.forEach((row, index) => lines.push((index + 1) + '. ' + [row.weight === null ? '重量未记录' : row.weight + 'kg', row.reps === null ? '' : row.reps + '次', row.seconds === null ? '' : row.seconds + '秒', row.rir === null ? '' : '余力 ' + row.rir + '次'].filter(Boolean).join(' · ')))
   }
   return lines.join('\n')

@@ -1,4 +1,5 @@
 const storage = require('./storage')
+const units = require('./training-units')
 const copy = value => JSON.parse(JSON.stringify(value))
 function owner() { return storage.safeGet('USER_OPENID', '') || 'guest' }
 function key() { return 'TRAINING_JOURNAL_V1_' + owner() }
@@ -37,12 +38,13 @@ function finished() { return read().sessions.filter(row => row.status === 'finis
 function validateExercise(ex) {
   if (!ex || typeof ex.id !== 'string' || !ex.id || !ex.name || !Number.isInteger(ex.sets) || ex.sets < 1 || ex.sets > 20 ||
     !Number.isFinite(ex.restSeconds) || ex.restSeconds < 0 || ex.restSeconds > 600) throw Error('请填写有效动作、1–20 组与 0–600 秒休息。')
+  if (ex.repsMeaning !== undefined && !units.repsValues.includes(ex.repsMeaning)) throw Error('请选择有效的次数口径。')
   return copy(ex)
 }
 function lastExercise(ex) {
   // Never carry weights across different equipment/weight meanings.
   for (const past of finished()) {
-    const match = past.exercises.find(row => row.exerciseId === ex.id && row.equipment === ex.equipment && row.weightMeaning === ex.weightMeaning)
+    const match = past.exercises.find(row => row.exerciseId === ex.id && row.equipment === ex.equipment && row.weightMeaning === ex.weightMeaning && units.repsMeaning(row) === units.repsMeaning(ex))
     if (match && match.rows.some(row => row.done)) return match
   }
   return null
@@ -54,7 +56,7 @@ function start(spec) {
   const exercises = spec.exercises.map(input => {
     const ex = validateExercise(input), previous = lastExercise(ex)
     return { id: id('entry'), exerciseId: ex.id, name: ex.name, equipment: ex.equipment || 'unknown',
-      weightMeaning: ex.weightMeaning || 'external', kind: ex.kind || 'work', group: ex.group || '',
+      weightMeaning: ex.weightMeaning || 'external', repsMeaning: units.repsMeaning(ex), kind: ex.kind || 'work', group: ex.group || '',
       restSeconds: ex.restSeconds, targetReps: ex.targetReps || '', mediaId: ex.mediaId || '', cue: ex.cue || '',
       lastText: previous ? previous.rows.filter(row => row.done).map(row => (row.weight === null ? '' : row.weight + 'kg × ') + (row.reps === null ? '未记次数' : row.reps + '次') + (row.seconds === null ? '' : ' / ' + row.seconds + '秒')).join('，') : '',
       rows: Array.from({ length: ex.sets }, (_, index) => {

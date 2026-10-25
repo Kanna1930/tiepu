@@ -1,0 +1,84 @@
+{
+  "verifiedAt": "2026-10-25T00:14:25.870Z",
+  "scope": "native-wechat-devtools-simulator",
+  "stage1": "passed-prototype-acceptance",
+  "syntheticData": true,
+  "cloudWrites": false,
+  "templateBefore": {
+    "options": 2,
+    "actions": 0
+  },
+  "templateAfter": {
+    "actions": 3,
+    "unsaved": true,
+    "fromTemplate": true
+  },
+  "repsMeaning": "per_side",
+  "superset": {
+    "done": 1,
+    "resting": false,
+    "next": true
+  },
+  "adjustedSets": [
+    2,
+    2
+  ],
+  "rowInputHeight": 46,
+  "completionButton": {
+    "width": 44,
+    "height": 46
+  },
+  "errors": [],
+  "restoration": {
+    "originalStorageRestored": true,
+    "originalAccountRestored": true,
+    "qaJournalRemoved": true,
+    "qaModeRemoved": true,
+    "pageIsHome": true
+  },
+  "notVerified": [
+    "physical-iOS",
+    "physical-Android",
+    "real-two-account",
+    "real-two-device",
+    "new-repsMeaning-live-cloud-readback"
+  ],
+  "screenshots": [
+    {
+      "name": "advanced-empty.png",
+      "sha256": "b088a7a2c7fda689ebf9937df47771692960c45566e9c5b30ba0f43495d0e283"
+    },
+    {
+      "name": "beginner-home.png",
+      "sha256": "f991ecb7e79929a6ff81216d4e2445940936d40b639135d3940aa124c79096fe"
+    },
+    {
+      "name": "feedback.png",
+      "sha256": "e2b4d44b3a6e5afa3282523d0f028d5fadc3c9cfedbb7aa7438878f3a9d7328e"
+    },
+    {
+      "name": "history.png",
+      "sha256": "e3ccb99809bc3eb88ebbcc5f682119fd9b7671707f33d43a0e2735cca949e5b4"
+    },
+    {
+      "name": "mode-choice.png",
+      "sha256": "8dcc26f9cdab57ff3c772295099cf65620e016c2c2b975c8203b26aee7db5b5c"
+    },
+    {
+      "name": "next-preparation.png",
+      "sha256": "cc0cbdd91b63e3b1759a70bec367ad76980767580ecc115acaea6047f87b7a52"
+    },
+    {
+      "name": "template-draft.png",
+      "sha256": "f08af02c20ff0e012e6c99301d8c1b2a305431a6e0ace17dd85db0f1df962844"
+    },
+    {
+      "name": "template-picker.png",
+      "sha256": "9976df149b802a1e3b023223a8ee6744e1935ff3642866dbc562a0d6da0513aa"
+    },
+    {
+      "name": "workout.png",
+      "sha256": "b71d73e04aa2fd6bdb8530c79da77caf19417e1636838aad8510022048529dcb"
+    }
+  ]
+}

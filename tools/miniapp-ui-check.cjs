@@ -18,6 +18,11 @@ async function main() {
       globalData: { authenticated: a.globalData.authenticated, openid: a.globalData.openid, localReady: a.globalData.localReady, sessionRestoring: a.globalData.sessionRestoring, sessionRestoreFailed: a.globalData.sessionRestoreFailed },
       remembered: a._rememberedOpenid, version: a.getSessionVersion() }
   })
+  if (process.env.TIEPU_UI_PRIVATE_BACKUP) {
+    const backupPath = path.resolve(process.env.TIEPU_UI_PRIVATE_BACKUP)
+    if (backupPath.startsWith(path.resolve(__dirname, '..') + path.sep)) throw Error('UI recovery backup must be outside the source tree')
+    fs.mkdirSync(path.dirname(backupPath), { recursive: true }); fs.writeFileSync(backupPath, JSON.stringify(backup))
+  }
   async function route(url) { await app.send('App.callWxMethod', { method: 'reLaunch', args: [{ url }] }); await pause() }
   async function method(name, ...args) { const page = await app.send('App.getCurrentPage'); return app.send('Page.callMethod', { pageId: page.pageId, method: name, args }) }
   async function capture(name) { await pause(); const file = path.join(folder, name + '.png'); await app.screenshot(file); console.log(JSON.stringify({ capture: file })) }
@@ -31,18 +36,28 @@ async function main() {
     }, owner)
     await route('/pages/shell/shell'); await capture('phone-mode-choice')
     await method('onChooseMode', { currentTarget: { dataset: { mode: 'A' } } }); await capture('phone-a-home')
+    await method('onChooseMode', { currentTarget: { dataset: { mode: 'B' } } }); await capture('stage1-b-empty')
+    await route('/pages/routine/routine?templates=1'); await capture('stage1-template-picker')
+    const templateBefore = await app.evaluate(() => { const p = getCurrentPages().slice(-1)[0]; return { options: p.data.templates.length, actions: p.data.exercises.length } })
+    if (templateBefore.options !== 2 || templateBefore.actions !== 0) throw Error('Template chooser missing on first use')
+    await method('onTemplate', { currentTarget: { dataset: { id: 'upper-machines' } } }); await capture('stage1-template-draft')
+    const templateAfter = await app.evaluate(qa => { const p = getCurrentPages().slice(-1)[0], journal = wx.getStorageSync('TRAINING_JOURNAL_V1_' + qa); return { actions: p.data.exercises.length, unsaved: !journal || !journal.routines.length, fromTemplate: p.data.fromTemplate } }, owner)
+    if (templateAfter.actions !== 3 || !templateAfter.unsaved || !templateAfter.fromTemplate) throw Error('Template draft saved prematurely or failed to load')
     await app.evaluate((p, data, qa) => { wx.setStorageSync('USER_PROFILE', p); wx.setStorageSync('CURRENT_USER_PLAN', data); wx.setStorageSync('PROFILE_SNAPSHOT', { owner: qa, profile: p, activePlan: data, updatedAt: 100, pending: true, revision: null }) }, profile, plan, owner)
-    await method('onChooseMode', { currentTarget: { dataset: { mode: 'B' } } }); await capture('phone-b-home')
+    await route('/pages/shell/shell'); await method('onChooseMode', { currentTarget: { dataset: { mode: 'B' } } }); await capture('phone-b-home')
     await route('/pages/routine/routine')
     await method('onTitle', { detail: { value: '演示 · 上肢超级组' } })
     const indices = await app.evaluate(() => { const choices = getCurrentPages().slice(-1)[0].data.choices; return [choices.findIndex(ex => ex.id === 'chest_press_machine'), choices.findIndex(ex => ex.id === 'seated_row_machine')] })
     for (const index of indices) await method('onAdd', { detail: { value: index } })
+    await method('onRepsMeaning', { currentTarget: { dataset: { index: 0 } }, detail: { value: '1' } })
     await method('onGroup', { currentTarget: { dataset: { index: 0 } } }); await capture('phone-routine-editor')
     // This controller save only touches the isolated QA owner's local storage; cloud sync is disabled.
     await app.evaluate(() => { const page = getCurrentPages().slice(-1)[0]; page.onSave() }); await pause()
     const routine = await app.evaluate(qa => wx.getStorageSync('TRAINING_JOURNAL_V1_' + qa).routines[0].id, owner)
     await route('/pages/workout/workout?routine=' + routine)
     await method('onPrepared', { detail: { value: ['ready'] } }); await method('onStart'); await pause()
+    const repetitionConvention = await app.evaluate(() => getCurrentPages().slice(-1)[0].data.workout.exercises[0].repsMeaning)
+    if (repetitionConvention !== 'per_side') throw Error('Repetition convention missing from workout snapshot')
     const data = await app.evaluate(() => { const item = getCurrentPages().slice(-1)[0].data.workout, ex = item.exercises[0]; return { sessionId: item.id, entry: ex.id, row: ex.rows[0].id } })
     for (const [field, value] of [['weight', '20'], ['reps', '10']]) await method('onField', { currentTarget: { dataset: { entry: data.entry, row: data.row, field } }, detail: { value } })
     await method('onToggle', { currentTarget: { dataset: { entry: data.entry, row: data.row } } }); await capture('phone-b-workout')
@@ -97,7 +112,9 @@ async function main() {
     await route('/pages/shell/shell'); await capture('phone-b-home')
     await method('selectTab', 3); await capture('phone-b-mine')
     const report = { simulatedData: true, ownerIsolated: true, originalStateRestoredInFinally: true, supersetUi: progress, copiedPreviousSet: true, rowLayout, nextSessionSets: applied, restoredFeedbackTarget: restoredTarget, discomfortRecovery: recovered, exerciseHistoryEntries: exerciseHistory, repeatTitle: repeat, plateResult, errors }
-    fs.writeFileSync(path.join(folder, 'ui-check.json'), JSON.stringify(report, null, 2)); console.log(JSON.stringify(report))
+    Object.assign(report, { verifiedAt: new Date().toISOString(), templateBefore, templateAfter, repetitionConvention })
+    fs.writeFileSync(path.join(folder, 'ui-check.json'), JSON.stringify(report, null, 2))
+    console.log(JSON.stringify({ passed: true, templateBefore, templateAfter, repetitionConvention, supersetUi: progress, nextSessionSets: applied, errors }))
   } finally {
     for (const method of mockedMethods) await app.send('App.mockWxMethod', { method }).catch(() => {})
     await app.evaluate((saved, qa) => {

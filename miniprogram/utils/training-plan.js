@@ -40,7 +40,7 @@ function fromHistory(id) {
   const item = journal.session(id)
   if (!item || item.status !== 'finished') throw Error('请选择已结束的训练记录。')
   return { title: item.title, source: { type: 'repeat', id, version: item.updatedAt }, exercises: item.exercises.map(ex => ({
-    id: ex.exerciseId, name: ex.name, equipment: ex.equipment, weightMeaning: ex.weightMeaning, sets: ex.rows.length,
+    id: ex.exerciseId, name: ex.name, equipment: ex.equipment, weightMeaning: ex.weightMeaning, repsMeaning: require('./training-units').repsMeaning(ex), sets: ex.rows.length,
     kind: ex.kind, group: ex.group, targetReps: ex.targetReps, restSeconds: ex.restSeconds, mediaId: ex.mediaId, cue: ex.cue })) }
 }
 module.exports = { fromPlan, nextLocation, fromRoutine, fromHistory, meaning }

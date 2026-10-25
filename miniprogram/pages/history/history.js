@@ -8,7 +8,7 @@ Page({
   refresh() {
     try {
       const state = journal.read(), status = sync.status(), loggedIn = !!getApp().globalData.authenticated
-      const exerciseEntries = this._exerciseId ? insights.exerciseHistory(state.sessions, this._exerciseId).map(row => ({ ...row, date: new Date(row.date).toLocaleDateString() })) : []
+      const exerciseEntries = this._exerciseId ? insights.exerciseHistory(state.sessions, this._exerciseId).map(row => ({ ...row, detail: row.detail + ' · ' + row.repsLabel, date: new Date(row.date).toLocaleDateString() })) : []
       this.setData({ loggedIn, consent: status.consent, exerciseEntries, exerciseName: exerciseEntries[0]?.name || (this._exerciseId ? '这个动作' : ''),
         items: state.sessions.slice().sort((a, b) => b.startedAt - a.startedAt).map(item => ({ id: item.id, title: item.title, status: item.status,
           date: new Date(item.startedAt).toLocaleString(), pending: item.pending, ...journal.summary(item) })),

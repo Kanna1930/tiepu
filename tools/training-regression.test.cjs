@@ -6,13 +6,13 @@ const vm = require('node:vm')
 const { createRequire } = require('node:module')
 const root = path.resolve(__dirname, '..')
 const clone = value => value === undefined ? undefined : JSON.parse(JSON.stringify(value))
-function harness() {
-  const values = new Map(), records = new Map(), modules = new Map(), pages = new Map()
+function harness(shared = { records: new Map(), queue: Promise.resolve() }) {
+  const values = new Map(), records = shared.records, modules = new Map(), pages = new Map()
   const storage = { safeGet: (key, fallback) => values.has(key) ? clone(values.get(key)) : fallback,
     safeSet(key, value) { values.set(key, clone(value)); return true } }
   const app = { globalData: { authenticated: true, openid: 'user-a' }, version: 1, getSessionVersion() { return this.version } }
   storage.safeSet('USER_OPENID', 'user-a')
-  let serverOwner = 'user-a', queue = Promise.resolve(), failSave = false, failRead = false, loseReply = false
+  let serverOwner = 'user-a', failSave = false, failRead = false, loseReply = false
   function collection(name) {
     return {
       where(query) { let offset = 0, size = 20; const cursor = { orderBy() { return cursor }, skip(n) { offset = n; return cursor }, limit(n) { size = n; return cursor }, async get() {
@@ -23,7 +23,7 @@ function harness() {
     }
   }
   const db = { collection, createCollection: async () => {}, serverDate: () => 1234,
-    runTransaction(fn) { const result = queue.then(() => fn({ collection })); queue = result.catch(() => {}); return result } }
+    runTransaction(fn) { const result = shared.queue.then(() => fn({ collection })); shared.queue = result.catch(() => {}); return result } }
   const cloud = { init() {}, DYNAMIC_CURRENT_ENV: 'test', database: () => db, getWXContext: () => ({ OPENID: serverOwner }) }
   const wx = { cloud: { async callFunction({ name, data }) {
     const result = await load('cloudfunctions/' + name + '/index.js').main(clone(data))
@@ -309,6 +309,78 @@ test('offline sync and failed local edits keep a resumable session and retry wit
   h.failRead(false); assert.equal((await sync.syncNow()).success, true)
   assert.equal((await sync.syncNow()).success, true)
   assert.equal(h.records.size, 1); assert.equal(j.active().exercises[0].rows.length, 3)
+})
+
+test('independent clients restore, retry lost replies, preserve conflicts and isolate account changes', async () => {
+  const shared = { records: new Map(), queue: Promise.resolve() }, a = harness(shared), b = harness(shared)
+  const ja = a.load('miniprogram/utils/training-store.js'), jb = b.load('miniprogram/utils/training-store.js')
+  const sa = a.load('miniprogram/utils/training-sync.js'), sb = b.load('miniprogram/utils/training-sync.js')
+  const item = complete(ja, ja.start(spec()).session), ex = item.exercises[0], row = ex.rows[0]
+  sa.setConsent(true); sb.setConsent(true)
+  assert.equal((await sa.syncNow()).success, true)
+  assert.equal(jb.finished().length, 0)
+  assert.equal((await sb.syncNow()).success, true)
+  assert.equal(jb.session(item.id).exercises[0].rows[0].weight, 20)
+  assert.notEqual(a.values, b.values)
+  ja.editRow(item.id, ex.id, row.id, 'weight', 25)
+  jb.editRow(item.id, ex.id, row.id, 'weight', 30)
+  assert.equal((await sa.syncNow()).success, true)
+  assert.equal((await sb.syncNow()).success, false)
+  assert.equal(jb.session(item.id).exercises[0].rows[0].weight, 30)
+  assert.equal(jb.read().conflicts[item.id].item.exercises[0].rows[0].weight, 25)
+  sb.resolve(item.id, 'cloud'); assert.equal((await sb.syncNow()).success, true)
+  assert.equal(jb.session(item.id).exercises[0].rows[0].weight, 25)
+  ja.editRow(item.id, ex.id, row.id, 'reps', 9); a.loseReply()
+  assert.equal((await sa.syncNow()).success, false)
+  assert.equal((await sb.syncNow()).success, true)
+  assert.equal(jb.session(item.id).exercises[0].rows[0].reps, 9)
+  assert.equal((await sa.syncNow()).success, true)
+  assert.equal(shared.records.size, 1)
+  b.setOwner('user-b'); sb.setConsent(true); assert.equal((await sb.syncNow()).success, true)
+  assert.equal(jb.read().sessions.length, 0)
+  b.setOwner('user-a'); assert.equal(jb.finished().length, 1)
+})
+
+test('legacy checkins remain readable and are never invented as actual session data', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), progress = h.load('miniprogram/utils/training-progress.js')
+  const plan = { planId: 'old-plan' }, key = progress.storageKey(plan), saved = { oldExercise: 2, other: [true, false, true] }
+  h.storage.safeSet(key, saved)
+  const before = JSON.stringify([...h.values.entries()])
+  assert.equal(progress.loadProgress(plan).oldExercise, 2)
+  assert.deepEqual(clone(progress.setState(saved.oldExercise, 3).checkedSets), [true, true, false])
+  assert.deepEqual(clone(progress.setState(saved.other, 3).checkedSets), [true, false, true])
+  assert.equal(j.read().sessions.length, 0)
+  assert.equal(JSON.stringify([...h.values.entries()]), before)
+})
+
+test('repetition conventions survive snapshots, repeats and cloud restore without inferring old records', async () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), plans = h.load('miniprogram/utils/training-plan.js'), units = h.load('miniprogram/utils/training-units.js')
+  const old = complete(j, j.start(spec()).session)
+  const state = j.read(); delete state.sessions[0].exercises[0].repsMeaning; j.write(state)
+  const rawBefore = JSON.stringify(h.storage.safeGet(j.key()))
+  assert.equal(units.repsMeaning(j.session(old.id).exercises[0]), 'unspecified')
+  assert.equal(JSON.stringify(h.storage.safeGet(j.key())), rawBefore)
+  const perSide = j.start(spec([exercise('press', { repsMeaning: 'per_side' })])).session
+  assert.equal(perSide.exercises[0].rows[0].weight, null)
+  assert.equal(perSide.exercises[0].lastText, '')
+  complete(j, perSide)
+  const repeat = plans.fromHistory(perSide.id)
+  assert.equal(repeat.exercises[0].repsMeaning, 'per_side')
+  const later = j.start(repeat).session
+  assert.equal(later.exercises[0].rows[0].weight, 20)
+  j.abandon(later.id)
+  const total = j.start(spec([exercise('press', { repsMeaning: 'total' })])).session
+  assert.equal(total.exercises[0].rows[0].weight, null)
+  j.abandon(total.id)
+  const insights = h.load('miniprogram/utils/training-insights.js')
+  assert.match(insights.workoutText(j.session(perSide.id)), /每侧次数/)
+  assert.equal(insights.exerciseHistory(j.finished(), 'press').find(row => row.sessionId === perSide.id).repsMeaning, 'per_side')
+  const sync = h.load('miniprogram/utils/training-sync.js'); sync.setConsent(true)
+  assert.equal((await sync.syncNow()).success, true)
+  h.values.delete(j.key()); assert.equal((await sync.syncNow()).success, true)
+  assert.equal(j.session(perSide.id).exercises[0].repsMeaning, 'per_side')
+  assert.equal(j.session(old.id).exercises[0].repsMeaning, undefined)
+  assert.throws(() => j.saveRoutine({ title: 'invalid', exercises: [exercise('press', { repsMeaning: 'guessed' })] }), /次数口径/)
 })
 
 test('professional appearance follows theme changes and refreshes navigation and visible checkbox accents', () => {

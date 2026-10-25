@@ -2,6 +2,7 @@ const journal = require('../../utils/training-store')
 const taxonomy = require('../../skills/lzheng-fitness/rules/exercise-taxonomy')
 const plans = require('../../utils/training-plan')
 const templates = require('../../utils/routine-templates')
+const units = require('../../utils/training-units')
 Page({
   data: { title: '', exercises: [], choices: [], errorText: '', meaningOptions: ['器械显示重量／杠铃总重', '每只哑铃重量', '额外负重（徒手为 0）', '助力重量（越大越省力）'], kindOptions: ['正式组', '热身组', '整理活动'] },
   onLoad(options) {
@@ -10,7 +11,7 @@ Page({
     const choices = taxonomy.EXERCISES.map(ex => ({ id: ex.id, name: ex.name }))
     const existing = this._id && journal.read().routines.find(row => row.id === this._id)
     if (this._id && !existing) { this.setData({ errorText: '课表不存在，请返回重新打开。' }); return }
-    this.setData({ choices, templates: options.templates ? templates.list() : [], title: existing ? existing.title : '', exercises: existing ? existing.exercises : [] })
+    this.setData({ choices, repsOptions: units.repsOptions, templates: options.templates ? templates.list() : [], title: existing ? existing.title : '', exercises: existing ? existing.exercises.map(units.editorExercise) : [] })
   },
   onShow() { require('../../utils/experience-mode').applyPage(this) },
   guard() { if (journal.owner() !== this._owner) throw Error('账号已切换，请返回重新打开。') },
@@ -20,7 +21,7 @@ Page({
       // The chooser is only present on a fresh, empty editor; never replace an unsaved draft.
       if (this._id || this.data.title || this.data.exercises.length) throw Error('请先保存当前课表，再新建模板。')
       const draft = templates.create(event.currentTarget.dataset.id)
-      this.setData({ ...draft, templates: [], fromTemplate: true, errorText: '' })
+      this.setData({ ...draft, exercises: draft.exercises.map(units.editorExercise), templates: [], fromTemplate: true, errorText: '' })
     } catch (error) { this.setData({ errorText: error.message }) }
   },
   onTitle(event) { this.setData({ title: event.detail.value }) },
@@ -34,7 +35,7 @@ Page({
       const exercise = { id: ex.id, name: ex.name, equipment: ex.equipment, weightMeaning: meaning, sets: Math.min(20, p.sets || 3),
         targetReps: String(p.reps || ''), restSeconds: 90, kind: 'work', group: '',
         meaningIndex: Math.max(0, ['external', 'per_dumbbell', 'bodyweight_added', 'assistance'].indexOf(meaning)), kindIndex: 0 }
-      this.setData({ exercises: [...this.data.exercises, exercise], errorText: '' })
+      this.setData({ exercises: [...this.data.exercises, units.editorExercise(exercise)], errorText: '' })
     } catch (error) { this.setData({ errorText: error.message }) }
   },
   onField(event) {
@@ -49,6 +50,14 @@ Page({
   onKind(event) {
     const index = event.currentTarget.dataset.index, value = Number(event.detail.value)
     this.setData({ ['exercises[' + index + '].kind']: ['work', 'warmup', 'cooldown'][value], ['exercises[' + index + '].kindIndex']: value })
+  },
+  onRepsMeaning(event) {
+    try {
+      this.guard()
+      const index = Number(event.currentTarget.dataset.index), value = Number(event.detail.value)
+      if (!this.data.exercises[index] || !Number.isInteger(value) || !units.repsValues[value]) throw Error('请选择有效的次数口径。')
+      this.setData({ ['exercises[' + index + '].repsMeaning']: units.repsValues[value], ['exercises[' + index + '].repsIndex']: value, errorText: '' })
+    } catch (error) { this.setData({ errorText: error.message }) }
   },
   onMove(event) {
     const index = Number(event.currentTarget.dataset.index), direction = Number(event.currentTarget.dataset.direction), list = this.data.exercises.slice(), other = index + direction

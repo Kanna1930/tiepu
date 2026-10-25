@@ -3,6 +3,7 @@ const plans = require('../../utils/training-plan')
 const sync = require('../../utils/training-sync')
 const mode = require('../../utils/experience-mode')
 const insights = require('../../utils/training-insights')
+const units = require('../../utils/training-units')
 Page({
   data: { workout: null, specTitle: '', mode: 'A', prepared: false, summary: null, editingHistory: false,
     previous: null, suggestion: null, feedbackOptions: [{ id: 'easy', text: '太轻松' }, { id: 'right', text: '刚刚好' }, { id: 'hard', text: '太累了' }, { id: 'discomfort', text: '有不适' }],
@@ -32,7 +33,8 @@ Page({
       if (!workout) throw Error('训练记录不存在，请返回重新打开。')
       const targets = [{ id: 'all', name: '整次训练' }, ...workout.exercises.map(ex => ({ id: ex.id, name: ex.name }))]
       const next = journal.nextRow(workout), nextExercise = next && workout.exercises.find(ex => ex.id === next.entryId)
-      this.setData({ workout, summary: journal.summary(workout), next,
+      const displayWorkout = { ...workout, exercises: workout.exercises.map(ex => ({ ...ex, repsLabel: units.repsLabel(ex) })) }
+      this.setData({ workout: displayWorkout, summary: journal.summary(workout), next,
         nextName: nextExercise ? nextExercise.name : '', nextNumber: nextExercise ? nextExercise.rows.findIndex(row => row.id === next.rowId) + 1 : 0,
         feedbackTargets: targets, feedbackTargetIndex: workout.feedback ? Math.max(0, targets.findIndex(target => target.id === workout.feedback.target)) : this.data.feedbackTargetIndex,
         saveText: workout.pending ? '已保存在本机 · 尚未完成云端备份' : '已备份到云端' })
