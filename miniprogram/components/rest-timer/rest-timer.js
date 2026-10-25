@@ -22,7 +22,7 @@ Component({
     },
     emitState() {
       this.triggerEvent('statechange', { running: this.data.visible, remaining: this.data.remaining,
-        totalSeconds: this.data.totalSeconds, percent: this.data.percent, label: this.data.label })
+        totalSeconds: this.data.totalSeconds, percent: this.data.percent, label: this.data.label, deadline: this.deadline })
     },
     start(seconds = 60, label = '') {
       this.clearTicker()
@@ -32,6 +32,14 @@ Component({
       this.setData({ visible: true, remaining: totalSeconds, totalSeconds, percent: 100, label })
       this.emitState()
       this.runTicker()
+    },
+    restore(saved) {
+      this.clearTicker()
+      const remaining = Math.min(saved.totalSeconds, Math.max(0, Math.ceil((saved.deadline - Date.now()) / 1000)))
+      if (!remaining) { this.stop(); return }
+      this.deadline = Math.min(saved.deadline, Date.now() + saved.totalSeconds * 1000)
+      this.setData({ visible: true, remaining, totalSeconds: saved.totalSeconds, percent: remaining / saved.totalSeconds * 100, label: saved.label })
+      this.emitState(); this.runTicker()
     },
     clearTicker() { if (this.ticker) clearInterval(this.ticker); this.ticker = null },
     runTicker() {

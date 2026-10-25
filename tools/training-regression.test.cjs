@@ -7,7 +7,7 @@ const { createRequire } = require('node:module')
 const root = path.resolve(__dirname, '..')
 const clone = value => value === undefined ? undefined : JSON.parse(JSON.stringify(value))
 function harness(shared = { records: new Map(), queue: Promise.resolve() }) {
-  const values = new Map(), records = shared.records, modules = new Map(), pages = new Map()
+  const values = new Map(), records = shared.records, modules = new Map(), pages = new Map(), components = new Map()
   const storage = { safeGet: (key, fallback) => values.has(key) ? clone(values.get(key)) : fallback,
     safeSet(key, value) { values.set(key, clone(value)); return true } }
   const app = { globalData: { authenticated: true, openid: 'user-a' }, version: 1, getSessionVersion() { return this.version } }
@@ -38,10 +38,10 @@ function harness(shared = { records: new Map(), queue: Promise.resolve() }) {
     const requireLocal = name => name === 'wx-server-sdk' ? cloud : name === './storage' ? storage : name === './request-timeout' ? { run: fn => Promise.resolve().then(fn) } :
       name.startsWith('.') ? load(path.relative(root, localRequire.resolve(name))) : localRequire(name)
     vm.runInNewContext(fs.readFileSync(file, 'utf8'), { module, exports: module.exports, require: requireLocal, wx, getApp: () => app,
-      console: { warn() {}, error() {}, log() {} }, Buffer, Date, Math, setTimeout, clearTimeout, Page(definition) { pages.set(relative, definition) }, Component() {} }, { filename: file })
+      console: { warn() {}, error() {}, log() {} }, Buffer, Date, Math, setTimeout, clearTimeout, Page(definition) { pages.set(relative, definition) }, Component(definition) { components.set(relative, definition) } }, { filename: file })
     return module.exports
   }
-  return { load, storage, values, records, pages, app, wx, setOwner(owner) { serverOwner = owner; app.globalData.openid = owner; app.version++; storage.safeSet('USER_OPENID', owner) },
+  return { load, storage, values, records, pages, components, app, wx, setOwner(owner) { serverOwner = owner; app.globalData.openid = owner; app.version++; storage.safeSet('USER_OPENID', owner) },
     failSave(value) { failSave = value }, failRead(value) { failRead = value }, loseReply() { loseReply = true } }
 }
 const exercise = (id = 'press', extra = {}) => ({ id, name: id, equipment: 'machine', weightMeaning: 'external', kind: 'work', sets: 3, restSeconds: 90, targetReps: '8-12', group: '', ...extra })
@@ -381,6 +381,58 @@ test('repetition conventions survive snapshots, repeats and cloud restore withou
   assert.equal(j.session(perSide.id).exercises[0].repsMeaning, 'per_side')
   assert.equal(j.session(old.id).exercises[0].repsMeaning, undefined)
   assert.throws(() => j.saveRoutine({ title: 'invalid', exercises: [exercise('press', { repsMeaning: 'guessed' })] }), /次数口径/)
+})
+
+test('rest deadlines survive a fresh process, expire by elapsed time and remain isolated by account and session', () => {
+  const h = harness(), rest = h.load('miniprogram/utils/training-rest.js'), j = h.load('miniprogram/utils/training-store.js')
+  const item = j.start(spec()).session, row = item.exercises[0].rows[0]
+  const detail = { running: true, deadline: 160000, totalSeconds: 90, label: '组间休息' }
+  let writes = 0; const original = h.storage.safeSet
+  h.storage.safeSet = (...args) => { writes++; return original(...args) }
+  rest.save(item.id, detail, row.id); rest.save(item.id, { ...detail, remaining: 45 }, row.id)
+  assert.equal(writes, 1)
+  const fresh = harness(); for (const [key, value] of h.values) fresh.values.set(key, clone(value))
+  const restored = fresh.load('miniprogram/utils/training-rest.js')
+  assert.equal(restored.read(item.id, 115000).remaining, 45)
+  assert.equal(restored.read('other-workout', 115000), null)
+  fresh.setOwner('user-b'); assert.equal(restored.read(item.id, 115000), null)
+  fresh.setOwner('user-a'); assert.equal(restored.read(item.id, 160001), null)
+  assert.equal(fresh.load('miniprogram/utils/training-store.js').active().id, item.id)
+  assert.equal(rest.read(item.id, 115000).remaining, 45)
+  h.storage.safeSet = () => false
+  assert.throws(() => rest.save(item.id, { ...detail, deadline: 170000 }, row.id), /未能保存/)
+  assert.equal(rest.read(item.id, 115000).deadline, 160000)
+})
+
+test('workout restores rest only for a completed row and stops display on account change without deleting the first account rest', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), rest = h.load('miniprogram/utils/training-rest.js')
+  const item = j.start(spec()).session, ex = item.exercises[0], row = ex.rows[0]
+  j.editRow(item.id, ex.id, row.id, 'done', true)
+  rest.save(item.id, { running: true, deadline: Date.now() + 60000, totalSeconds: 60, label: '继续休息' }, row.id)
+  h.load('miniprogram/pages/workout/workout.js')
+  const definition = h.pages.get('miniprogram/pages/workout/workout.js'), calls = []
+  const timer = { restore(saved) { calls.push(saved) }, stop() { calls.push('stop') } }
+  const page = { ...definition, data: clone(definition.data), setData(patch) { Object.assign(this.data, clone(patch)) }, selectComponent() { return timer } }
+  page.onLoad({ id: item.id }); page.onReady()
+  assert.equal(calls.length, 1); assert.equal(calls[0].rowId, row.id)
+  h.setOwner('user-b'); page.onShow()
+  assert.equal(calls.at(-1), 'stop'); assert.equal(page.data.workout, null)
+  h.setOwner('user-a'); assert.equal(rest.read(item.id).rowId, row.id)
+  j.editRow(item.id, ex.id, row.id, 'done', false)
+  page.onLoad({ id: item.id }); page.onReady(); assert.equal(rest.read(item.id), null)
+})
+
+test('timer restoration retains the original deadline instead of restarting a full rest', () => {
+  const h = harness(); h.load('miniprogram/components/rest-timer/rest-timer.js')
+  const definition = h.components.get('miniprogram/components/rest-timer/rest-timer.js'), events = []
+  const timer = { ...definition.methods, data: clone(definition.data), setData(patch) { Object.assign(this.data, clone(patch)) }, triggerEvent(name, detail) { events.push({ name, detail }) }, runTicker() {} }
+  const deadline = Date.now() + 10000
+  timer.restore({ deadline, totalSeconds: 90, label: '恢复' })
+  assert.equal(timer.deadline, deadline); assert.equal(timer.data.visible, true)
+  assert.ok(timer.data.remaining <= 10 && timer.data.remaining >= 9)
+  assert.ok(timer.data.percent < 12); assert.equal(events.at(-1).detail.deadline, deadline)
+  timer.restore({ deadline: Date.now() - 1, totalSeconds: 90, label: '过期' })
+  assert.equal(timer.data.visible, false); assert.equal(events.at(-1).detail.running, false)
 })
 
 test('professional appearance follows theme changes and refreshes navigation and visible checkbox accents', () => {

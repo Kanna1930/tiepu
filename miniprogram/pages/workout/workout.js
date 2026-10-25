@@ -4,6 +4,7 @@ const sync = require('../../utils/training-sync')
 const mode = require('../../utils/experience-mode')
 const insights = require('../../utils/training-insights')
 const units = require('../../utils/training-units')
+const rest = require('../../utils/training-rest')
 Page({
   data: { workout: null, specTitle: '', mode: 'A', prepared: false, summary: null, editingHistory: false,
     previous: null, suggestion: null, feedbackOptions: [{ id: 'easy', text: '太轻松' }, { id: 'right', text: '刚刚好' }, { id: 'hard', text: '太累了' }, { id: 'discomfort', text: '有不适' }],
@@ -20,10 +21,29 @@ Page({
       if (active) { this._id = active.id; this.refresh(); wx.showToast({ title: '先继续尚未结束的训练', icon: 'none' }) }
     } catch (error) { this.setData({ errorText: error.message }) }
   },
-  onShow() { mode.applyPage(this); if (journal.owner() !== this._owner) this.fail(Error('账号已切换，请返回重新打开训练。')); else if (this._id) this.refresh() },
+  onReady() { this._ready = true; this.restoreRest() },
+  onShow() { mode.applyPage(this); if (journal.owner() !== this._owner) this.fail(Error('账号已切换，请返回重新打开训练。')); else if (this._id) { this.refresh(); if (this._ready) this.restoreRest() } },
+  restoreRest() {
+    try {
+      this.guard()
+      if (!this._id) return
+      const timer = this.selectComponent && this.selectComponent('#rest-timer'), current = journal.session(this._id)
+      if (!timer || !current) return
+      if (current.status !== 'active') { if (timer.data && timer.data.visible) timer.stop(); rest.clear(this._id); return }
+      const saved = rest.read(this._id)
+      if (!saved) return
+      const row = current.exercises.flatMap(ex => ex.rows).find(row => row.id === saved.rowId)
+      if (!row || !row.done) { rest.clear(this._id); return }
+      this._restRow = saved.rowId; timer.restore(saved)
+    } catch (error) { this.fail(error) }
+  },
   guard() { if (journal.owner() !== this._owner) throw Error('账号已切换，请返回重新打开训练。') },
   fail(error) {
-    if (journal.owner() !== this._owner) this.setData({ workout: null, previous: null, specTitle: '', suggestion: null, next: null, summary: null })
+    if (journal.owner() !== this._owner) {
+      const timer = this.selectComponent && this.selectComponent('#rest-timer')
+      if (timer) timer.stop()
+      this.setData({ workout: null, previous: null, specTitle: '', suggestion: null, next: null, summary: null, resting: false, restRemaining: 0 })
+    }
     this.setData({ errorText: error.message || '记录未保存，请重试。' })
   },
   refresh() {
@@ -84,7 +104,11 @@ Page({
       sync.syncNow()
     } catch (error) { this.fail(error) }
   },
-  onRest(event) { this.setData({ resting: event.detail.running, restRemaining: event.detail.remaining }) },
+  onRest(event) {
+    if (journal.owner() !== this._owner) return
+    this.setData({ resting: event.detail.running, restRemaining: event.detail.remaining })
+    try { if (this._id) rest.save(this._id, event.detail, this._restRow) } catch (error) { this.fail(error) }
+  },
   onRestFinish() { wx.showToast({ title: '休息结束', icon: 'none' }) },
   onFinish() {
     try {

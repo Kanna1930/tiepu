@@ -1,0 +1,136 @@
+{
+  "cloud": {
+    "date": "2026-10-25",
+    "environment": "cloud1-d9gjnumaka4a986dc",
+    "realCloud": true,
+    "independentClients": true,
+    "actualWechatAccounts": 1,
+    "physicalDevices": 0,
+    "syntheticFixtureCount": 2,
+    "requests": [
+      {
+        "name": "syncProfile",
+        "action": "load",
+        "requestId": "e7f55db4-ff78-4f3a-87d6-6097826da782"
+      },
+      {
+        "name": "syncTraining",
+        "action": "list",
+        "requestId": "1859fda0-68fb-4a9b-8308-9524483743de"
+      },
+      {
+        "name": "syncTraining",
+        "action": "list",
+        "requestId": "330f34cd-514c-4830-9036-0b4437777829"
+      },
+      {
+        "name": "syncTraining",
+        "action": "list",
+        "requestId": "1cb8ebfe-6d96-411d-9c35-3db6ca451def"
+      },
+      {
+        "name": "syncTraining",
+        "action": "list",
+        "requestId": "d659cdb7-4fce-4c81-9618-9eaf78acdf37"
+      },
+      {
+        "name": "syncTraining",
+        "action": "list",
+        "requestId": "b8615178-3ffa-4b76-924d-a62a2bf2bf08"
+      },
+      {
+        "name": "syncTraining",
+        "action": "save",
+        "requestId": "8d6988ca-4b97-4de3-af94-a4d7efc0aa49"
+      },
+      {
+        "name": "syncTraining",
+        "action": "list",
+        "requestId": "3d8b588c-e69d-401e-bb12-d39120e1c2e7"
+      },
+      {
+        "name": "syncTraining",
+        "action": "list",
+        "requestId": "70d23cc2-93f3-47e4-a007-5b474f330e8d"
+      },
+      {
+        "name": "syncTraining",
+        "action": "list",
+        "requestId": "318a4e52-073f-436f-ad8b-35cca765b499"
+      },
+      {
+        "name": "syncTraining",
+        "action": "save",
+        "requestId": "08923fa4-02d1-4922-9545-13b36952e218"
+      },
+      {
+        "name": "syncTraining",
+        "action": "list",
+        "requestId": "030f6a6a-4085-461a-929b-5086e9d93256"
+      },
+      {
+        "name": "syncTraining",
+        "action": "list",
+        "requestId": "c5ba0cdd-e79d-4ce0-b14f-010490d09fd7"
+      },
+      {
+        "name": "syncTraining",
+        "action": "list",
+        "requestId": "a3ee9574-acc2-4717-b13a-3f0ffc58c7b9"
+      },
+      {
+        "name": "syncTraining",
+        "action": "save",
+        "requestId": "49725307-a019-4073-a41e-6f5e0195b479"
+      },
+      {
+        "name": "syncTraining",
+        "action": "list",
+        "requestId": "24d38c04-f3b9-4b4f-909f-1f9415ca8859"
+      },
+      {
+        "name": "syncTraining",
+        "action": "list",
+        "requestId": "c8f9f0bb-c222-40b3-bb45-b15008a3d7b0"
+      },
+      {
+        "name": "syncProfile",
+        "action": "load",
+        "requestId": "7f296ea5-d2b7-4a3f-ba92-3eab3f53c848"
+      }
+    ],
+    "legacyCommit": "cb980826228864071f2aadb2cc3fb5905e725647",
+    "newFieldsReadback": true,
+    "freshClientRestore": true,
+    "legacyEditPreservesNewFields": true,
+    "realCloudConflictRetained": true,
+    "lostResponseRetryNoExtraRevision": true,
+    "personalCloudPlanUnchanged": true,
+    "allRequestsHaveIds": true,
+    "success": true
+  },
+  "cleanup": {
+    "remaining": 0,
+    "requestId": "e7e333f3-0d74-4b15-9c08-c679da3dc120",
+    "exactDocumentIdQuery": true,
+    "userConfirmedDeletion": true
+  },
+  "nativeSimulator": {
+    "verifiedAt": "2026-10-25T00:24:18.446Z",
+    "scope": "native-simulator-page-recreation",
+    "syntheticLocalData": true,
+    "cloudWrites": false,
+    "restoredOriginalDeadline": true,
+    "completedRowsPreserved": true,
+    "didNotAutoFinish": true,
+    "accountIsolationPreservesOriginalRest": true,
+    "expiredRestCleared": true,
+    "success": true,
+    "originalStateRestored": true
+  },
+  "tests": {
+    "total": 42,
+    "passed": 41,
+    "skipped": 1
+  }
+}
