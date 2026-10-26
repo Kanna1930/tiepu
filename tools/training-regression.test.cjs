@@ -105,7 +105,7 @@ test('feedback never guesses load, recovery can override easy, decisions target 
   past = j.recovery(original.id, 'poor')
   assert.equal(j.proposal(past).kind, 'lighter')
   const future = spec([exercise('legs')]); future.source.version = 200
-  past = j.decision(original.id, 'apply', future.source)
+  past = j.decision(original.id, 'apply', future)
   assert.equal(j.adjustmentPreview(future, past)[0].after, 2)
   assert.equal(j.adjustedSpec(future, past).exercises[0].sets, 2)
   future.source.version++
@@ -531,6 +531,132 @@ test('finishing account restore refreshes the visible home entry without forcing
     assert.equal(page.data.activeIndex, 0)
     page.onUnload()
   }
+})
+
+test('repeating feedback, recovery and the same decision preserves timestamps, history and the selected suggestion', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), first = complete(j, j.start(spec()).session), next = spec()
+  j.feedback(first.id, 'hard', 'all', '重量或次数不合适'); j.recovery(first.id, 'poor')
+  j.decision(first.id, 'apply', next)
+  const snapshot = JSON.stringify(j.session(first.id))
+  j.feedback(first.id, 'hard', 'all', '重量或次数不合适'); j.recovery(first.id, 'poor'); j.decision(first.id, 'apply', next)
+  assert.equal(JSON.stringify(j.session(first.id)), snapshot)
+  assert.equal(j.adjustedSpec(next, j.session(first.id)).exercises[0].sets, 2)
+})
+
+test('corrected actuals or feedback invalidate unconsumed choices and keep an audit trail without touching later sessions', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), item = complete(j, j.start(spec()).session), next = spec()
+  j.feedback(item.id, 'hard'); j.decision(item.id, 'apply', next)
+  j.editRow(item.id, item.exercises[0].id, item.exercises[0].rows[0].id, 'reps', 9)
+  let past = j.session(item.id)
+  assert.equal(past.adjustment, null); assert.equal(past.adjustmentHistory.at(-1).type, 'invalidate')
+  assert.equal(j.adjustedSpec(next, past).exercises[0].sets, 3)
+  j.decision(item.id, 'apply', next)
+  const applied = j.start(j.adjustedSpec(next, j.session(item.id))).session, snapshot = JSON.stringify(applied)
+  j.feedback(item.id, 'easy', 'all', '今天整体状态不同')
+  assert.equal(j.session(item.id).feedbackHistory.at(-1).value, 'hard')
+  assert.equal(JSON.stringify(j.session(applied.id)), snapshot)
+  assert.equal(j.session(applied.id).appliedAdjustment.basis.difficulty, '太累')
+})
+
+test('a choice applies to one session only, is saved atomically, and can be undone only before the session starts', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), first = complete(j, j.start(spec()).session), next = spec()
+  j.feedback(first.id, 'hard'); j.decision(first.id, 'apply', next)
+  j.decision(first.id, 'undo'); assert.equal(j.adjustedSpec(next, j.session(first.id)).exercises[0].sets, 3)
+  j.decision(first.id, 'apply', next)
+  const adjusted = j.adjustedSpec(next, j.session(first.id)), before = JSON.stringify(j.read()), save = h.storage.safeSet
+  h.storage.safeSet = () => false; assert.throws(() => j.start(adjusted), /保存失败/)
+  h.storage.safeSet = save; assert.equal(JSON.stringify(j.read()), before)
+  const active = j.start(adjusted).session
+  assert.equal(active.exercises[0].rows.length, 2)
+  assert.equal(j.start(adjusted).session.id, active.id)
+  assert.equal(j.session(first.id).adjustmentHistory.filter(x => x.type === 'consume').length, 1)
+  assert.throws(() => j.decision(first.id, 'undo'), /已经用于/)
+  j.abandon(active.id)
+  assert.equal(j.adjustedSpec(next, j.session(first.id)).exercises[0].sets, 3)
+  assert.throws(() => j.decision(first.id, 'apply', next), /已经用于/)
+})
+
+test('action-specific changes keep superset rounds together but leave unrelated work and warmups unchanged', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), engine = h.load('miniprogram/utils/training-adjustments.js')
+  const plan = spec([exercise('press', { group: 'pair' }), exercise('row', { group: 'pair' }), exercise('legs'), exercise('warm', { kind: 'warmup', sets: 2 })])
+  const first = complete(j, j.start(plan).session)
+  let past = j.feedback(first.id, 'hard', first.exercises[0].id)
+  assert.deepEqual(clone(j.adjustmentPreview(plan, past).map(x => x.after)), [2, 2])
+  j.decision(first.id, 'apply', plan)
+  assert.deepEqual(clone(j.adjustedSpec(plan, j.session(first.id)).exercises.map(x => x.sets)), [2, 2, 3, 2])
+  assert.equal(engine.proposal(past).basis.scope, 'press')
+  past = j.feedback(first.id, 'hard', first.exercises[2].id) // this action was not completed.
+  assert.equal(j.adjustmentPreview(plan, past).length, 0)
+  j.recovery(first.id, 'poor'); assert.equal(j.adjustmentPreview(plan, j.session(first.id)).length, 3)
+})
+
+test('warmup-only or skipped feedback cannot create a load increase, and stale versions cannot consume an old choice', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), engine = h.load('miniprogram/utils/training-adjustments.js')
+  const first = complete(j, j.start(spec([exercise('warm', { kind: 'warmup' })])).session)
+  let past = j.feedback(first.id, 'hard')
+  assert.equal(j.proposal(past).kind, 'hold'); assert.throws(() => j.decision(first.id, 'apply', spec()), /没有可应用/)
+  past = j.feedback(first.id, 'skipped'); assert.equal(j.proposal(past).kind, 'hold')
+  const work = complete(j, j.start(spec()).session), next = spec(); j.feedback(work.id, 'hard'); j.decision(work.id, 'apply', next)
+  const adjusted = j.adjustedSpec(next, j.session(work.id))
+  j.recovery(work.id, 'good')
+  assert.throws(() => j.start(adjusted), /依据或课表已变化/)
+  j.decision(work.id, 'apply', next); next.source.version++
+  assert.equal(engine.state(next, j.session(work.id)).kind, 'stale')
+  assert.equal(j.adjustedSpec(next, j.session(work.id)).exercises[0].sets, 3)
+})
+
+test('decision histories and applied provenance restore through cloud sync and repeated history arrangements remain valid', async () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), plans = h.load('miniprogram/utils/training-plan.js'), sync = h.load('miniprogram/utils/training-sync.js')
+  const first = complete(j, j.start(spec()).session); j.feedback(first.id, 'hard')
+  const repeat = plans.fromHistory(first.id)
+  j.decision(first.id, 'apply', repeat)
+  assert.equal(plans.isCurrent(repeat), true)
+  const applied = j.start(j.adjustedSpec(repeat, j.session(first.id))).session
+  sync.setConsent(true); assert.equal((await sync.syncNow()).success, true)
+  h.values.delete(j.key()); assert.equal((await sync.syncNow()).success, true)
+  assert.equal(j.session(applied.id).appliedAdjustment.sourceSessionId, first.id)
+  assert.equal(j.session(first.id).adjustmentHistory.at(-1).usedBy, applied.id)
+  assert.equal(j.adjustedSpec(repeat, j.session(first.id)).exercises[0].sets, 3)
+})
+
+test('legacy choices and changed rule versions require reconfirmation while retaining the old choice in the audit trail', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), engine = h.load('miniprogram/utils/training-adjustments.js')
+  const first = complete(j, j.start(spec()).session), next = spec(); j.feedback(first.id, 'hard')
+  const state = j.read(); state.sessions[0].adjustment = { choice: 'apply', targetSource: next.source, basedOn: 'old-format' }; j.write(state)
+  assert.equal(engine.state(next, j.session(first.id)).kind, 'stale')
+  assert.equal(j.adjustedSpec(next, j.session(first.id)).exercises[0].sets, 3)
+  j.decision(first.id, 'apply', next)
+  assert.equal(j.session(first.id).adjustmentHistory[0].decisionId, 'legacy')
+  const adjusted = j.adjustedSpec(next, j.session(first.id)), changed = j.read()
+  changed.sessions[0].adjustment.ruleVersion = 'older-rule'; j.write(changed)
+  assert.equal(engine.state(next, j.session(first.id)).kind, 'stale')
+  assert.throws(() => j.start(adjusted), /依据或课表已变化/)
+})
+
+test('a changed target can be reloaded in place and requires a fresh readiness confirmation and decision', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), plans = h.load('miniprogram/utils/training-plan.js')
+  const routine = j.saveRoutine({ title: '原课表', exercises: [exercise()] }), first = complete(j, j.start(plans.fromRoutine(routine.id)).session)
+  j.feedback(first.id, 'hard'); h.load('miniprogram/pages/workout/workout.js')
+  const definition = h.pages.get('miniprogram/pages/workout/workout.js'), page = { ...definition, data: clone(definition.data), setData(patch) { Object.assign(this.data, clone(patch)) } }
+  page.onLoad({ routine: routine.id }); page.onPrepared({ detail: { value: ['ready'] } }); page.onDecision({ currentTarget: { dataset: { value: 'apply' } } })
+  j.saveRoutine({ id: routine.id, title: '新版课表', exercises: [exercise('press', { sets: 4 })] })
+  page.onShow(); assert.equal(page.data.specChanged, true)
+  page.onStart(); assert.equal(j.active(), null)
+  page.onReloadSpec(); assert.equal(page.data.prepared, false); assert.equal(page.data.specChanged, false)
+  assert.equal(page.data.adjustmentState.kind, 'stale')
+  page.onDecision({ currentTarget: { dataset: { value: 'keep' } } }); page.onPrepared({ detail: { value: ['ready'] } }); page.onStart()
+  assert.equal(j.active().exercises[0].rows.length, 4)
+})
+
+test('skipping or changing an answer cannot dismiss unresolved discomfort; a later explicit confirmation remains traceable', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), first = complete(j, j.start(spec()).session)
+  j.feedback(first.id, 'discomfort'); j.recovery(first.id, 'poor')
+  j.feedback(first.id, 'skipped'); assert.equal(j.proposal(j.session(first.id)).kind, 'stop')
+  j.recovery(first.id, 'skipped'); assert.equal(j.proposal(j.session(first.id)).kind, 'stop')
+  j.recovery(first.id, 'cleared'); assert.equal(j.proposal(j.session(first.id)).kind, 'hold')
+  j.recovery(first.id, 'poor'); assert.equal(j.proposal(j.session(first.id)).kind, 'lighter')
+  j.feedback(first.id, 'discomfort'); assert.equal(j.proposal(j.session(first.id)).kind, 'stop')
+  assert.ok(j.session(first.id).recoveryHistory.some(answer => answer.value === 'cleared'))
 })
 
 test('professional appearance follows theme changes and refreshes navigation and visible checkbox accents', () => {

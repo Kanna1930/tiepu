@@ -1,5 +1,6 @@
 const storage = require('./storage')
 const units = require('./training-units')
+const adjustments = require('./training-adjustments')
 const copy = value => JSON.parse(JSON.stringify(value))
 function owner() { return storage.safeGet('USER_OPENID', '') || 'guest' }
 function key() { return 'TRAINING_JOURNAL_V1_' + owner() }
@@ -50,7 +51,7 @@ function lastExercise(ex) {
   return null
 }
 function start(spec) {
-  const current = active()
+  const state = read(), current = state.sessions.find(item => item.status === 'active')
   if (current) return { session: current, resumed: true }
   if (!spec || !Array.isArray(spec.exercises) || !spec.exercises.length || spec.exercises.length > 40) throw Error('课表需要 1–40 个动作。')
   const exercises = spec.exercises.map(input => {
@@ -65,15 +66,25 @@ function start(spec) {
           seconds: last ? last.seconds : null, rir: null }
       }) }
   })
-  const result = commit('sessions', { id: id('workout'), status: 'active', startedAt: Date.now(), finishedAt: null,
+  const result = stamp({ id: id('workout'), status: 'active', startedAt: Date.now(), finishedAt: null,
     title: String(spec.title || '本次训练').slice(0, 100), source: spec.source || null, exercises,
     feedback: null, recovery: null, adjustment: null, revision: null, updatedAt: 0 })
-  return { session: result, resumed: false }
+  if (spec.appliedAdjustment) {
+    const applied = spec.appliedAdjustment, past = state.sessions.find(item => item.id === applied.sourceSessionId), decision = past && past.adjustment
+    if (!decision || decision.id !== applied.decisionId || decision.ruleVersion !== adjustments.RULE_VERSION || decision.choice !== 'apply' || adjustments.used(past) || adjustments.proposal(past)?.kind !== 'lighter' ||
+      applied.basedOn !== adjustments.evidenceKey(past) || decision.basedOn !== applied.basedOn || JSON.stringify(decision.targetSource) !== JSON.stringify(spec.source)) throw Error('建议依据或课表已变化，请重新查看后再开始。')
+    result.appliedAdjustment = { decisionId: decision.id, sourceSessionId: past.id, basis: copy(decision.basis), changes: copy(decision.changes), ruleVersion: decision.ruleVersion, appliedAt: Date.now() }
+    past.adjustment.usedBy = result.id; past.consumedEvidenceKey = applied.basedOn
+    adjustments.event(past, 'consume', { decisionId: decision.id, usedBy: result.id, targetSource: decision.targetSource, basis: decision.basis, changes: decision.changes })
+    stamp(past)
+  }
+  state.sessions.push(result); write(state)
+  return { session: copy(result), resumed: false }
 }
 function update(sid, edit) {
   const current = session(sid)
   if (!current) throw Error('未找到这次训练，请返回重新打开。')
-  edit(current)
+  if (edit(current) === false) return copy(current)
   return commit('sessions', current)
 }
 function number(value, maximum, integer) {
@@ -87,7 +98,10 @@ function editRow(sid, entryId, rowId, field, value) {
   return update(sid, current => {
     const ex = current.exercises.find(row => row.id === entryId), row = ex && ex.rows.find(item => item.id === rowId)
     if (!row) throw Error('这组记录已变动，请重新打开。')
-    row[field] = field === 'done' ? value === true : number(value, { weight: 2000, reps: 1000, seconds: 86400, rir: 10 }[field], field !== 'weight')
+    const next = field === 'done' ? value === true : number(value, { weight: 2000, reps: 1000, seconds: 86400, rir: 10 }[field], field !== 'weight')
+    if (row[field] === next) return false
+    if (current.status === 'finished') adjustments.invalidate(current, '实际训练记录已纠正')
+    row[field] = next
   })
 }
 function copyPreviousRow(sid, entryId, rowId, clear = false) {
@@ -95,8 +109,11 @@ function copyPreviousRow(sid, entryId, rowId, clear = false) {
     const ex = current.exercises.find(row => row.id === entryId), index = ex && ex.rows.findIndex(row => row.id === rowId)
     if (!ex || index < 0 || !clear && index === 0) throw Error('没有可复制的上一组。')
     const row = ex.rows[index], previous = ex.rows[index - 1]
+    const before = JSON.stringify(row)
     if (clear) { row.weight = null; row.reps = null; row.seconds = null; row.rir = null; row.done = false }
     else { row.weight = previous.weight; row.reps = previous.reps; row.seconds = previous.seconds }
+    if (JSON.stringify(row) === before) return false
+    if (current.status === 'finished') adjustments.invalidate(current, '实际训练记录已纠正')
   })
 }
 function finish(sid) {
@@ -107,52 +124,64 @@ function finish(sid) {
   })
 }
 function abandon(sid) { return update(sid, current => { if (current.status !== 'active') throw Error('训练已结束。'); current.status = 'abandoned'; current.finishedAt = Date.now() }) }
-function feedback(sid, value, target = 'all') {
+function answerAt(current) {
+  const answers = [...(current.feedbackHistory || []), ...(current.recoveryHistory || []), current.feedback, current.recovery].filter(Boolean)
+  return Math.max(Date.now(), ...answers.map(answer => Number.isFinite(answer.at) ? answer.at + 1 : 0))
+}
+function feedback(sid, value, target = 'all', reason = '') {
   if (!['easy', 'right', 'hard', 'discomfort', 'skipped'].includes(value)) throw Error('反馈选项无效。')
+  if (typeof reason !== 'string' || reason.trim().length > 160) throw Error('原因请控制在 160 字以内。')
+  reason = reason.trim()
+  if (value === 'skipped') { target = 'all'; reason = '' }
   return update(sid, current => {
     if (current.status !== 'finished') throw Error('请先结束本次训练。')
     if (target !== 'all' && !current.exercises.some(ex => ex.id === target)) throw Error('反馈动作不存在。')
-    current.feedback = { value, target, at: Date.now() }; current.adjustment = null
+    if (current.feedback && current.feedback.value === value && current.feedback.target === target && (current.feedback.reason || '') === reason) return false
+    adjustments.invalidate(current, '难度反馈已修改')
+    if (current.feedback) current.feedbackHistory = [...(current.feedbackHistory || []), copy(current.feedback)]
+    current.feedback = { value, target, reason, at: answerAt(current) }
   })
 }
 function recovery(sid, value) {
   if (!['good', 'some', 'poor', 'discomfort', 'cleared', 'skipped'].includes(value)) throw Error('恢复选项无效。')
   return update(sid, current => {
     if (current.status !== 'finished') throw Error('训练尚未结束。')
+    if (current.recovery && current.recovery.value === value) return false
+    adjustments.invalidate(current, '恢复回答已修改')
     if (current.recovery) current.recoveryHistory = [...(current.recoveryHistory || []), current.recovery]
-    current.recovery = { value, at: Date.now() }; current.adjustment = null
+    current.recovery = { value, at: answerAt(current) }
   })
 }
 function proposal(past) {
-  if (!past || !past.feedback && !past.recovery) return null
-  const f = past.feedback || { value: 'skipped', target: 'all' }, r = past.recovery
-  if (r && r.value === 'discomfort' || f.value === 'discomfort' && (!r || r.value !== 'cleared')) return { kind: 'stop', text: '你记录了不适，暂不自动调整训练。先确认是否适合继续，必要时寻求专业评估。处理后可在下方重新确认，原不适记录会保留。' }
-  if (r && r.value === 'cleared') return { kind: 'hold', text: '已记录你对当前训练条件的重新确认。原不适反馈仍保留，本次不自动增加强度；这项确认不代表医学评估。' }
-  if (f.value === 'hard' || r && r.value === 'poor') return { kind: 'lighter', text: '下一次可对相关动作减少一组，重量先保持。准备活动和拉伸不受影响。', target: r && r.value === 'poor' ? 'all' : f.target }
-  if (f.value === 'easy') return { kind: 'hold', text: '已记录偏轻松。先结合实际次数、余力与恢复确认进阶条件，本次不自动加重。' }
-  return { kind: 'hold', text: '沿用原安排；你可以在训练前调整。' }
+  return adjustments.proposal(past)
 }
-function decision(sid, choice, targetSource) {
+function decision(sid, choice, spec) {
   if (!['apply', 'keep', 'undo'].includes(choice)) throw Error('选择无效。')
-  return update(sid, current => { current.adjustment = choice === 'undo' ? null : { choice, at: Date.now(), targetSource: targetSource || current.source, basedOn: JSON.stringify([current.feedback, current.recovery]) } })
-}
-function lighterSpec(spec, past) {
-  const result = copy(spec), hint = proposal(past)
-  if (!hint || hint.kind !== 'lighter') return result
-  const targets = past.exercises.filter(ex => hint.target === 'all' || ex.id === hint.target).map(ex => ex.exerciseId)
-  const groups = result.exercises.filter(ex => targets.includes(ex.id) && ex.group).map(ex => ex.group)
-  result.exercises = result.exercises.map(ex => ex.kind === 'work' && (hint.target === 'all' || targets.includes(ex.id) || ex.group && groups.includes(ex.group)) ? { ...ex, sets: Math.max(1, ex.sets - 1) } : ex)
-  return result
+  if (choice !== 'undo' && (!spec || !spec.source || !Array.isArray(spec.exercises) || !spec.exercises.length)) throw Error('请重新选择有效课表。')
+  return update(sid, current => {
+    if (current.status !== 'finished') throw Error('请先结束来源训练。')
+    if (adjustments.used(current)) throw Error('建议已经用于一场训练，不能改写已开始的安排；请手动编辑以后的课表。')
+    if (choice === 'undo') {
+      if (!current.adjustment) return false
+      const old = current.adjustment
+      adjustments.event(current, 'undo', { decisionId: old.id || 'legacy', targetSource: old.targetSource, basis: old.basis || null, changes: old.changes || [] })
+      current.adjustment = null; return
+    }
+    const hint = proposal(current), changes = adjustmentPreview(spec, current), basedOn = adjustments.evidenceKey(current)
+    if (choice === 'apply' && (!hint || hint.kind !== 'lighter' || !changes.length)) throw Error('当前没有可应用的较轻安排。')
+    const old = current.adjustment
+    if (old && old.id && old.ruleVersion === adjustments.RULE_VERSION && old.choice === choice && old.basedOn === basedOn && JSON.stringify(old.targetSource) === JSON.stringify(spec.source)) return false
+    if (old) adjustments.invalidate(current, '用户重新选择安排')
+    const next = { id: id('decision'), choice, at: Date.now(), targetSource: copy(spec.source), basedOn, basis: adjustments.basis(current), changes, targetTitle: spec.title, ruleVersion: adjustments.RULE_VERSION }
+    adjustments.event(current, choice, { decisionId: next.id, targetSource: next.targetSource, basis: next.basis, changes, targetTitle: spec.title })
+    current.adjustment = next
+  })
 }
 function adjustmentPreview(spec, past) {
-  const lighter = lighterSpec(spec, past)
-  return lighter.exercises.flatMap((ex, i) => ex.sets !== spec.exercises[i].sets ? [{ name: ex.name, before: spec.exercises[i].sets, after: ex.sets }] : [])
+  return adjustments.preview(spec, past)
 }
 function adjustedSpec(spec, past) {
-  if (!past || !past.adjustment || past.adjustment.choice !== 'apply' ||
-    past.adjustment.basedOn !== JSON.stringify([past.feedback, past.recovery]) ||
-    JSON.stringify(past.adjustment.targetSource) !== JSON.stringify(spec.source)) return copy(spec)
-  return lighterSpec(spec, past)
+  return adjustments.adjustedSpec(spec, past)
 }
 function saveRoutine(routine) {
   if (!routine.title || !Array.isArray(routine.exercises) || !routine.exercises.length || routine.exercises.length > 40) throw Error('请填写名称并加入 1–40 个动作。')

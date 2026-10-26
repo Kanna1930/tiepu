@@ -1,0 +1,49 @@
+{
+  "verifiedAt": "2026-10-25T23:07:23.445Z",
+  "syntheticLocalData": true,
+  "cloudWrites": false,
+  "physicalDevices": 0,
+  "feedbackIdempotent": true,
+  "actionScopeAndSuperset": true,
+  "decisionIdempotentAndUndoable": true,
+  "staleVersionBlocked": true,
+  "provenanceSaved": true,
+  "singleUseAfterAbandon": true,
+  "correctionsKeepAppliedHistory": true,
+  "discomfortSeparated": true,
+  "skipDoesNotDismissDiscomfort": true,
+  "skippedAnswersNotInferred": true,
+  "success": true,
+  "originalStateRestored": true,
+  "tests": {
+    "total": 56,
+    "passed": 55,
+    "skipped": 1
+  },
+  "screenshots": [
+    {
+      "name": "adjustment-audit.png",
+      "sha256": "af990cc8331c99094b0ea924bbe7cd38d3cec8b9b38c9d45df6840a7556967a5"
+    },
+    {
+      "name": "applied-once.png",
+      "sha256": "eaa71b05a5cfff8a25c81a0d7b5d877808c20547cbc5dca37e45cd1afbb707e7"
+    },
+    {
+      "name": "basis-and-differences.png",
+      "sha256": "ee3ef9ab9ea5b799442a5528b80810f0f1023a12b316109c4253580671678568"
+    },
+    {
+      "name": "discomfort-separated.png",
+      "sha256": "33ea0972d7d2a09787745b3b9b7429b782fb5fc35babf2885ac516010b7771b2"
+    },
+    {
+      "name": "feedback-and-reason.png",
+      "sha256": "97848c766e01b98461240e49c9a1522108eebba921c0e416ef6b12bd5e275e82"
+    },
+    {
+      "name": "stale-choice.png",
+      "sha256": "e5d049aba769d5b07dc4530cb21991f48c694d0f6b2593ab4ce50409903f1b6b"
+    }
+  ]
+}

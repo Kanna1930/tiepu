@@ -67,4 +67,17 @@ function fromHistory(id) {
     id: ex.exerciseId, name: ex.name, equipment: ex.equipment, weightMeaning: ex.weightMeaning, repsMeaning: require('./training-units').repsMeaning(ex), sets: ex.rows.length,
     kind: ex.kind, group: ex.group, targetReps: ex.targetReps, restSeconds: ex.restSeconds, mediaId: ex.mediaId, cue: ex.cue })) }
 }
-module.exports = { fromPlan, nextLocation, fromRoutine, fromHistory, meaning }
+function refreshSpec(spec) {
+  const source = spec.source
+  const fresh = source.type === 'routine' ? fromRoutine(source.id) : source.type === 'plan' ? fromPlan(source.weekIndex, source.sessionIndex) : source.type === 'repeat' ? fromHistory(source.id) : null
+  if (!fresh) throw Error('课表不可用，请重新选择。')
+  return fresh
+}
+function isCurrent(spec) {
+  try {
+    const source = spec.source, fresh = refreshSpec(spec)
+    // Deciding on a repeat changes feedback metadata, but not its recorded arrangement.
+    return source.type === 'repeat' ? spec.title === fresh.title && JSON.stringify(spec.exercises) === JSON.stringify(fresh.exercises) : JSON.stringify(source) === JSON.stringify(fresh.source)
+  } catch (_) { return false }
+}
+module.exports = { fromPlan, nextLocation, fromRoutine, fromHistory, meaning, isCurrent, refreshSpec }

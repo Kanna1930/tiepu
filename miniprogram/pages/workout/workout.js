@@ -5,8 +5,11 @@ const mode = require('../../utils/experience-mode')
 const insights = require('../../utils/training-insights')
 const units = require('../../utils/training-units')
 const rest = require('../../utils/training-rest')
+const adjustments = require('../../utils/training-adjustments')
 Page({
   data: { workout: null, specTitle: '', mode: 'A', prepared: false, summary: null, editingHistory: false,
+    reasonOptions: ['未补充原因', '动作或发力不熟悉', '重量或次数不合适', '整场节奏或休息不合适', '今天整体状态不同'], reasonIndex: 0,
+    adjustmentState: null, adjustmentEvents: [], showAdjustmentHistory: false, specChanged: false, editingRecovery: false, recoveryText: '',
     previous: null, suggestion: null, feedbackOptions: [{ id: 'easy', text: '太轻松' }, { id: 'right', text: '刚刚好' }, { id: 'hard', text: '太累了' }, { id: 'discomfort', text: '有不适' }],
     recoveryOptions: [{ id: 'good', text: '恢复不错' }, { id: 'some', text: '有些疲劳' }, { id: 'poor', text: '影响今天训练' }, { id: 'discomfort', text: '有不适' }], feedbackTargets: [], feedbackTargetIndex: 0,
     expanded: '', detailed: false, resting: false, restRemaining: 0, saveText: '记录保存在本机', errorText: '', next: null, adjustmentPreview: [], nextName: '', nextNumber: 0 },
@@ -15,14 +18,21 @@ Page({
     try {
       if (options.id) { this._id = options.id; this.refresh(); return }
       this._spec = options.repeat ? plans.fromHistory(options.repeat) : options.routine ? plans.fromRoutine(options.routine) : plans.fromPlan(Number(options.week || 0), Number(options.session || 0))
-      const previous = journal.finished()[0] || null
-      this.setData({ specTitle: this._spec.title, previous, suggestion: journal.proposal(previous), adjustmentPreview: journal.adjustmentPreview(this._spec, previous) })
+      this.refreshPreparation()
       const active = journal.active()
       if (active) { this._id = active.id; this.refresh(); wx.showToast({ title: '先继续尚未结束的训练', icon: 'none' }) }
     } catch (error) { this.setData({ errorText: error.message }) }
   },
   onReady() { this._ready = true; this.restoreRest() },
-  onShow() { mode.applyPage(this); if (journal.owner() !== this._owner) this.fail(Error('账号已切换，请返回重新打开训练。')); else if (this._id) { this.refresh(); if (this._ready) this.restoreRest() } },
+  onShow() { mode.applyPage(this); if (journal.owner() !== this._owner) this.fail(Error('账号已切换，请返回重新打开训练。')); else if (this._id) { this.refresh(); if (this._ready) this.restoreRest() } else if (this._spec) this.refreshPreparation() },
+  refreshPreparation(previous) {
+    const past = previous || journal.finished()[0] || null
+    this.setData({ specTitle: this._spec.title, previous: past, suggestion: journal.proposal(past), adjustmentPreview: journal.adjustmentPreview(this._spec, past),
+      adjustmentState: adjustments.state(this._spec, past), specChanged: !plans.isCurrent(this._spec) })
+  },
+  onReloadSpec() {
+    try { this.guard(); this._spec = plans.refreshSpec(this._spec); this.setData({ prepared: false, errorText: '' }); this.refreshPreparation() } catch (error) { this.fail(error) }
+  },
   restoreRest() {
     try {
       this.guard()
@@ -42,7 +52,7 @@ Page({
     if (journal.owner() !== this._owner) {
       const timer = this.selectComponent && this.selectComponent('#rest-timer')
       if (timer) timer.stop()
-      this.setData({ workout: null, previous: null, specTitle: '', suggestion: null, next: null, summary: null, resting: false, restRemaining: 0 })
+      this.setData({ workout: null, previous: null, specTitle: '', suggestion: null, next: null, summary: null, resting: false, restRemaining: 0, adjustmentState: null, adjustmentEvents: [], adjustmentPreview: [], specChanged: true })
     }
     this.setData({ errorText: error.message || '记录未保存，请重试。' })
   },
@@ -55,6 +65,12 @@ Page({
       const next = journal.nextRow(workout), nextExercise = next && workout.exercises.find(ex => ex.id === next.entryId)
       const displayWorkout = { ...workout, exercises: workout.exercises.map(ex => ({ ...ex, repsLabel: units.repsLabel(ex) })) }
       this.setData({ workout: displayWorkout, summary: journal.summary(workout), next,
+        recoveryText: workout.recovery ? adjustments.basis(workout).recovery : '',
+        reasonIndex: Math.max(0, this.data.reasonOptions.indexOf(workout.feedback && workout.feedback.reason)),
+        adjustmentEvents: (workout.adjustmentHistory || []).map((event, index) => ({ key: 'event_' + index, label: { apply: '选择较轻安排', keep: '保留原安排', undo: '撤销选择', invalidate: '原选择失效', consume: '已用于训练' }[event.type] || '调整记录',
+          at: new Date(event.at).toLocaleString(), reason: event.reason || '', targetTitle: event.targetTitle || '', usedBy: event.usedBy || '',
+          basisText: event.basis ? event.basis.scope + ' · ' + event.basis.difficulty + '；恢复：' + event.basis.recovery + (event.basis.reason ? '；原因：' + event.basis.reason : '') : '旧记录未保存依据快照',
+          changesText: (event.changes || []).map(change => change.name + '：' + change.before + ' → ' + change.after + ' 组').join('；') })),
         nextName: nextExercise ? nextExercise.name : '', nextNumber: nextExercise ? nextExercise.rows.findIndex(row => row.id === next.rowId) + 1 : 0,
         feedbackTargets: targets, feedbackTargetIndex: workout.feedback ? Math.max(0, targets.findIndex(target => target.id === workout.feedback.target)) : this.data.feedbackTargetIndex,
         saveText: workout.pending ? '已保存在本机 · 尚未完成云端备份' : '已备份到云端' })
@@ -66,8 +82,10 @@ Page({
       this.guard()
       if (!this.data.prepared) throw Error('请先确认热身与当前训练状态。')
       if (!this._spec) throw Error('课表不可用，请返回重新选择。')
-      const previous = this.data.previous
+      if (!plans.isCurrent(this._spec)) throw Error('课表已变化，请返回重新打开并确认当前安排。')
+      const previous = this.data.previous ? journal.session(this.data.previous.id) : null
       if (journal.proposal(previous)?.kind === 'stop') throw Error('你记录了不适，请先确认是否适合继续，暂不直接开启本次课表。')
+      if (previous && previous.adjustment && previous.adjustment.choice === 'apply' && adjustments.state(this._spec, previous).kind === 'stale') throw Error('建议依据已变化，请重新应用、保留原安排或撤销旧选择。')
       const result = journal.start(journal.adjustedSpec(this._spec, previous))
       this._id = result.session.id; this.refresh(); this.setData({ errorText: '' })
       sync.syncNow()
@@ -128,19 +146,42 @@ Page({
       try { this.guard(); journal.abandon(this._id); this.selectComponent('#rest-timer').stop(); this.refresh(); sync.syncNow() } catch (error) { this.fail(error) }
     } })
   },
-  onTarget(event) { this.setData({ feedbackTargetIndex: Number(event.detail.value) }) },
+  onTarget(event) {
+    try {
+      this.guard(); const index = Number(event.detail.value)
+      if (!this.data.feedbackTargets[index]) throw Error('反馈范围已变化，请重新选择。')
+      this.setData({ feedbackTargetIndex: index })
+      const f = this.data.workout.feedback
+      if (f && f.value !== 'skipped') { journal.feedback(this._id, f.value, this.data.feedbackTargets[index].id, f.reason || ''); this.refresh(); sync.syncNow() }
+    } catch (error) { this.fail(error) }
+  },
   onFeedback(event) {
-    try { this.guard(); journal.feedback(this._id, event.currentTarget.dataset.value, this.data.feedbackTargets[this.data.feedbackTargetIndex].id); this.refresh(); sync.syncNow() } catch (error) { this.fail(error) }
+    try { this.guard(); const value = event.currentTarget.dataset.value, reason = ['easy', 'hard'].includes(value) && this.data.workout.feedback ? this.data.workout.feedback.reason || '' : ''
+      journal.feedback(this._id, value, this.data.feedbackTargets[this.data.feedbackTargetIndex].id, reason); this.refresh(); sync.syncNow() } catch (error) { this.fail(error) }
+  },
+  onFeedbackReason(event) {
+    try {
+      this.guard(); const index = Number(event.detail.value), f = this.data.workout.feedback
+      if (!f || !['easy', 'hard'].includes(f.value) || !this.data.reasonOptions[index]) return
+      journal.feedback(this._id, f.value, f.target, index === 0 ? '' : this.data.reasonOptions[index]); this.refresh(); sync.syncNow()
+    } catch (error) { this.fail(error) }
   },
   onRecovery(event) {
     try {
       this.guard(); const previous = journal.recovery(this.data.previous.id, event.currentTarget.dataset.value)
-      this.setData({ previous, suggestion: journal.proposal(previous), adjustmentPreview: journal.adjustmentPreview(this._spec, previous), errorText: '' }); sync.syncNow()
+      this.refreshPreparation(previous); this.setData({ errorText: '' }); sync.syncNow()
     } catch (error) { this.fail(error) }
   },
   onDecision(event) {
-    try { this.guard(); const previous = journal.decision(this.data.previous.id, event.currentTarget.dataset.value, this._spec.source); this.setData({ previous }); sync.syncNow() } catch (error) { this.fail(error) }
+    try { this.guard(); const choice = event.currentTarget.dataset.value; if (choice !== 'undo' && !plans.isCurrent(this._spec)) throw Error('课表已变化，请读取最新安排。')
+      const previous = journal.decision(this.data.previous.id, choice, this._spec); this.refreshPreparation(previous); this.setData({ errorText: '' }); sync.syncNow() } catch (error) { this.fail(error) }
   },
+  onAdjustmentHistory() { this.setData({ showAdjustmentHistory: !this.data.showAdjustmentHistory }) },
+  onEditRecovery() { this.setData({ editingRecovery: !this.data.editingRecovery }) },
+  onCorrectRecovery(event) {
+    try { this.guard(); journal.recovery(this._id, event.currentTarget.dataset.value); this.refresh(); this.setData({ editingRecovery: false, errorText: '' }); sync.syncNow() } catch (error) { this.fail(error) }
+  },
+  onAdjustmentSource(event) { try { this.guard(); wx.navigateTo({ url: '/pages/workout/workout?id=' + encodeURIComponent(event.currentTarget.dataset.id) }) } catch (error) { this.fail(error) } },
   onTeaching(event) { const id = event.currentTarget.dataset.id; this.setData({ expanded: this.data.expanded === id ? '' : id }) },
   onDetails() { this.setData({ detailed: !this.data.detailed }) },
   onSetMenu(event) {
