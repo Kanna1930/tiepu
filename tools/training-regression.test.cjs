@@ -680,3 +680,142 @@ test('professional appearance follows theme changes and refreshes navigation and
   page.data.experienceMode = 'A'; mode.refreshTheme(page, 'dark')
   assert.equal(background.at(-1).backgroundColor, '#17191C'); assert.equal(page.data.accentColor, '#FFB087')
 })
+
+test('weight entry steps preserve decimals and reject blanks, out-of-range values and implicit clamping', () => {
+  const w = harness().load('miniprogram/utils/training-weight.js')
+  assert.equal(w.stepped(0.1, 0.2, 1), 0.3)
+  assert.equal(w.stepped(12.5, 1.25, -1), 11.25)
+  assert.equal(w.stepped(0.01, 0.01, -1), 0)
+  assert.equal(w.stepped(1999.5, 0.5, 1), 2000)
+  for (const input of ['', null, undefined, true, -1, 2001, '1.234', 'NaN', Infinity]) assert.throws(() => w.amount(input))
+  assert.throws(() => w.stepped(0, 0.5, -1), /超出/)
+  assert.throws(() => w.stepped(2000, 0.01, 1), /超出/)
+  assert.throws(() => w.stepped(null, 2.5, 1), /空白/)
+  assert.throws(() => w.stepped(10, 0, 1))
+  assert.throws(() => w.stepped(10, 101, 1))
+  assert.throws(() => w.stepped(10, 1, 2))
+  assert.match(w.directionText(exercise('pull', { weightMeaning: 'assistance' })), /助力越大越省力/)
+})
+
+test('weight preferences are local and isolated by account, exercise, equipment, meanings and set type', () => {
+  const h = harness(), w = h.load('miniprogram/utils/training-weight.js'), ex = exercise('press', { repsMeaning: 'total' })
+  w.savePreferences(ex, { step: 1.25, common: [20, 0, 12.5, 20] })
+  assert.deepEqual(clone(w.preferences(ex)), { step: 1.25, common: [0, 12.5, 20] })
+  for (const altered of [exercise('other'), { ...ex, equipment: 'barbell' }, { ...ex, weightMeaning: 'assistance' }, { ...ex, repsMeaning: 'per_side' }, { ...ex, kind: 'warmup' }]) {
+    assert.deepEqual(clone(w.preferences(altered)), { step: 2.5, common: [] })
+  }
+  h.setOwner('user-b'); assert.deepEqual(clone(w.preferences(ex)), { step: 2.5, common: [] })
+  h.setOwner('user-a'); assert.equal(w.preferences(ex).step, 1.25)
+  assert.equal(h.values.has('TRAINING_JOURNAL_V1_user-a'), false)
+  assert.equal(h.records.size, 0)
+  assert.throws(() => w.preferences({ ...ex, weightMeaning: undefined }), /口径/)
+  assert.throws(() => w.preferences({ ...ex, kind: 'legacy' }), /口径/)
+})
+
+test('weight preference failures preserve prior values and original malformed data', () => {
+  const h = harness(), w = h.load('miniprogram/utils/training-weight.js'), ex = exercise()
+  w.savePreferences(ex, { step: 1, common: [0, 25] })
+  const before = clone(h.values.get(w.key()))
+  for (const next of [{ step: 0, common: [] }, { step: 1, common: Array.from({ length: 9 }, (_, i) => i) }, { step: 1, common: [-1] }]) assert.throws(() => w.savePreferences(ex, next))
+  assert.deepEqual(h.values.get(w.key()), before)
+  h.storage.safeSet = () => false
+  assert.throws(() => w.savePreferences(ex, { step: 5, common: [] }), /保存失败/)
+  assert.deepEqual(h.values.get(w.key()), before)
+  const broken = { schemaVersion: 2, entries: [] }; h.values.set(w.key(), broken)
+  assert.throws(() => w.preferences(ex), /格式异常/)
+  assert.deepEqual(h.values.get(w.key()), broken)
+})
+
+test('prefill and weight references never cross set kinds or known recording conventions, including legacy unknowns', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), w = h.load('miniprogram/utils/training-weight.js')
+  const ex = exercise(), formal = complete(j, j.start(spec([ex])).session)
+  const warmup = j.start(spec([{ ...ex, kind: 'warmup' }])).session
+  assert.equal(warmup.exercises[0].rows[0].weight, null)
+  j.editRow(warmup.id, warmup.exercises[0].id, warmup.exercises[0].rows[0].id, 'weight', 5)
+  j.editRow(warmup.id, warmup.exercises[0].id, warmup.exercises[0].rows[0].id, 'done', true)
+  j.finish(warmup.id)
+  const next = j.start(spec([ex])).session
+  assert.equal(next.exercises[0].rows[0].weight, 20)
+  const last = w.reference(j.read().sessions, next.exercises[0], next.id)
+  assert.equal(last.sessionId, formal.id); assert.equal(last.rows.length, 1)
+  for (const changed of [{ kind: undefined }, { equipment: 'unknown' }, { repsMeaning: 'per_side' }, { weightMeaning: 'assistance' }]) assert.equal(w.reference(j.read().sessions, { ...next.exercises[0], ...changed }, next.id), null)
+  // The latest matching completed row has no known load. Do not silently substitute older values.
+  j.editRow(next.id, next.exercises[0].id, next.exercises[0].rows[0].id, 'weight', '')
+  j.editRow(next.id, next.exercises[0].id, next.exercises[0].rows[0].id, 'done', true); j.finish(next.id)
+  assert.equal(w.reference(j.read().sessions, ex).rows[0].weight, null)
+})
+
+function weightPage(h, item) {
+  h.load('miniprogram/pages/workout/workout.js')
+  const definition = h.pages.get('miniprogram/pages/workout/workout.js')
+  const page = { ...definition, data: clone(definition.data), setData(patch) {
+    for (const [key, value] of Object.entries(clone(patch))) {
+      const parts = key.split('.'); let target = this.data
+      for (const part of parts.slice(0, -1)) target = target[part]
+      target[parts.at(-1)] = value
+    }
+  } }
+  page._owner = 'user-a'; page._id = item.id; page.refresh()
+  page.onWeightTools({ currentTarget: { dataset: { entry: item.exercises[0].id } } })
+  return page
+}
+test('weight shortcuts change only their selected row and preserve completion, other fields, routines and account boundaries', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), w = h.load('miniprogram/utils/training-weight.js')
+  const saved = j.saveRoutine({ title: '保持原课表', exercises: [exercise()] }), item = complete(j, j.start(spec()).session), ex = item.exercises[0]
+  const page = weightPage(h, item)
+  assert.equal(page.data.weightTools, null); assert.match(page.data.errorText, /历史纠错/)
+  page.data.editingHistory = true; page.onWeightTools({ currentTarget: { dataset: { entry: ex.id } } })
+  page.onWeightRow({ detail: { value: 0 } }); page.onWeightStep({ currentTarget: { dataset: { direction: 1 } } })
+  let corrected = j.session(item.id)
+  assert.equal(corrected.exercises[0].rows[0].weight, 22.5)
+  assert.equal(corrected.exercises[0].rows[0].reps, 12); assert.equal(corrected.exercises[0].rows[0].done, true)
+  assert.deepEqual(clone(corrected.exercises[0].rows.slice(1)), clone(ex.rows.slice(1)))
+  assert.deepEqual(clone(j.read().routines[0]), clone(saved))
+  page.onWeightRemember(); assert.deepEqual(clone(w.preferences(corrected.exercises[0]).common), [22.5])
+  const before = JSON.stringify(j.read())
+  page.onWeightStepChoice({ detail: { value: 0 } }); assert.equal(w.preferences(ex).step, 0.5)
+  assert.equal(JSON.stringify(j.read()), before)
+  page.data.editingHistory = false; page.onWeightStep({ currentTarget: { dataset: { direction: 1 } } }); assert.equal(JSON.stringify(j.read()), before)
+  h.setOwner('user-b'); page.onWeightRemember()
+  assert.match(page.data.errorText, /账号已切换/); assert.equal(page.data.weightTools, null)
+  assert.equal(h.values.has(w.key()), false)
+})
+
+test('live historical corrections refresh weight reference and quick fill never marks a set done', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), past = complete(j, j.start(spec()).session)
+  const item = j.start(spec()).session, ex = item.exercises[0], page = weightPage(h, item)
+  page.onWeightRow({ detail: { value: 1 } })
+  const reference = page.data.weightTools.history[0]
+  j.editRow(past.id, past.exercises[0].id, past.exercises[0].rows[0].id, 'weight', 17.5)
+  page.onWeightHistory({ currentTarget: { dataset: { row: reference.id } } })
+  assert.equal(j.session(item.id).exercises[0].rows[1].weight, null)
+  assert.match(page.data.errorText, /历史参考已变化/)
+  assert.equal(page.data.weightTools.history[0].weight, 17.5)
+  page.onWeightHistory({ currentTarget: { dataset: { row: reference.id } } })
+  assert.equal(j.session(item.id).exercises[0].rows[1].weight, 17.5)
+  assert.equal(j.session(item.id).exercises[0].rows[1].done, false)
+  assert.equal(j.session(item.id).exercises[0].rows[1].reps, null)
+  page.onWeightRemember(); const before = JSON.stringify(j.read())
+  page.onWeightCommon({ currentTarget: { dataset: { weight: 999 } } }); assert.equal(JSON.stringify(j.read()), before)
+  j.editRow(past.id, past.exercises[0].id, past.exercises[0].rows[0].id, 'done', false)
+  page.onWeightHistory({ currentTarget: { dataset: { row: reference.id } } }); assert.equal(JSON.stringify(j.session(item.id)), JSON.stringify(JSON.parse(before).sessions.find(s => s.id === item.id)))
+  // Copy is still explicit and leaves completion and RIR untouched.
+  j.editRow(item.id, ex.id, ex.rows[1].id, 'rir', 3)
+  j.copyPreviousRow(item.id, ex.id, ex.rows[1].id)
+  const second = j.session(item.id).exercises[0].rows[1]
+  assert.equal(second.weight, 20); assert.equal(second.reps, 12); assert.equal(second.done, false); assert.equal(second.rir, 3)
+})
+
+test('a stale weight or step is refreshed before incremental edits, and a failed shortcut never reports a new saved weight', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), item = j.start(spec()).session, ex = item.exercises[0]
+  j.editRow(item.id, ex.id, ex.rows[0].id, 'weight', 10)
+  const page = weightPage(h, j.session(item.id))
+  j.editRow(item.id, ex.id, ex.rows[0].id, 'weight', 15)
+  page.onWeightStep({ currentTarget: { dataset: { direction: 1 } } })
+  assert.equal(j.session(item.id).exercises[0].rows[0].weight, 15)
+  assert.equal(page.data.weightTools.weight, 15); assert.match(page.data.errorText, /已变化/)
+  h.storage.safeSet = () => false
+  page.onWeightStep({ currentTarget: { dataset: { direction: 1 } } })
+  assert.equal(page.data.weightTools.weight, 15); assert.equal(j.session(item.id).exercises[0].rows[0].weight, 15)
+  assert.match(page.data.errorText, /保存失败/)
+})

@@ -1,6 +1,7 @@
 const storage = require('./storage')
 const units = require('./training-units')
 const adjustments = require('./training-adjustments')
+const weightInput = require('./training-weight')
 const copy = value => JSON.parse(JSON.stringify(value))
 function owner() { return storage.safeGet('USER_OPENID', '') || 'guest' }
 function key() { return 'TRAINING_JOURNAL_V1_' + owner() }
@@ -42,14 +43,7 @@ function validateExercise(ex) {
   if (ex.repsMeaning !== undefined && !units.repsValues.includes(ex.repsMeaning)) throw Error('请选择有效的次数口径。')
   return copy(ex)
 }
-function lastExercise(ex) {
-  // Never carry weights across different equipment/weight meanings.
-  for (const past of finished()) {
-    const match = past.exercises.find(row => row.exerciseId === ex.id && row.equipment === ex.equipment && row.weightMeaning === ex.weightMeaning && units.repsMeaning(row) === units.repsMeaning(ex))
-    if (match && match.rows.some(row => row.done)) return match
-  }
-  return null
-}
+function lastExercise(ex) { const last = weightInput.reference(finished(), ex); return last ? last.entry : null }
 function start(spec) {
   const state = read(), current = state.sessions.find(item => item.status === 'active')
   if (current) return { session: current, resumed: true }

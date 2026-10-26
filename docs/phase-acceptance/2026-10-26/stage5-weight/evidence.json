@@ -1,0 +1,46 @@
+{
+  "project": {
+    "pages": 17,
+    "requireLinks": 271,
+    "scripts": 124,
+    "json": 63,
+    "wxml": 36
+  },
+  "screenshots": [
+    {
+      "file": "decimal-step-and-common.png",
+      "sha256": "d06d74926f09436c7bd44a7d7a370a53609777dbf58c645e1688da87be55ca4f"
+    },
+    {
+      "file": "empty-other-account.png",
+      "sha256": "fc3f655b5634f13352aabcdcf4554e0b4091af676d0373eb106078c7f24cc20c"
+    },
+    {
+      "file": "historical-reference.png",
+      "sha256": "936d64973d91ca39c8f35988afa4cf0bec5b0634225852996bb6ee0e5fb68370"
+    }
+  ],
+  "regression": {
+    "failed": 0,
+    "passed": 62,
+    "total": 63,
+    "skipped": 1
+  },
+  "native": {
+    "verifiedAt": "2026-10-26T01:52:39.82Z",
+    "batch": "stage5-weight-input",
+    "syntheticLocalData": true,
+    "cloudWrites": false,
+    "physicalDevices": 0,
+    "blankIsNotZero": true,
+    "assistanceDirectionVisible": true,
+    "customDecimalStep": true,
+    "historyWeightOnly": true,
+    "copyAndClear": true,
+    "preferencesRestored": true,
+    "beginnerReadsSameHistory": true,
+    "accountIsolated": true,
+    "success": true,
+    "originalStateRestored": true
+  }
+}

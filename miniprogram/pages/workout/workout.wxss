@@ -10,3 +10,16 @@
 .training-set-check { background: var(--accent-soft); color: var(--text-accent); }
 .training-set-check.is-done { color: var(--state-green); background: var(--control-bg); font-size: 30rpx; }
 .training-set-next .training-set-menu { color: var(--text-accent); box-shadow: inset 3rpx 0 0 var(--accent-orange); }
+.weight-tools { margin: 16rpx 0 28rpx; padding: 20rpx 0; border-top: 1rpx solid var(--line-soft); border-bottom: 1rpx solid var(--line-soft); }
+.weight-tools-toggle { min-height: 44px; }
+.weight-target { min-height: 44px; display: flex; align-items: center; color: var(--text-accent); font-size: 28rpx; line-height: 1.5; }
+.weight-caption { margin: 12rpx 0; color: var(--text-muted); font-size: 26rpx; line-height: 1.65; overflow-wrap: break-word; }
+.weight-stepper { display: flex; align-items: center; gap: 12rpx; margin: 20rpx 0 12rpx; }
+.weight-value { flex: 1; min-width: 0; text-align: center; color: var(--text-primary); font-size: 32rpx; font-weight: 650; font-variant-numeric: tabular-nums; }
+.weight-button { width: auto !important; min-width: 44px; min-height: 44px; margin: 0; padding: 16rpx 20rpx; border-radius: 16rpx; background: var(--control-bg); color: var(--text-accent); font-size: 28rpx; line-height: 1.5; display: flex; align-items: center; justify-content: center; }
+.weight-button[disabled] { background: var(--control-bg); color: var(--text-muted); opacity: .65; }
+.weight-settings .training-link { padding-left: 0; min-height: 44px; text-align: left; }
+.weight-custom { display: flex; align-items: center; gap: 12rpx; margin-bottom: 16rpx; }
+.weight-custom .training-input { flex: 1; min-width: 0; width: 0; }
+.weight-label { margin: 28rpx 0 12rpx; color: var(--text-primary); font-size: 28rpx; font-weight: 650; }
+.weight-options { display: flex; flex-wrap: wrap; gap: 12rpx; }
