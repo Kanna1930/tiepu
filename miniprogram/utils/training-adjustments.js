@@ -1,13 +1,14 @@
 const copy = value => JSON.parse(JSON.stringify(value))
-const RULE_VERSION = 'subjective-lighter-v3'
+const setTypes = require('./training-sets')
+const RULE_VERSION = 'subjective-lighter-v4'
 const difficulty = { easy: '太轻松', right: '刚刚好', hard: '太累', discomfort: '有不适', skipped: '已跳过' }
 const recovery = { good: '恢复不错', some: '有些疲劳', poor: '影响本次训练', discomfort: '有不适', cleared: '已重新确认当前状态', skipped: '已跳过' }
-function evidenceKey(past) {
+function evidenceKey(past, legacy = false) {
   return JSON.stringify([past.feedback, past.recovery, past.exercises.map(ex => [ex.id, ex.exerciseId, ex.kind, ex.equipment, ex.weightMeaning, ex.repsMeaning || 'unspecified', ex.group, ex.targetReps,
-    ex.rows.map(row => [row.id, row.done, row.weight, row.reps, row.seconds, row.rir])])])
+    ex.rows.map(row => legacy ? [row.id, row.done, row.weight, row.reps, row.seconds, row.rir] : [row.id, row.done, row.weight, row.reps, row.seconds, row.rir, setTypes.kind(ex, row)])])])
 }
 function basis(past) {
-  const f = past.feedback, r = past.recovery, work = past.exercises.filter(ex => ex.kind === 'work').flatMap(ex => ex.rows.filter(row => row.done))
+  const f = past.feedback, r = past.recovery, work = past.exercises.flatMap(setTypes.workRows)
   const target = f && f.target !== 'all' && past.exercises.find(ex => ex.id === f.target)
   return { sessionId: past.id, title: past.title, difficulty: f ? difficulty[f.value] || '旧回答未识别' : '未回答', scope: target ? target.name : f && f.target && f.target !== 'all' ? '原动作范围不可用' : '整次训练',
     recovery: r ? recovery[r.value] || '旧回答未识别' : '未回答', reason: f && f.reason || '', completedSets: work.length,
@@ -35,9 +36,24 @@ function proposal(past) {
 function lighterSpec(spec, past) {
   const result = copy(spec), hint = proposal(past)
   if (!hint || hint.kind !== 'lighter') return result
-  const targets = past.exercises.filter(ex => ex.kind === 'work' && ex.rows.some(row => row.done) && (hint.target === 'all' || ex.id === hint.target)).map(ex => ex.exerciseId)
+  const targets = past.exercises.filter(ex => setTypes.workRows(ex).length && (hint.target === 'all' || ex.id === hint.target)).map(ex => ex.exerciseId)
   const groups = result.exercises.filter(ex => targets.includes(ex.id) && ex.group).map(ex => ex.group)
-  result.exercises = result.exercises.map(ex => ex.kind === 'work' && (hint.target === 'all' || targets.includes(ex.id) || ex.group && groups.includes(ex.group)) ? { ...ex, sets: Math.max(1, ex.sets - 1) } : ex)
+  const removeAt = new Map()
+  for (const ex of result.exercises) {
+    if (!(hint.target === 'all' || targets.includes(ex.id) || ex.group && groups.includes(ex.group))) continue
+    const kinds = setTypes.planned(ex)
+    if (!ex.group) { if (kinds.filter(kind => kind === 'work').length >= 2) removeAt.set(ex, kinds.lastIndexOf('work')); continue }
+    const pair = result.exercises.filter(part => part.group === ex.group), all = pair.map(setTypes.planned)
+    if (pair.length !== 2 || !all.every(list => list.length === kinds.length && list.filter(kind => kind === 'work').length >= 2)) continue
+    for (let i = kinds.length - 1; i >= 0; i--) if (all.every(list => list[i] === 'work')) { pair.forEach(part => removeAt.set(part, i)); break }
+  }
+  result.exercises = result.exercises.map(ex => {
+    const kinds = setTypes.planned(ex)
+    if (!removeAt.has(ex)) return ex
+    // Keep warmups/cooldown in position; remove the last formal set only.
+    kinds.splice(removeAt.get(ex), 1)
+    return { ...ex, sets: ex.sets - 1, ...(ex.setKinds === undefined ? {} : { setKinds: kinds }) }
+  })
   return result
 }
 function preview(spec, past) {
@@ -45,7 +61,9 @@ function preview(spec, past) {
   return lighter.exercises.flatMap((ex, index) => ex.sets !== spec.exercises[index].sets ? [{ key: 'change_' + index, name: ex.name, before: spec.exercises[index].sets, after: ex.sets,
     linked: !!ex.group, reason: ex.group ? '超级组保持相同轮数' : '所选正式组' }] : [])
 }
-function used(past) { return !!past && past.consumedEvidenceKey === evidenceKey(past) }
+function used(past) {
+  return !!past && (past.consumedEvidenceKey === evidenceKey(past) || past.exercises.every(ex => ex.rows.every(row => row.kind === undefined || row.kind === ex.kind)) && past.consumedEvidenceKey === evidenceKey(past, true))
+}
 function state(spec, past) {
   const hint = proposal(past), changes = hint ? preview(spec, past) : [], choice = past && past.adjustment
   if (used(past)) return { kind: 'used', canDecide: false, canUndo: false, text: '这条建议已用于一场训练，本次不会再次套用。已开始的训练与历史保持不变。' }

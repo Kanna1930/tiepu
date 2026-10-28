@@ -5,15 +5,17 @@ let ready
 const name = 'training_records_v1'
 const finite = (value, max, integer = false) => value === null || Number.isFinite(value) && value >= 0 && value <= max && (!integer || Number.isInteger(value))
 const text = (value, max) => typeof value === 'string' && value.length <= max
+const kinds = ['work', 'warmup', 'cooldown']
 function valid(type, item) {
   if (!item || !text(item.id, 100) || !/^[a-zA-Z0-9_-]+$/.test(item.id) || !text(item.title, 100) ||
     !Number.isSafeInteger(item.updatedAt) || item.updatedAt < 1 || !Array.isArray(item.exercises) || !item.exercises.length || item.exercises.length > 40 ||
     Buffer.byteLength(JSON.stringify(item)) > 600000) return false
-  if (type === 'routines') return item.exercises.every(ex => text(ex.id, 100) && text(ex.name, 100) && Number.isInteger(ex.sets) && ex.sets >= 1 && ex.sets <= 20 && finite(ex.restSeconds, 600) && ex.restSeconds !== null)
+  if (type === 'routines') return item.exercises.every(ex => text(ex.id, 100) && text(ex.name, 100) && Number.isInteger(ex.sets) && ex.sets >= 1 && ex.sets <= 20 && finite(ex.restSeconds, 600) && ex.restSeconds !== null &&
+    (ex.kind === undefined || kinds.includes(ex.kind)) && (ex.setKinds === undefined || Array.isArray(ex.setKinds) && ex.setKinds.length === ex.sets && ex.setKinds.every(kind => kinds.includes(kind))))
   if (!['active', 'finished', 'abandoned'].includes(item.status) || !Number.isSafeInteger(item.startedAt) || !finite(item.finishedAt, Number.MAX_SAFE_INTEGER, true)) return false
   return item.exercises.every(ex => text(ex.id, 100) && text(ex.exerciseId, 100) && text(ex.name, 100) && ['work', 'warmup', 'cooldown'].includes(ex.kind) &&
     Array.isArray(ex.rows) && ex.rows.length > 0 && ex.rows.length <= 20 && ex.rows.every(row => text(row.id, 100) && typeof row.done === 'boolean' &&
-      finite(row.weight, 2000) && finite(row.reps, 1000, true) && finite(row.seconds, 86400, true) && finite(row.rir, 10, true)))
+      (row.kind === undefined || kinds.includes(row.kind)) && finite(row.weight, 2000) && finite(row.reps, 1000, true) && finite(row.seconds, 86400, true) && finite(row.rir, 10, true)))
 }
 function publicRecord(row) { return { type: row.type, item: row.item, revision: row.revision } }
 exports.main = async (event = {}) => {

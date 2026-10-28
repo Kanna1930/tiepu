@@ -1,6 +1,7 @@
 const storage = require('./storage')
 const journal = require('./training-store')
 const media = require('./plan-media')
+const setTypes = require('./training-sets')
 function meaning(ex) {
   return ex.equipment === 'assisted_machine' ? 'assistance' : ex.equipment === 'dumbbell' ? 'per_dumbbell' : ex.equipment === 'bodyweight' ? 'bodyweight_added' : 'external'
 }
@@ -35,8 +36,8 @@ function nextLocation(records) {
       !Number.isInteger(source.weekIndex) || source.weekIndex < 0 || !Number.isInteger(source.sessionIndex) || source.sessionIndex < 0) continue
     const week = plan.weeklySchedule[source.weekIndex], day = week && Array.isArray(week.sessions) && week.sessions[source.sessionIndex]
     if (!day || !Array.isArray(item.exercises)) continue
-    const work = item.exercises.filter(ex => ex.kind === 'work')
-    if (!work.length || !work.every(ex => Array.isArray(ex.rows) && ex.rows.length && ex.rows.every(row => row.done))) continue
+    const work = item.exercises.filter(ex => Array.isArray(ex.rows) && ex.rows.some(row => setTypes.kind(ex, row) === 'work'))
+    if (!work.length || !work.every(ex => ex.rows.filter(row => setTypes.kind(ex, row) === 'work').every(row => row.done))) continue
     if (source.daySignature) {
       if (source.daySignature !== daySignature(day)) continue
     } else {
@@ -65,7 +66,7 @@ function fromHistory(id) {
   if (!item || item.status !== 'finished') throw Error('请选择已结束的训练记录。')
   return { title: item.title, source: { type: 'repeat', id, version: item.updatedAt }, exercises: item.exercises.map(ex => ({
     id: ex.exerciseId, name: ex.name, equipment: ex.equipment, weightMeaning: ex.weightMeaning, repsMeaning: require('./training-units').repsMeaning(ex), sets: ex.rows.length,
-    kind: ex.kind, group: ex.group, targetReps: ex.targetReps, restSeconds: ex.restSeconds, mediaId: ex.mediaId, cue: ex.cue })) }
+    kind: ex.kind, setKinds: ex.rows.map(row => setTypes.kind(ex, row)), group: ex.group, targetReps: ex.targetReps, restSeconds: ex.restSeconds, mediaId: ex.mediaId, cue: ex.cue })) }
 }
 function refreshSpec(spec) {
   const source = spec.source

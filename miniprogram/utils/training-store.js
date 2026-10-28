@@ -2,6 +2,7 @@ const storage = require('./storage')
 const units = require('./training-units')
 const adjustments = require('./training-adjustments')
 const weightInput = require('./training-weight')
+const setTypes = require('./training-sets')
 const copy = value => JSON.parse(JSON.stringify(value))
 function owner() { return storage.safeGet('USER_OPENID', '') || 'guest' }
 function key() { return 'TRAINING_JOURNAL_V1_' + owner() }
@@ -41,22 +42,25 @@ function validateExercise(ex) {
   if (!ex || typeof ex.id !== 'string' || !ex.id || !ex.name || !Number.isInteger(ex.sets) || ex.sets < 1 || ex.sets > 20 ||
     !Number.isFinite(ex.restSeconds) || ex.restSeconds < 0 || ex.restSeconds > 600) throw Error('请填写有效动作、1–20 组与 0–600 秒休息。')
   if (ex.repsMeaning !== undefined && !units.repsValues.includes(ex.repsMeaning)) throw Error('请选择有效的次数口径。')
+  if (!setTypes.values.includes(ex.kind) || ex.setKinds !== undefined && (!Array.isArray(ex.setKinds) || ex.setKinds.length !== ex.sets || ex.setKinds.some(kind => !setTypes.values.includes(kind)))) throw Error('请为每组选择正式组、热身组或整理活动。')
   return copy(ex)
 }
-function lastExercise(ex) { const last = weightInput.reference(finished(), ex); return last ? last.entry : null }
 function start(spec) {
   const state = read(), current = state.sessions.find(item => item.status === 'active')
   if (current) return { session: current, resumed: true }
   if (!spec || !Array.isArray(spec.exercises) || !spec.exercises.length || spec.exercises.length > 40) throw Error('课表需要 1–40 个动作。')
   const exercises = spec.exercises.map(input => {
-    const ex = validateExercise(input), previous = lastExercise(ex)
+    const ex = validateExercise(input), kinds = setTypes.planned(ex), previous = {}, positions = {}
+    for (const kind of new Set(kinds)) previous[kind] = weightInput.reference(state.sessions, { ...ex, kind })
     return { id: id('entry'), exerciseId: ex.id, name: ex.name, equipment: ex.equipment || 'unknown',
       weightMeaning: ex.weightMeaning || 'external', repsMeaning: units.repsMeaning(ex), kind: ex.kind || 'work', group: ex.group || '',
       restSeconds: ex.restSeconds, targetReps: ex.targetReps || '', mediaId: ex.mediaId || '', cue: ex.cue || '',
-      lastText: previous ? previous.rows.filter(row => row.done).map(row => (row.weight === null ? '' : row.weight + 'kg × ') + (row.reps === null ? '未记次数' : row.reps + '次') + (row.seconds === null ? '' : ' / ' + row.seconds + '秒')).join('，') : '',
+      lastText: Object.entries(previous).filter(([, ref]) => ref).map(([kind, ref]) => setTypes.label(kind) + '：' + ref.rows.map(row => (row.weight === null ? '' : row.weight + 'kg × ') + (row.reps === null ? '未记次数' : row.reps + '次') + (row.seconds === null ? '' : ' / ' + row.seconds + '秒')).join('，')).join('；'),
       rows: Array.from({ length: ex.sets }, (_, index) => {
-        const candidate = previous && previous.rows[index], last = candidate && candidate.done ? candidate : null
-        return { id: id('set'), done: false, weight: last ? last.weight : null, reps: last ? last.reps : null,
+        const kind = kinds[index], ref = previous[kind], position = positions[kind] || 0
+        positions[kind] = position + 1
+        const candidate = ref && ref.entry.rows.filter(row => setTypes.kind(ref.entry, row) === kind)[position], last = candidate && candidate.done ? candidate : null
+        return { id: id('set'), kind, done: false, weight: last ? last.weight : null, reps: last ? last.reps : null,
           seconds: last ? last.seconds : null, rir: null }
       }) }
   })
@@ -88,12 +92,13 @@ function number(value, maximum, integer) {
   return amount
 }
 function editRow(sid, entryId, rowId, field, value) {
-  if (!['weight', 'reps', 'seconds', 'rir', 'done'].includes(field)) throw Error('记录字段无效。')
+  if (!['weight', 'reps', 'seconds', 'rir', 'done', 'kind'].includes(field)) throw Error('记录字段无效。')
   return update(sid, current => {
     const ex = current.exercises.find(row => row.id === entryId), row = ex && ex.rows.find(item => item.id === rowId)
     if (!row) throw Error('这组记录已变动，请重新打开。')
-    const next = field === 'done' ? value === true : number(value, { weight: 2000, reps: 1000, seconds: 86400, rir: 10 }[field], field !== 'weight')
-    if (row[field] === next) return false
+    if (field === 'kind' && !setTypes.values.includes(value)) throw Error('请选择有效的组类型。')
+    const next = field === 'kind' ? value : field === 'done' ? value === true : number(value, { weight: 2000, reps: 1000, seconds: 86400, rir: 10 }[field], field !== 'weight')
+    if ((field === 'kind' ? setTypes.kind(ex, row) : row[field]) === next) return false
     if (current.status === 'finished') adjustments.invalidate(current, '实际训练记录已纠正')
     row[field] = next
   })
@@ -184,7 +189,7 @@ function saveRoutine(routine) {
   routine.exercises.forEach(ex => { if (ex.group) (groups[ex.group] || (groups[ex.group] = [])).push(ex) })
   Object.values(groups).forEach(items => {
     if (items.length !== 2 || items[0].sets !== items[1].sets) throw Error('每个超级组需要两个动作，且轮数相同。')
-    if (items[0].kind !== items[1].kind) throw Error('超级组的两个动作需要使用相同的记录类型。')
+    if (JSON.stringify(setTypes.planned(items[0])) !== JSON.stringify(setTypes.planned(items[1]))) throw Error('超级组的两个动作每一轮需要使用相同的记录类型。')
     const positions = items.map(ex => routine.exercises.indexOf(ex))
     if (positions[1] !== positions[0] + 1) throw Error('超级组的两个动作需要相邻。')
   })
@@ -192,9 +197,7 @@ function saveRoutine(routine) {
   return commit('routines', { ...copy(routine), id: routine.id || id('routine'), revision: existing ? existing.revision : null, updatedAt: existing ? existing.updatedAt : 0 })
 }
 function summary(item) {
-  const rows = item.exercises.flatMap(ex => ex.rows)
-  return { total: rows.length, done: rows.filter(row => row.done).length,
-    work: item.exercises.filter(ex => ex.kind === 'work').reduce((n, ex) => n + ex.rows.filter(row => row.done).length, 0) }
+  return setTypes.summary(item)
 }
 function nextRow(item) {
   const visited = new Set()

@@ -1,6 +1,7 @@
 // Input conveniences only: no load prescription, progression rule or strength inference.
 const storage = require('./storage')
 const units = require('./training-units')
+const setTypes = require('./training-sets')
 const meanings = ['external', 'per_dumbbell', 'bodyweight_added', 'assistance']
 const kinds = ['work', 'warmup', 'cooldown']
 const steps = [0.5, 1, 1.25, 2.5, 5, 10]
@@ -53,10 +54,10 @@ function reference(sessions, ex, excludeId) {
   // Warmup, work and cooldown never share prefills; unknown legacy meanings stay unknown.
   const history = sessions.filter(item => item.status === 'finished' && item.id !== excludeId).slice().sort((a, b) => b.finishedAt - a.finishedAt)
   for (const past of history) {
-    const match = past.exercises.find(entry => comparable(entry, ex) && entry.rows.some(row => row.done))
+    const match = past.exercises.find(entry => comparable({ ...entry, kind: ex.kind }, ex) && entry.rows.some(row => row.done && setTypes.kind(entry, row) === ex.kind))
     if (!match) continue
     return { sessionId: past.id, title: past.title, at: past.finishedAt, entry: match,
-      rows: match.rows.map((row, index) => ({ ...row, number: index + 1 })).filter(row => row.done) }
+      rows: match.rows.map((row, index) => ({ ...row, number: index + 1 })).filter(row => row.done && setTypes.kind(match, row) === ex.kind) }
   }
   return null
 }

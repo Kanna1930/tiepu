@@ -1,13 +1,43 @@
 // Display metrics use recorded facts only; no physiological recovery or strength inference.
 const units = require('./training-units')
-function workRows(entry) { return entry.kind === 'work' ? entry.rows.filter(row => row.done) : [] }
+const setTypes = require('./training-sets')
+const weightInput = require('./training-weight')
+const workRows = setTypes.workRows
+const knownWeight = row => Number.isFinite(row.weight) && row.weight >= 0 && row.weight <= 2000
+const knownReps = row => Number.isInteger(row.reps) && row.reps > 0 && row.reps <= 1000
+function loadStats(ex) {
+  const rows = workRows(ex), complete = rows.filter(row => knownWeight(row) && knownReps(row))
+  const meaning = { external: '记录重量 × 记录次数', per_dumbbell: '每只哑铃记录量', bodyweight_added: '额外负重记录量' }[ex.weightMeaning]
+  const scopeKnown = ex.equipment && ex.equipment !== 'unknown' && units.repsMeaning(ex) !== 'unspecified'
+  if (!meaning || !scopeKnown || !complete.length) return { volume: null, included: 0, total: rows.length,
+    text: ex.weightMeaning === 'assistance' ? '助力只记录助力数值，不按外加负重计算训练量。' : !meaning || !scopeKnown ? '口径未完整注明，不计算训练量。' : '尚无同时填写有效重量与正次数的已完成正式组。' }
+  const volume = Math.round(complete.reduce((sum, row) => sum + row.weight * row.reps, 0) * 1000000) / 1000000
+  return { volume, included: complete.length, total: rows.length,
+    text: meaning + '：' + volume + ' kg·次；纳入 ' + complete.length + ' / ' + rows.length + ' 个已完成正式组。' +
+      (units.repsMeaning(ex) === 'per_side' ? '按每侧所填次数，不自动翻倍。' : '') + (ex.weightMeaning === 'bodyweight_added' ? '不含体重。' : '') }
+}
+function exerciseRecords(sessions, exerciseId) {
+  const records = new Map()
+  for (const item of sessions.filter(item => item.status === 'finished')) for (const ex of item.exercises) {
+    if (ex.exerciseId !== exerciseId || !weightInput.scope({ ...ex, kind: 'work' }) || units.repsMeaning(ex) === 'unspecified') continue
+    for (const row of workRows(ex).filter(row => knownWeight(row) && knownReps(row))) {
+      // Compare only matching equipment, load/repetition conventions AND the same recorded repetitions.
+      const key = JSON.stringify([ex.exerciseId, ex.equipment, ex.weightMeaning, units.repsMeaning(ex), row.reps]), old = records.get(key)
+      const better = !old || (ex.weightMeaning === 'assistance' ? row.weight < old.weight : row.weight > old.weight)
+      if (better) records.set(key, { id: key, sessionId: item.id, rowId: row.id, name: ex.name, equipment: ex.equipment, weightMeaning: ex.weightMeaning,
+        repsLabel: units.repsLabel(ex), weight: row.weight, reps: row.reps, date: item.finishedAt,
+        label: ex.weightMeaning === 'assistance' ? '同次数最小记录助力' : '同次数最大记录重量' })
+    }
+  }
+  return [...records.values()].sort((a, b) => b.date - a.date || a.reps - b.reps)
+}
 function exerciseHistory(sessions, exerciseId) {
   return sessions.filter(item => item.status === 'finished').sort((a, b) => b.finishedAt - a.finishedAt).flatMap(item =>
     item.exercises.filter(ex => ex.exerciseId === exerciseId && workRows(ex).length).map(ex => {
-      const rows = workRows(ex), weights = rows.map(row => row.weight).filter(value => value !== null)
+      const rows = workRows(ex), weights = rows.filter(knownWeight).map(row => row.weight)
       return { id: item.id + '_' + ex.id, sessionId: item.id, name: ex.name, date: item.finishedAt, equipment: ex.equipment, weightMeaning: ex.weightMeaning, repsMeaning: units.repsMeaning(ex), repsLabel: units.repsLabel(ex),
         bestWeight: weights.length ? ex.weightMeaning === 'assistance' ? Math.min(...weights) : Math.max(...weights) : null,
-        sets: rows.length, detail: rows.map(row => [row.weight === null ? '重量未记' : row.weight + 'kg', row.reps === null ? '' : row.reps + '次', row.seconds === null ? '' : row.seconds + '秒'].filter(Boolean).join(' × ')).join('；') }
+        sets: rows.length, loadText: loadStats(ex).text, detail: rows.map(row => [row.weight === null ? '重量未记' : row.weight + 'kg', row.reps === null ? '' : row.reps + '次', row.seconds === null ? '' : row.seconds + '秒'].filter(Boolean).join(' × ')).join('；') }
     }))
 }
 function workoutText(item) {
@@ -16,8 +46,8 @@ function workoutText(item) {
     const rows = ex.rows.filter(row => row.done)
     if (!rows.length) continue
     const meaning = { per_dumbbell: '每只哑铃重量', assistance: '助力重量，越大助力越多', bodyweight_added: '额外负重', external: '器械显示重量／杠铃总重' }[ex.weightMeaning] || '重量口径未记录'
-    lines.push('', ex.name + (ex.kind !== 'work' ? '（' + (ex.kind === 'warmup' ? '准备组' : '整理活动') + '）' : '') + (ex.group ? ' · 超级组' : ''), meaning + ' · ' + units.repsLabel(ex))
-    rows.forEach((row, index) => lines.push((index + 1) + '. ' + [row.weight === null ? '重量未记录' : row.weight + 'kg', row.reps === null ? '' : row.reps + '次', row.seconds === null ? '' : row.seconds + '秒', row.rir === null ? '' : '余力 ' + row.rir + '次'].filter(Boolean).join(' · ')))
+    lines.push('', ex.name + (ex.group ? ' · 超级组' : ''), meaning + ' · ' + units.repsLabel(ex))
+    ex.rows.forEach((row, index) => { if (row.done) lines.push((index + 1) + '. ' + setTypes.label(setTypes.kind(ex, row)) + ' · ' + [row.weight === null ? '重量未记录' : row.weight + 'kg', row.reps === null ? '' : row.reps + '次', row.seconds === null ? '' : row.seconds + '秒', row.rir === null ? '' : '余力 ' + row.rir + '次'].filter(Boolean).join(' · ')) })
   }
   return lines.join('\n')
 }
@@ -42,4 +72,4 @@ function plateMath(totalWeight, barWeight, inventory) {
     total: Math.round((closest * 2 / 100 + bar) * 100) / 100, target: total,
     text: perSide.length ? perSide.map(weight => weight + 'kg').join(' + ') : '只使用杆／器械自重' }
 }
-module.exports = { exerciseHistory, workoutText, plateMath }
+module.exports = { exerciseHistory, exerciseRecords, loadStats, workoutText, plateMath }

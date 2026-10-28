@@ -3,6 +3,11 @@ const taxonomy = require('../../skills/lzheng-fitness/rules/exercise-taxonomy')
 const plans = require('../../utils/training-plan')
 const templates = require('../../utils/routine-templates')
 const units = require('../../utils/training-units')
+const setTypes = require('../../utils/training-sets')
+function editor(ex) {
+  const kinds = Number.isInteger(ex.sets) && ex.sets > 0 && ex.sets <= 20 ? setTypes.planned(ex) : []
+  return { ...units.editorExercise(ex), kindIndex: setTypes.values.indexOf(ex.kind), mixedKinds: new Set(kinds).size > 1, setRows: kinds.map((kind, index) => ({ index, label: setTypes.label(kind), kindIndex: Math.max(0, setTypes.values.indexOf(kind)) })) }
+}
 Page({
   data: { title: '', exercises: [], choices: [], errorText: '', meaningOptions: ['器械显示重量／杠铃总重', '每只哑铃重量', '额外负重（徒手为 0）', '助力重量（越大越省力）'], kindOptions: ['正式组', '热身组', '整理活动'] },
   onLoad(options) {
@@ -11,7 +16,7 @@ Page({
     const choices = taxonomy.EXERCISES.map(ex => ({ id: ex.id, name: ex.name }))
     const existing = this._id && journal.read().routines.find(row => row.id === this._id)
     if (this._id && !existing) { this.setData({ errorText: '课表不存在，请返回重新打开。' }); return }
-    this.setData({ choices, repsOptions: units.repsOptions, templates: options.templates ? templates.list() : [], title: existing ? existing.title : '', exercises: existing ? existing.exercises.map(units.editorExercise) : [] })
+    this.setData({ choices, repsOptions: units.repsOptions, templates: options.templates ? templates.list() : [], title: existing ? existing.title : '', exercises: existing ? existing.exercises.map(editor) : [] })
   },
   onShow() { require('../../utils/experience-mode').applyPage(this) },
   guard() { if (journal.owner() !== this._owner) throw Error('账号已切换，请返回重新打开。') },
@@ -21,7 +26,7 @@ Page({
       // The chooser is only present on a fresh, empty editor; never replace an unsaved draft.
       if (this._id || this.data.title || this.data.exercises.length) throw Error('请先保存当前课表，再新建模板。')
       const draft = templates.create(event.currentTarget.dataset.id)
-      this.setData({ ...draft, exercises: draft.exercises.map(units.editorExercise), templates: [], fromTemplate: true, errorText: '' })
+      this.setData({ ...draft, exercises: draft.exercises.map(editor), templates: [], fromTemplate: true, errorText: '' })
     } catch (error) { this.setData({ errorText: error.message }) }
   },
   onTitle(event) { this.setData({ title: event.detail.value }) },
@@ -35,21 +40,48 @@ Page({
       const exercise = { id: ex.id, name: ex.name, equipment: ex.equipment, weightMeaning: meaning, sets: Math.min(20, p.sets || 3),
         targetReps: String(p.reps || ''), restSeconds: 90, kind: 'work', group: '',
         meaningIndex: Math.max(0, ['external', 'per_dumbbell', 'bodyweight_added', 'assistance'].indexOf(meaning)), kindIndex: 0 }
-      this.setData({ exercises: [...this.data.exercises, units.editorExercise(exercise)], errorText: '' })
+      this.setData({ exercises: [...this.data.exercises, editor(exercise)], errorText: '' })
     } catch (error) { this.setData({ errorText: error.message }) }
   },
   onField(event) {
     const { index, field } = event.currentTarget.dataset
     if (!['sets', 'targetReps', 'restSeconds'].includes(field)) return
-    this.setData({ ['exercises[' + index + '].' + field]: field === 'targetReps' ? event.detail.value : Number(event.detail.value), errorText: '' })
+    const exercises = this.data.exercises.map(ex => ({ ...ex })), ex = exercises[index]
+    if (!ex) return
+    ex[field] = field === 'targetReps' ? event.detail.value : Number(event.detail.value)
+    if (field === 'sets' && ex.setKinds !== undefined && Number.isInteger(ex.sets) && ex.sets >= 1 && ex.sets <= 20) ex.setKinds = Array.from({ length: ex.sets }, (_, position) => ex.setKinds[position] || ex.kind)
+    this.setData({ exercises: exercises.map(editor), errorText: '' })
   },
   onMeaning(event) {
     const index = event.currentTarget.dataset.index, value = Number(event.detail.value)
     this.setData({ ['exercises[' + index + '].weightMeaning']: ['external', 'per_dumbbell', 'bodyweight_added', 'assistance'][value], ['exercises[' + index + '].meaningIndex']: value })
   },
   onKind(event) {
-    const index = event.currentTarget.dataset.index, value = Number(event.detail.value)
-    this.setData({ ['exercises[' + index + '].kind']: ['work', 'warmup', 'cooldown'][value], ['exercises[' + index + '].kindIndex']: value })
+    try {
+      this.guard()
+      const index = Number(event.currentTarget.dataset.index), value = Number(event.detail.value), exercises = this.data.exercises.map(ex => ({ ...ex })), ex = exercises[index]
+      if (!ex || !setTypes.values[value]) throw Error('请选择有效组类型。')
+      for (const item of exercises.filter(item => item === ex || ex.group && item.group === ex.group)) {
+        item.kind = setTypes.values[value]; delete item.setKinds
+      }
+      this.setData({ exercises: exercises.map(editor), errorText: '' })
+    } catch (error) { this.setData({ errorText: error.message }) }
+  },
+  onSetTypes(event) {
+    const index = Number(event.currentTarget.dataset.index)
+    if (this.data.exercises[index]) this.setData({ ['exercises[' + index + '].showSetTypes']: !this.data.exercises[index].showSetTypes })
+  },
+  onSetKind(event) {
+    try {
+      this.guard()
+      const { index, position } = event.currentTarget.dataset, value = Number(event.detail.value), exercises = this.data.exercises.map(ex => ({ ...ex })), ex = exercises[Number(index)]
+      if (!ex || !Number.isInteger(Number(position)) || !ex.setRows[Number(position)] || !setTypes.values[value]) throw Error('请选择有效的组和类型。')
+      for (const item of exercises.filter(item => item === ex || ex.group && item.group === ex.group)) {
+        if (item.sets !== ex.sets) throw Error('请先让超级组的两个动作轮数相同。')
+        item.setKinds = setTypes.planned(item); item.setKinds[Number(position)] = setTypes.values[value]
+      }
+      this.setData({ exercises: exercises.map(editor), errorText: '' })
+    } catch (error) { this.setData({ errorText: error.message }) }
   },
   onRepsMeaning(event) {
     try {
@@ -82,7 +114,7 @@ Page({
   onSave() {
     try {
       this.guard()
-      journal.saveRoutine({ id: this._id || undefined, title: this.data.title.trim(), exercises: this.data.exercises })
+      journal.saveRoutine({ id: this._id || undefined, title: this.data.title.trim(), exercises: this.data.exercises.map(({ setRows, showSetTypes, mixedKinds, ...ex }) => ex) })
       require('../../utils/training-sync').syncNow()
       wx.showToast({ title: '课表已保存在本机', icon: 'none' }); wx.navigateBack()
     } catch (error) { this.setData({ errorText: error.message }) }

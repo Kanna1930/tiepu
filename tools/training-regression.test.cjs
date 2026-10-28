@@ -819,3 +819,144 @@ test('a stale weight or step is refreshed before incremental edits, and a failed
   assert.equal(page.data.weightTools.weight, 15); assert.equal(j.session(item.id).exercises[0].rows[0].weight, 15)
   assert.match(page.data.errorText, /保存失败/)
 })
+
+test('mixed set kinds survive start and repeat, while legacy defaults and unknown rows stay distinct without migration', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), types = h.load('miniprogram/utils/training-sets.js')
+  const source = spec([exercise('press', { sets: 4, setKinds: ['warmup', 'work', 'work', 'cooldown'] })]), item = j.start(source).session, ex = item.exercises[0]
+  assert.deepEqual(clone(ex.rows.map(row => row.kind)), clone(source.exercises[0].setKinds))
+  for (const row of ex.rows) j.editRow(item.id, ex.id, row.id, 'done', true)
+  j.finish(item.id)
+  assert.deepEqual(clone(j.summary(j.session(item.id))), { total: 4, done: 4, work: 2, warmup: 1, cooldown: 1, unknown: 0 })
+  const plans = h.load('miniprogram/utils/training-plan.js'), repeat = plans.fromHistory(item.id)
+  assert.deepEqual(clone(repeat.exercises[0].setKinds), ['warmup', 'work', 'work', 'cooldown'])
+  const legacy = j.session(item.id); delete legacy.exercises[0].rows[0].kind; legacy.exercises[0].rows[1].kind = 'future-special'
+  const before = JSON.stringify(legacy)
+  assert.equal(types.kind(legacy.exercises[0], legacy.exercises[0].rows[0]), 'work')
+  assert.equal(types.summary(legacy).unknown, 1); assert.equal(types.summary(legacy).work, 2)
+  assert.equal(JSON.stringify(legacy), before)
+  assert.throws(() => j.saveRoutine({ title: 'bad', exercises: [exercise('press', { setKinds: ['work'] })] }), /每组/)
+  assert.throws(() => j.editRow(item.id, ex.id, ex.rows[0].id, 'kind', 'drop'), /有效/)
+})
+
+test('mixed-kind prefill uses the same ordinal within each kind and never borrows a formal load for warmup', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), w = h.load('miniprogram/utils/training-weight.js')
+  const source = exercise('press', { sets: 4, repsMeaning: 'total', setKinds: ['warmup', 'work', 'work', 'cooldown'] }), item = j.start(spec([source])).session, ex = item.exercises[0]
+  for (const [index, weight] of [[0, 10], [1, 40], [2, 45], [3, 5]]) {
+    j.editRow(item.id, ex.id, ex.rows[index].id, 'weight', weight); j.editRow(item.id, ex.id, ex.rows[index].id, 'done', true)
+  }
+  j.finish(item.id)
+  const next = j.start(spec([{ ...source, setKinds: ['work', 'warmup', 'work', 'cooldown'] }])).session
+  assert.deepEqual(clone(next.exercises[0].rows.map(row => row.weight)), [40, 10, 45, 5])
+  assert.deepEqual(clone(w.reference(j.read().sessions, { ...next.exercises[0], kind: 'warmup' }, next.id).rows.map(row => row.weight)), [10])
+  const page = weightPage(h, next)
+  page.onWeightRemember(); page.onWeightRow({ detail: { value: 1 } })
+  assert.equal(page.data.weightTools.kind, 'warmup'); assert.equal(page.data.weightTools.common.length, 0)
+  assert.deepEqual(clone(page.data.weightTools.history.map(row => row.weight)), [10])
+})
+
+test('formal volume excludes warmups, unknown types, missing values and assistance without multiplying recording conventions', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), insights = h.load('miniprogram/utils/training-insights.js')
+  const item = j.start(spec([exercise('press', { sets: 5, repsMeaning: 'per_side', weightMeaning: 'per_dumbbell', setKinds: ['warmup', 'work', 'work', 'cooldown', 'work'] })])).session, ex = item.exercises[0]
+  for (const [index, weight, reps] of [[0, 1000, 100], [1, 20, 10], [2, 30, null], [3, 500, 50], [4, 40, 0]]) {
+    Object.assign(ex.rows[index], { weight, reps, done: true })
+  }
+  const metric = insights.loadStats(ex)
+  assert.equal(metric.volume, 200); assert.equal(metric.included, 1); assert.equal(metric.total, 3)
+  assert.match(metric.text, /不自动翻倍/)
+  assert.equal(insights.loadStats({ ...ex, weightMeaning: 'assistance' }).volume, null)
+  assert.equal(insights.loadStats({ ...ex, repsMeaning: 'unspecified' }).volume, null)
+  assert.equal(insights.loadStats({ ...ex, equipment: 'unknown' }).volume, null)
+  ex.rows[1].weight = 0
+  assert.equal(insights.loadStats({ ...ex, weightMeaning: 'bodyweight_added' }).volume, 0)
+  ex.rows[1].kind = 'future'; assert.equal(insights.loadStats(ex).volume, null)
+})
+
+test('records compare only completed formal sets with matching repetitions and scopes; corrections recalculate from facts', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), insights = h.load('miniprogram/utils/training-insights.js')
+  const item = j.start(spec([exercise('press', { sets: 4, repsMeaning: 'total', setKinds: ['warmup', 'work', 'work', 'work'] })])).session, ex = item.exercises[0]
+  for (const [index, weight, reps] of [[0, 100, 10], [1, 20, 10], [2, 30, 5], [3, 25, 10]]) {
+    j.editRow(item.id, ex.id, ex.rows[index].id, 'weight', weight); j.editRow(item.id, ex.id, ex.rows[index].id, 'reps', reps); j.editRow(item.id, ex.id, ex.rows[index].id, 'done', true)
+  }
+  j.finish(item.id)
+  let records = insights.exerciseRecords(j.read().sessions, 'press')
+  assert.equal(records.length, 2); assert.equal(records.find(row => row.reps === 10).weight, 25)
+  j.editRow(item.id, ex.id, ex.rows[3].id, 'kind', 'warmup')
+  records = insights.exerciseRecords(j.read().sessions, 'press'); assert.equal(records.find(row => row.reps === 10).weight, 20)
+  j.editRow(item.id, ex.id, ex.rows[1].id, 'done', false)
+  assert.equal(insights.exerciseRecords(j.read().sessions, 'press').length, 1)
+  const snapshot = j.session(item.id), mixed = clone(snapshot)
+  mixed.id = 'different'; mixed.exercises[0].weightMeaning = 'assistance'; mixed.exercises[0].rows[2].weight = 15
+  const assistance = clone(mixed); assistance.id = 'assisted-second'; assistance.exercises[0].rows[2].weight = 12
+  records = insights.exerciseRecords([snapshot, mixed, assistance, { ...mixed, id: 'active', status: 'active' }], 'press')
+  assert.equal(records.length, 2); assert.equal(records.find(row => row.weightMeaning === 'assistance').weight, 12)
+  mixed.exercises[0].repsMeaning = 'unspecified'; assert.equal(insights.exerciseRecords([mixed], 'press').length, 0)
+  assert.match(insights.workoutText(snapshot), /1\. 热身组/)
+  assert.match(insights.workoutText(snapshot), /4\. 热身组/)
+})
+
+test('lighter arrangements remove only a shared formal round and preserve warmup and cooldown kinds', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), a = h.load('miniprogram/utils/training-adjustments.js')
+  const kinds = ['warmup', 'work', 'work', 'cooldown'], source = spec([exercise('press', { sets: 4, setKinds: kinds, group: 'pair' }), exercise('pull', { sets: 4, setKinds: kinds, group: 'pair' })])
+  const item = j.start(source).session, ex = item.exercises[0]
+  j.editRow(item.id, ex.id, ex.rows[1].id, 'done', true); j.finish(item.id); j.feedback(item.id, 'hard', ex.id)
+  const target = spec(source.exercises); j.decision(item.id, 'apply', target)
+  const lighter = j.adjustedSpec(target, j.session(item.id))
+  assert.deepEqual(clone(lighter.exercises.map(ex => ex.setKinds)), [['warmup', 'work', 'cooldown'], ['warmup', 'work', 'cooldown']])
+  assert.equal(a.basis(j.session(item.id)).completedSets, 1)
+  j.editRow(item.id, ex.id, ex.rows[1].id, 'kind', 'warmup')
+  assert.equal(j.session(item.id).adjustment, null); assert.equal(j.proposal(j.session(item.id)).kind, 'hold')
+  assert.equal(j.session(item.id).exercises[0].rows[1].done, true)
+})
+
+test('version-three consumed evidence remains consumed after upgrade; old unconsumed choices require reconfirmation', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), a = h.load('miniprogram/utils/training-adjustments.js'), item = complete(j, j.start(spec()).session)
+  j.feedback(item.id, 'hard'); const past = j.session(item.id)
+  past.consumedEvidenceKey = a.evidenceKey(past, true)
+  past.adjustment = { id: 'legacy', ruleVersion: 'subjective-lighter-v3', choice: 'apply', basedOn: past.consumedEvidenceKey, usedBy: 'already-started' }
+  assert.equal(a.state(spec(), past).kind, 'used')
+  delete past.consumedEvidenceKey; assert.equal(a.state(spec(), past).kind, 'stale')
+})
+
+test('set kinds and mixed routine snapshots survive cloud-model restore and invalid optional types are rejected', async () => {
+  const shared = { records: new Map(), queue: Promise.resolve() }, h = harness(shared), j = h.load('miniprogram/utils/training-store.js'), sync = h.load('miniprogram/utils/training-sync.js')
+  const routine = j.saveRoutine({ title: 'mixed', exercises: [exercise('press', { setKinds: ['warmup', 'work', 'work'], repsMeaning: 'total' })] })
+  const item = j.start(spec(routine.exercises)).session
+  j.editRow(item.id, item.exercises[0].id, item.exercises[0].rows[1].id, 'done', true); j.finish(item.id)
+  sync.setConsent(true); assert.equal((await sync.syncNow()).success, true)
+  const fresh = harness(shared), restored = fresh.load('miniprogram/utils/training-store.js'), freshSync = fresh.load('miniprogram/utils/training-sync.js')
+  freshSync.setConsent(true); assert.equal((await freshSync.syncNow()).success, true)
+  assert.equal(restored.summary(restored.session(item.id)).work, 1)
+  assert.deepEqual(clone(restored.read().routines[0].exercises[0].setKinds), ['warmup', 'work', 'work'])
+  const server = h.load('cloudfunctions/syncTraining/index.js'), bad = clone(item); bad.id = 'bad-new-types'; bad.exercises[0].rows[0].kind = 'drop'
+  assert.equal((await server.main({ action: 'save', type: 'sessions', baseRevision: null, item: bad })).code, 'INVALID_RECORD')
+  const badRoutine = clone(routine); badRoutine.id = 'bad-types'; badRoutine.exercises[0].setKinds = ['work']
+  assert.equal((await server.main({ action: 'save', type: 'routines', baseRevision: null, item: badRoutine })).code, 'INVALID_RECORD')
+})
+
+test('routine editor mirrors paired round types and reloads mixed kinds without modifying prior sessions', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js')
+  const routine = j.saveRoutine({ title: 'pair', exercises: [exercise('press', { group: 'pair' }), exercise('pull', { group: 'pair' })] })
+  const old = complete(j, j.start(spec(routine.exercises)).session), before = JSON.stringify(j.session(old.id))
+  h.load('miniprogram/pages/routine/routine.js'); const definition = h.pages.get('miniprogram/pages/routine/routine.js')
+  const page = { ...definition, data: clone(definition.data), setData(patch) { Object.assign(this.data, clone(patch)) } }
+  page.onLoad({ id: routine.id })
+  page.onSetKind({ currentTarget: { dataset: { index: 1, position: 0 } }, detail: { value: 1 } })
+  assert.equal(page.data.errorText, '')
+  assert.deepEqual(page.data.exercises.map(ex => ex.setKinds), [['warmup', 'work', 'work'], ['warmup', 'work', 'work']])
+  const saved = j.saveRoutine({ id: routine.id, title: routine.title, exercises: page.data.exercises })
+  page.onLoad({ id: saved.id }); assert.equal(page.data.exercises[1].mixedKinds, true)
+  assert.equal(page.data.exercises[1].setRows[0].label, '热身组')
+  page.onKind({ currentTarget: { dataset: { index: 1 } }, detail: { value: 0 } })
+  assert.equal(page.data.exercises[0].mixedKinds, false); assert.equal(page.data.exercises[1].setKinds, undefined)
+  assert.equal(JSON.stringify(j.session(old.id)), before)
+})
+
+test('kind correction failures retain rows and aggregates, and repeating the inherited legacy type is a no-op', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), item = complete(j, j.start(spec()).session), state = j.read()
+  delete state.sessions[0].exercises[0].rows[0].kind; j.write(state)
+  const ex = item.exercises[0], before = JSON.stringify(j.session(item.id))
+  j.editRow(item.id, ex.id, ex.rows[0].id, 'kind', 'work'); assert.equal(JSON.stringify(j.session(item.id)), before)
+  h.storage.safeSet = () => false
+  assert.throws(() => j.editRow(item.id, ex.id, ex.rows[0].id, 'kind', 'warmup'), /保存失败/)
+  assert.equal(JSON.stringify(j.session(item.id)), before); assert.equal(j.summary(j.session(item.id)).work, 1)
+})

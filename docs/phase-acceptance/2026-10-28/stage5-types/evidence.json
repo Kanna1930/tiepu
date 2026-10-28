@@ -1,0 +1,54 @@
+{
+  "regression": {
+    "skipped": 1,
+    "failed": 0,
+    "passed": 71,
+    "total": 72
+  },
+  "project": {
+    "scripts": 126,
+    "wxml": 36,
+    "requireLinks": 280,
+    "pages": 17,
+    "json": 63
+  },
+  "cloud": {
+    "newValidationDeployed": false,
+    "realTypeRoundTripVerified": false
+  },
+  "screenshots": [
+    {
+      "file": "corrected-record.png",
+      "sha256": "faf66d6fed10300482f845f90faec66ad33f479a6274037c03d4952557ddaf71"
+    },
+    {
+      "file": "formal-record-and-volume.png",
+      "sha256": "fb7243ee19222189a2f847a97397ee93591d86ab7942f51a0d6b07863a36b4c9"
+    },
+    {
+      "file": "mixed-set-rows.png",
+      "sha256": "0224a0a0b832d2829e9d543cf428d34ab4b3bff085477053a9568281f2a3b8c7"
+    },
+    {
+      "file": "routine-round-types.png",
+      "sha256": "1152eb47e3c1afe1bab51266974fb6d95b96f4eb739c56dae6b64cc66bb8a7e1"
+    }
+  ],
+  "native": {
+    "verifiedAt": "2026-10-28T08:27:17.569Z",
+    "batch": "stage5-set-types",
+    "syntheticLocalData": true,
+    "cloudWrites": false,
+    "physicalDevices": 0,
+    "routineKindsAndPairMirroring": true,
+    "mixedSummaryAndVolume": true,
+    "formalRecordOnly": true,
+    "correctionRecalculatesFacts": true,
+    "lighterKeepsWarmupsAndCooldown": true,
+    "weightReferenceUsesSelectedKind": true,
+    "beginnerReadsMixedTypes": true,
+    "success": true,
+    "nativeApisRestored": true,
+    "originalStateRestored": true
+  }
+}

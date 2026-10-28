@@ -23,3 +23,6 @@
 .weight-custom .training-input { flex: 1; min-width: 0; width: 0; }
 .weight-label { margin: 28rpx 0 12rpx; color: var(--text-primary); font-size: 28rpx; font-weight: 650; }
 .weight-options { display: flex; flex-wrap: wrap; gap: 12rpx; }
+.training-kind { font-size: 14px; line-height: 1.5; overflow-wrap: break-word; }
+.training-set-menu { flex-basis: 54px; width: 54px !important; }
+.training-compact-head text:first-child { flex-basis: 54px; }

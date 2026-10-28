@@ -7,6 +7,7 @@ const units = require('../../utils/training-units')
 const rest = require('../../utils/training-rest')
 const adjustments = require('../../utils/training-adjustments')
 const weightInput = require('../../utils/training-weight')
+const setTypes = require('../../utils/training-sets')
 Page({
   data: { workout: null, specTitle: '', mode: 'A', prepared: false, summary: null, editingHistory: false,
     reasonOptions: ['未补充原因', '动作或发力不熟悉', '重量或次数不合适', '整场节奏或休息不合适', '今天整体状态不同'], reasonIndex: 0,
@@ -66,7 +67,8 @@ Page({
       if (!workout) throw Error('训练记录不存在，请返回重新打开。')
       const targets = [{ id: 'all', name: '整次训练' }, ...workout.exercises.map(ex => ({ id: ex.id, name: ex.name }))]
       const next = journal.nextRow(workout), nextExercise = next && workout.exercises.find(ex => ex.id === next.entryId)
-      const displayWorkout = { ...workout, exercises: workout.exercises.map(ex => ({ ...ex, repsLabel: units.repsLabel(ex) })) }
+      const displayWorkout = { ...workout, exercises: workout.exercises.map(ex => ({ ...ex, repsLabel: units.repsLabel(ex), loadText: insights.loadStats(ex).text,
+        rows: ex.rows.map(row => ({ ...row, kindLabel: setTypes.label(setTypes.kind(ex, row)) })) })) }
       this.setData({ workout: displayWorkout, summary: journal.summary(workout), next,
         recoveryText: workout.recovery ? adjustments.basis(workout).recovery : '',
         reasonIndex: Math.max(0, this.data.reasonOptions.indexOf(workout.feedback && workout.feedback.reason)),
@@ -194,18 +196,18 @@ Page({
     if (!item || item.status !== 'active' && !this.data.editingHistory) throw Error('请先进入训练或开启历史纠错。')
     const ex = item.exercises.find(entry => entry.id === this.data.weightEntry), row = ex && ex.rows.find(set => set.id === this.data.weightTools?.rowId)
     if (!row) throw Error('快捷录入的目标组已变化，请重新打开。')
-    return { item, ex, row }
+    return { item, ex: { ...ex, kind: setTypes.kind(ex, row) }, row }
   },
   refreshWeightTools(item) {
     const ex = item.exercises.find(entry => entry.id === this.data.weightEntry)
     if (!ex) { this.setData({ weightEntry: '', weightTools: null }); return }
-    const preferences = weightInput.preferences(ex), last = weightInput.reference(journal.finished(), ex, item.id)
-    const rows = ex.rows.map((row, index) => ({ id: row.id, name: '第 ' + (index + 1) + ' 组' + (row.done ? ' · 已完成' : ' · 未完成') }))
+    const rows = ex.rows.map((row, index) => ({ id: row.id, name: '第 ' + (index + 1) + ' 组 · ' + setTypes.label(setTypes.kind(ex, row)) + (row.done ? ' · 已完成' : ' · 未完成') }))
     let index = ex.rows.findIndex(row => row.id === this.data.weightTools?.rowId)
     if (index < 0) { index = ex.rows.findIndex(row => !row.done); if (index < 0) index = 0 }
-    const row = ex.rows[index], history = last ? last.rows.filter(row => Number.isFinite(row.weight) && row.weight >= 0 && row.weight <= 2000).slice(0, 5) : []
+    const row = ex.rows[index], kind = setTypes.kind(ex, row), scope = { ...ex, kind }, preferences = weightInput.preferences(scope), last = weightInput.reference(journal.finished(), scope, item.id)
+    const history = last ? last.rows.filter(row => Number.isFinite(row.weight) && row.weight >= 0 && row.weight <= 2000).slice(0, 5) : []
     this.setData({ weightTools: { entryId: ex.id, rowId: row.id, rowIndex: index, rows, weight: row.weight,
-      step: preferences.step, common: preferences.common, isCommon: preferences.common.includes(row.weight), direction: weightInput.directionText(ex),
+      kind, step: preferences.step, common: preferences.common, isCommon: preferences.common.includes(row.weight), direction: weightInput.directionText(ex),
       canMinus: row.weight !== null && row.weight >= preferences.step, canPlus: row.weight !== null && row.weight + preferences.step <= 2000,
       history, historyTitle: last ? last.title + ' · ' + new Date(last.at).toLocaleDateString() : '', historySessionId: last ? last.sessionId : '',
       stepIndex: weightInput.steps.includes(preferences.step) ? weightInput.steps.indexOf(preferences.step) : weightInput.steps.length } })
@@ -219,7 +221,6 @@ Page({
       if (!item || item.status !== 'active' && !this.data.editingHistory) throw Error('请先开启历史纠错，再使用快捷录入。')
       const ex = item.exercises.find(ex => ex.id === entry)
       if (!ex) throw Error('动作不存在，请重新打开。')
-      weightInput.preferences(ex)
       this.setData({ weightEntry: entry, weightTools: null, customStep: false, weightStepDraft: '', errorText: '' }); this.refreshWeightTools(item)
     } catch (error) { this.fail(error) }
   },
@@ -231,7 +232,8 @@ Page({
     } catch (error) { this.fail(error) }
   },
   writeWeight(value) {
-    const { ex, row } = this.weightContext()
+    const { item, ex, row } = this.weightContext()
+    if (ex.kind !== this.data.weightTools.kind) { this.refreshWeightTools(item); throw Error('本组类型已变化，请核对后再填入重量。') }
     journal.editRow(this._id, ex.id, row.id, 'weight', weightInput.amount(value))
     delete (this._invalidFields || {})[JSON.stringify({ entry: ex.id, row: row.id, field: 'weight' })]
     this.refresh(); this.setData({ errorText: '' }); sync.syncNow()
@@ -239,7 +241,7 @@ Page({
   onWeightStep(event) {
     try {
       const { item, ex, row } = this.weightContext(), prefs = weightInput.preferences(ex)
-      if (row.weight !== this.data.weightTools.weight || prefs.step !== this.data.weightTools.step) { this.refreshWeightTools(item); throw Error('这组重量或步进已变化，请核对后再操作。') }
+      if (row.weight !== this.data.weightTools.weight || prefs.step !== this.data.weightTools.step || ex.kind !== this.data.weightTools.kind) { this.refreshWeightTools(item); throw Error('这组重量、类型或步进已变化，请核对后再操作。') }
       this.writeWeight(weightInput.stepped(row.weight, prefs.step, Number(event.currentTarget.dataset.direction)))
     } catch (error) { this.fail(error) }
   },
@@ -287,11 +289,13 @@ Page({
       if (this.data.workout.status !== 'active' && !this.data.editingHistory) return
       const { entry, row } = event.currentTarget.dataset, ex = this.data.workout.exercises.find(ex => ex.id === entry), index = ex.rows.findIndex(set => set.id === row)
       const choices = index > 0 ? ['复制上一组的重量、次数与时长', '清空这一组并取消完成'] : ['清空这一组并取消完成']
+      const typeIndex = choices.length; choices.push('更改本组类型（仅本次）')
       wx.showActionSheet({ itemList: choices, success: result => {
         try {
           this.guard()
           const current = journal.session(this._id)
           if (!current || current.status !== 'active' && !this.data.editingHistory) throw Error('训练状态已变化，请开启历史纠错后再修改。')
+          if (result.tapIndex === typeIndex) { this.chooseSetKind(entry, row); return }
           const clear = index === 0 || result.tapIndex === 1
           journal.copyPreviousRow(this._id, entry, row, clear)
           for (const field of ['weight', 'reps', 'seconds', 'rir']) delete (this._invalidFields || {})[JSON.stringify({ entry, row, field })]
@@ -300,6 +304,18 @@ Page({
         } catch (error) { this.fail(error) }
       } })
     } catch (error) { this.fail(error) }
+  },
+  chooseSetKind(entry, row) {
+    wx.showActionSheet({ itemList: setTypes.labels.map(label => '设为' + label), success: result => {
+      try { this.setRowKind(entry, row, setTypes.values[result.tapIndex]) } catch (error) { this.fail(error) }
+    } })
+  },
+  setRowKind(entry, row, kind) {
+    this.guard()
+    const current = journal.session(this._id)
+    if (!current || current.status !== 'active' && !this.data.editingHistory) throw Error('请开启历史纠错后再修改组类型。')
+    journal.editRow(this._id, entry, row, 'kind', kind)
+    this.setData({ weightEntry: '', weightTools: null }); this.refresh(); this.setData({ errorText: '' }); sync.syncNow()
   },
   onExerciseHistory(event) { wx.navigateTo({ url: '/pages/history/history?exercise=' + encodeURIComponent(event.currentTarget.dataset.id) }) },
   onRepeat() { try { this.guard(); wx.navigateTo({ url: '/pages/workout/workout?repeat=' + this._id }) } catch (error) { this.fail(error) } },
