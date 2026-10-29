@@ -8,13 +8,14 @@ const rest = require('../../utils/training-rest')
 const adjustments = require('../../utils/training-adjustments')
 const weightInput = require('../../utils/training-weight')
 const setTypes = require('../../utils/training-sets')
+const flow = require('../../utils/training-flow')
 Page({
   data: { workout: null, specTitle: '', mode: 'A', prepared: false, summary: null, editingHistory: false,
     reasonOptions: ['未补充原因', '动作或发力不熟悉', '重量或次数不合适', '整场节奏或休息不合适', '今天整体状态不同'], reasonIndex: 0,
     adjustmentState: null, adjustmentEvents: [], showAdjustmentHistory: false, specChanged: false, editingRecovery: false, recoveryText: '',
     previous: null, suggestion: null, feedbackOptions: [{ id: 'easy', text: '太轻松' }, { id: 'right', text: '刚刚好' }, { id: 'hard', text: '太累了' }, { id: 'discomfort', text: '有不适' }],
     recoveryOptions: [{ id: 'good', text: '恢复不错' }, { id: 'some', text: '有些疲劳' }, { id: 'poor', text: '影响今天训练' }, { id: 'discomfort', text: '有不适' }], feedbackTargets: [], feedbackTargetIndex: 0,
-    weightEntry: '', weightTools: null, weightStepDraft: '', customStep: false,
+    weightEntry: '', weightTools: null, weightStepDraft: '', customStep: false, groupProgress: [], showGroupId: '',
     weightStepOptions: [...weightInput.steps.map(value => value + ' kg'), '自定义步进'],
     expanded: '', detailed: false, resting: false, restRemaining: 0, saveText: '记录保存在本机', errorText: '', next: null, adjustmentPreview: [], nextName: '', nextNumber: 0 },
   onLoad(options) {
@@ -44,11 +45,14 @@ Page({
       const timer = this.selectComponent && this.selectComponent('#rest-timer'), current = journal.session(this._id)
       if (!timer || !current) return
       if (current.status !== 'active') { if (timer.data && timer.data.visible) timer.stop(); rest.clear(this._id); return }
-      const saved = rest.read(this._id)
-      if (!saved) return
-      const row = current.exercises.flatMap(ex => ex.rows).find(row => row.id === saved.rowId)
-      if (!row || !row.done) { rest.clear(this._id); return }
-      this._restRow = saved.rowId; timer.restore(saved)
+      if (!current.restState) journal.importLegacyRest(this._id, rest.read(this._id))
+      rest.clear(this._id)
+      const saved = journal.readRest(this._id)
+      if (!saved) { if (timer.data && timer.data.visible) timer.stop(); this._restId = null; this.setData({ resting: false, restRemaining: 0 }); return }
+      if (this._restId === saved.id && timer.data && timer.data.visible && timer.deadline === saved.deadline) return
+      this._restRow = saved.rowId; this._restId = saved.id
+      this._restSavedSignature = JSON.stringify([saved.id, true, saved.deadline, saved.totalSeconds])
+      timer.restore(saved)
     } catch (error) { this.fail(error) }
   },
   guard() { if (journal.owner() !== this._owner) throw Error('账号已切换，请返回重新打开训练。') },
@@ -56,7 +60,7 @@ Page({
     if (journal.owner() !== this._owner) {
       const timer = this.selectComponent && this.selectComponent('#rest-timer')
       if (timer) timer.stop()
-      this.setData({ workout: null, previous: null, specTitle: '', suggestion: null, next: null, summary: null, resting: false, restRemaining: 0, adjustmentState: null, adjustmentEvents: [], adjustmentPreview: [], specChanged: true, weightEntry: '', weightTools: null, weightStepDraft: '', customStep: false })
+      this.setData({ workout: null, previous: null, specTitle: '', suggestion: null, next: null, summary: null, resting: false, restRemaining: 0, adjustmentState: null, adjustmentEvents: [], adjustmentPreview: [], specChanged: true, weightEntry: '', weightTools: null, weightStepDraft: '', customStep: false, groupProgress: [] })
     }
     this.setData({ errorText: error.message || '记录未保存，请重试。' })
   },
@@ -68,8 +72,8 @@ Page({
       const targets = [{ id: 'all', name: '整次训练' }, ...workout.exercises.map(ex => ({ id: ex.id, name: ex.name }))]
       const next = journal.nextRow(workout), nextExercise = next && workout.exercises.find(ex => ex.id === next.entryId)
       const displayWorkout = { ...workout, exercises: workout.exercises.map(ex => ({ ...ex, repsLabel: units.repsLabel(ex), loadText: insights.loadStats(ex).text,
-        rows: ex.rows.map(row => ({ ...row, kindLabel: setTypes.label(setTypes.kind(ex, row)) })) })) }
-      this.setData({ workout: displayWorkout, summary: journal.summary(workout), next,
+        rows: ex.rows.map(row => ({ ...row, done: setTypes.done(row), kindLabel: setTypes.label(setTypes.kind(ex, row)) })) })) }
+      this.setData({ workout: displayWorkout, summary: journal.summary(workout), next, groupProgress: flow.groups(workout),
         recoveryText: workout.recovery ? adjustments.basis(workout).recovery : '',
         reasonIndex: Math.max(0, this.data.reasonOptions.indexOf(workout.feedback && workout.feedback.reason)),
         adjustmentEvents: (workout.adjustmentHistory || []).map((event, index) => ({ key: 'event_' + index, label: { apply: '选择较轻安排', keep: '保留原安排', undo: '撤销选择', invalidate: '原选择失效', consume: '已用于训练' }[event.type] || '调整记录',
@@ -118,20 +122,27 @@ Page({
       if (Object.keys(this._invalidFields || {}).length) throw Error('请先修正输入错误，再记录完成。')
       const { entry, row } = event.currentTarget.dataset, item = journal.session(this._id), ex = item.exercises.find(ex => ex.id === entry), set = ex.rows.find(set => set.id === row)
       if (item.status !== 'active' && !this.data.editingHistory) return
-      if (this.data.resting && !set.done) throw Error('请完成或跳过当前休息后再记录下一组。')
-      const updated = journal.editRow(this._id, entry, row, 'done', !set.done)
+      if (set.skipped) { this.skipRow(entry, row, false); return }
+      if (this.data.resting && !setTypes.done(set)) throw Error('请完成或跳过当前休息后再记录下一组。')
+      journal.editRow(this._id, entry, row, 'done', !setTypes.done(set))
       this.refresh(); this.setData({ errorText: '' })
-      if (!set.done && item.status === 'active') {
-        const seconds = journal.afterRest(updated, entry, row), timer = this.selectComponent('#rest-timer')
-        if (seconds && timer) { this._restRow = row; timer.start(seconds, ex.group ? '本轮已记录 · 轮间休息' : ex.name + ' · 组间休息') }
-      } else if (this._restRow === row) this.selectComponent('#rest-timer').stop()
+      if (item.status === 'active') this.restoreRest()
       sync.syncNow()
     } catch (error) { this.fail(error) }
   },
   onRest(event) {
     if (journal.owner() !== this._owner) return
     this.setData({ resting: event.detail.running, restRemaining: event.detail.remaining })
-    try { if (this._id) rest.save(this._id, event.detail, this._restRow) } catch (error) { this.fail(error) }
+    const signature = JSON.stringify([this._restId, event.detail.running, event.detail.deadline, event.detail.totalSeconds])
+    if (!this._id || !this._restId || this._restSavedSignature === signature) return
+    try {
+      const before = journal.session(this._id), saved = journal.setRest(this._id, this._restId, event.detail)
+      this._restSavedSignature = signature
+      if (saved.updatedAt !== before.updatedAt) { this.setData({ saveText: '已保存在本机 · 尚未完成云端备份' }); sync.syncNow() }
+    } catch (error) {
+      this._restSavedSignature = null; this.fail(error)
+      if (!this._restRecovering) { this._restRecovering = true; try { this.restoreRest() } finally { this._restRecovering = false } }
+    }
   },
   onRestFinish() { wx.showToast({ title: '休息结束', icon: 'none' }) },
   onFinish() {
@@ -140,7 +151,7 @@ Page({
       if (Object.keys(this._invalidFields || {}).length) throw Error('请先修正输入错误，再结束训练。')
       const item = journal.session(this._id), stats = journal.summary(item)
       if (!stats.done) throw Error('至少记录一组后再结束，或选择放弃本次训练。')
-      wx.showModal({ title: stats.done < stats.total ? '结束这次训练？' : '保存训练小结？', content: '实际记录 ' + stats.done + ' / ' + stats.total + ' 组。未完成的组不会计为完成。', confirmText: '结束并保存', success: result => {
+      wx.showModal({ title: stats.done < stats.total ? '结束这次训练？' : '保存训练小结？', content: '实际完成 ' + stats.done + ' / ' + stats.total + ' 组，已跳过 ' + stats.skipped + ' 组。跳过和待记录不会计为完成。', confirmText: '结束并保存', success: result => {
         if (!result.confirm) return
         try { this.guard(); journal.finish(this._id); this.selectComponent('#rest-timer').stop(); this.refresh(); sync.syncNow() } catch (error) { this.fail(error) }
       } })
@@ -190,6 +201,7 @@ Page({
   onAdjustmentSource(event) { try { this.guard(); wx.navigateTo({ url: '/pages/workout/workout?id=' + encodeURIComponent(event.currentTarget.dataset.id) }) } catch (error) { this.fail(error) } },
   onTeaching(event) { const id = event.currentTarget.dataset.id; this.setData({ expanded: this.data.expanded === id ? '' : id }) },
   onDetails() { this.setData({ detailed: !this.data.detailed }) },
+  onGroupProgress(event) { const id = event.currentTarget.dataset.id; this.setData({ showGroupId: this.data.showGroupId === id ? '' : id }) },
   weightContext() {
     this.guard()
     const item = journal.session(this._id)
@@ -288,22 +300,34 @@ Page({
       this.guard()
       if (this.data.workout.status !== 'active' && !this.data.editingHistory) return
       const { entry, row } = event.currentTarget.dataset, ex = this.data.workout.exercises.find(ex => ex.id === entry), index = ex.rows.findIndex(set => set.id === row)
-      const choices = index > 0 ? ['复制上一组的重量、次数与时长', '清空这一组并取消完成'] : ['清空这一组并取消完成']
-      const typeIndex = choices.length; choices.push('更改本组类型（仅本次）')
+      const choices = this.data.mode === 'B' ? index > 0 ? ['复制上一组的重量、次数与时长', '清空这一组并取消完成'] : ['清空这一组并取消完成'] : []
+      const typeIndex = this.data.mode === 'B' ? choices.length : -1; if (typeIndex >= 0) choices.push('更改本组类型（仅本次）')
+      const skipIndex = choices.length; choices.push(ex.rows[index].skipped ? '恢复为待记录（不标完成）' : '跳过这一组（保留填写值）')
       wx.showActionSheet({ itemList: choices, success: result => {
         try {
           this.guard()
           const current = journal.session(this._id)
           if (!current || current.status !== 'active' && !this.data.editingHistory) throw Error('训练状态已变化，请开启历史纠错后再修改。')
+          if (!Number.isInteger(result.tapIndex) || !choices[result.tapIndex]) return
           if (result.tapIndex === typeIndex) { this.chooseSetKind(entry, row); return }
+          if (result.tapIndex === skipIndex) { this.skipRow(entry, row, ex.rows[index].skipped !== true); return }
           const clear = index === 0 || result.tapIndex === 1
           journal.copyPreviousRow(this._id, entry, row, clear)
           for (const field of ['weight', 'reps', 'seconds', 'rir']) delete (this._invalidFields || {})[JSON.stringify({ entry, row, field })]
-          if (clear && this._restRow === row) this.selectComponent('#rest-timer').stop()
+          if (current.status === 'active') this.restoreRest()
           this.refresh(); this.setData({ errorText: '' }); sync.syncNow()
         } catch (error) { this.fail(error) }
       } })
     } catch (error) { this.fail(error) }
+  },
+  skipRow(entry, row, skipped) {
+    this.guard()
+    const current = journal.session(this._id)
+    if (!current || current.status !== 'active' && !this.data.editingHistory) throw Error('请先开启历史纠错。')
+    journal.setSkipped(this._id, entry, row, skipped); this.refresh(); this.setData({ errorText: '' })
+    for (const field of ['weight', 'reps', 'seconds', 'rir']) delete (this._invalidFields || {})[JSON.stringify({ entry, row, field })]
+    if (current.status === 'active') this.restoreRest()
+    sync.syncNow()
   },
   chooseSetKind(entry, row) {
     wx.showActionSheet({ itemList: setTypes.labels.map(label => '设为' + label), success: result => {

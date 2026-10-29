@@ -1,0 +1,55 @@
+{
+  "native": {
+    "verifiedAt": "2026-10-29T06:31:37.222Z",
+    "batch": "stage5-superset",
+    "syntheticLocalData": true,
+    "cloudWrites": false,
+    "physicalDevices": 0,
+    "separateRestPhases": true,
+    "deadlineSurvivesReopen": true,
+    "skipNotCompletion": true,
+    "restoreReturnsPending": true,
+    "skipOnlyRoundKeepsExistingRest": true,
+    "partialFinishPreservesFacts": true,
+    "repeatResetsStates": true,
+    "accountChangeRetainsOriginalDeadline": true,
+    "success": true,
+    "nativeApisRestored": true,
+    "originalStateRestored": true
+  },
+  "cloud": {
+    "realNewFieldRoundTripVerified": false,
+    "newValidationDeployed": false
+  },
+  "project": {
+    "pages": 17,
+    "json": 63,
+    "wxml": 36,
+    "requireLinks": 285,
+    "scripts": 128
+  },
+  "regression": {
+    "total": 80,
+    "failed": 0,
+    "passed": 79,
+    "skipped": 1
+  },
+  "screenshots": [
+    {
+      "sha256": "db804abaab0aaf60a3f3acdd20f20d1f7da1266a14e5c01b8b04cc36c1506a51",
+      "file": "between-action-rest.png"
+    },
+    {
+      "sha256": "f19d2720aca5170eac259a33c435097d1b5c3d118a245bbd9b5fc0feace975dc",
+      "file": "partial-finish.png"
+    },
+    {
+      "sha256": "f3fd0854ccaa9ce8d0a2d102b7f9ecd960eee67e3986e92d5004aa52de1bcba0",
+      "file": "partial-round-and-rest.png"
+    },
+    {
+      "sha256": "585e8fb8c6549456a088780e322d9eea46af82cd97a4c885d842940f4560543e",
+      "file": "separate-rest-settings.png"
+    }
+  ]
+}

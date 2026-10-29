@@ -3,6 +3,7 @@ const units = require('./training-units')
 const adjustments = require('./training-adjustments')
 const weightInput = require('./training-weight')
 const setTypes = require('./training-sets')
+const flow = require('./training-flow')
 const copy = value => JSON.parse(JSON.stringify(value))
 function owner() { return storage.safeGet('USER_OPENID', '') || 'guest' }
 function key() { return 'TRAINING_JOURNAL_V1_' + owner() }
@@ -43,30 +44,33 @@ function validateExercise(ex) {
     !Number.isFinite(ex.restSeconds) || ex.restSeconds < 0 || ex.restSeconds > 600) throw Error('请填写有效动作、1–20 组与 0–600 秒休息。')
   if (ex.repsMeaning !== undefined && !units.repsValues.includes(ex.repsMeaning)) throw Error('请选择有效的次数口径。')
   if (!setTypes.values.includes(ex.kind) || ex.setKinds !== undefined && (!Array.isArray(ex.setKinds) || ex.setKinds.length !== ex.sets || ex.setKinds.some(kind => !setTypes.values.includes(kind)))) throw Error('请为每组选择正式组、热身组或整理活动。')
+  if (['betweenRestSeconds', 'roundRestSeconds'].some(field => ex[field] !== undefined && (!Number.isInteger(ex[field]) || ex[field] < 0 || ex[field] > 600))) throw Error('超级组休息需为 0–600 秒的整数。')
   return copy(ex)
 }
 function start(spec) {
   const state = read(), current = state.sessions.find(item => item.status === 'active')
   if (current) return { session: current, resumed: true }
   if (!spec || !Array.isArray(spec.exercises) || !spec.exercises.length || spec.exercises.length > 40) throw Error('课表需要 1–40 个动作。')
+  spec.exercises.forEach(validateExercise); validateGroups(spec.exercises, false)
   const exercises = spec.exercises.map(input => {
     const ex = validateExercise(input), kinds = setTypes.planned(ex), previous = {}, positions = {}
     for (const kind of new Set(kinds)) previous[kind] = weightInput.reference(state.sessions, { ...ex, kind })
     return { id: id('entry'), exerciseId: ex.id, name: ex.name, equipment: ex.equipment || 'unknown',
       weightMeaning: ex.weightMeaning || 'external', repsMeaning: units.repsMeaning(ex), kind: ex.kind || 'work', group: ex.group || '',
       restSeconds: ex.restSeconds, targetReps: ex.targetReps || '', mediaId: ex.mediaId || '', cue: ex.cue || '',
+      ...(ex.betweenRestSeconds === undefined ? {} : { betweenRestSeconds: ex.betweenRestSeconds }), ...(ex.roundRestSeconds === undefined ? {} : { roundRestSeconds: ex.roundRestSeconds }),
       lastText: Object.entries(previous).filter(([, ref]) => ref).map(([kind, ref]) => setTypes.label(kind) + '：' + ref.rows.map(row => (row.weight === null ? '' : row.weight + 'kg × ') + (row.reps === null ? '未记次数' : row.reps + '次') + (row.seconds === null ? '' : ' / ' + row.seconds + '秒')).join('，')).join('；'),
       rows: Array.from({ length: ex.sets }, (_, index) => {
         const kind = kinds[index], ref = previous[kind], position = positions[kind] || 0
         positions[kind] = position + 1
-        const candidate = ref && ref.entry.rows.filter(row => setTypes.kind(ref.entry, row) === kind)[position], last = candidate && candidate.done ? candidate : null
+        const candidate = ref && ref.entry.rows.filter(row => setTypes.kind(ref.entry, row) === kind)[position], last = candidate && setTypes.done(candidate) ? candidate : null
         return { id: id('set'), kind, done: false, weight: last ? last.weight : null, reps: last ? last.reps : null,
           seconds: last ? last.seconds : null, rir: null }
       }) }
   })
   const result = stamp({ id: id('workout'), status: 'active', startedAt: Date.now(), finishedAt: null,
     title: String(spec.title || '本次训练').slice(0, 100), source: spec.source || null, exercises,
-    feedback: null, recovery: null, adjustment: null, revision: null, updatedAt: 0 })
+    feedback: null, recovery: null, adjustment: null, restState: { schemaVersion: 1, active: null }, revision: null, updatedAt: 0 })
   if (spec.appliedAdjustment) {
     const applied = spec.appliedAdjustment, past = state.sessions.find(item => item.id === applied.sourceSessionId), decision = past && past.adjustment
     if (!decision || decision.id !== applied.decisionId || decision.ruleVersion !== adjustments.RULE_VERSION || decision.choice !== 'apply' || adjustments.used(past) || adjustments.proposal(past)?.kind !== 'lighter' ||
@@ -101,6 +105,46 @@ function editRow(sid, entryId, rowId, field, value) {
     if ((field === 'kind' ? setTypes.kind(ex, row) : row[field]) === next) return false
     if (current.status === 'finished') adjustments.invalidate(current, '实际训练记录已纠正')
     row[field] = next
+    if (field === 'done' && next) row.skipped = false
+    if (field === 'done' && current.status === 'active') flow.transition(current, entryId, rowId, () => id('rest'))
+  })
+}
+function setSkipped(sid, entryId, rowId, skipped) {
+  if (typeof skipped !== 'boolean') throw Error('跳过状态无效。')
+  return update(sid, current => {
+    const ex = current.exercises.find(ex => ex.id === entryId), row = ex && ex.rows.find(row => row.id === rowId)
+    if (!row) throw Error('这组记录已变动，请重新打开。')
+    if ((row.skipped === true) === skipped) return false
+    if (current.status === 'finished') adjustments.invalidate(current, '训练组的跳过状态已纠正')
+    row.skipped = skipped; row.done = false
+    if (current.status === 'active') flow.transition(current, entryId, rowId, () => id('rest'))
+  })
+}
+function readRest(sid, now = Date.now()) {
+  const current = session(sid), state = current && current.restState
+  if (!state) return null
+  if (state.schemaVersion !== 1) throw Error('休息状态版本无法识别，原记录已保留。')
+  if (!state.active) return null
+  if (!flow.validRest(current, state.active) || state.active.deadline <= now) { update(sid, item => { item.restState.active = null }); return null }
+  return { ...copy(state.active), remaining: Math.min(state.active.totalSeconds, Math.ceil((state.active.deadline - now) / 1000)) }
+}
+function setRest(sid, restId, detail) {
+  return update(sid, current => {
+    const active = current.restState && current.restState.active
+    if (!active || active.id !== restId || current.status !== 'active') return false
+    if (!detail.running) { current.restState.active = null; return }
+    if (!flow.validRest(current, { ...active, deadline: detail.deadline, totalSeconds: detail.totalSeconds })) throw Error('休息状态无效，原截止时间已保留。')
+    if (detail.deadline > Date.now() + detail.totalSeconds * 1000 + 1000) throw Error('休息截止时间超出范围，原时间已保留。')
+    if (active.deadline === detail.deadline && active.totalSeconds === detail.totalSeconds) return false
+    active.deadline = detail.deadline; active.totalSeconds = detail.totalSeconds
+  })
+}
+function importLegacyRest(sid, saved) {
+  return update(sid, current => {
+    if (current.restState) return false
+    const ex = saved && current.exercises.find(ex => ex.rows.some(row => row.id === saved.rowId))
+    const next = ex ? { ...copy(saved), id: id('rest'), phase: 'legacy', entryId: ex.id } : null
+    current.restState = { schemaVersion: 1, active: next && flow.validRest(current, next) ? next : null }
   })
 }
 function copyPreviousRow(sid, entryId, rowId, clear = false) {
@@ -109,20 +153,22 @@ function copyPreviousRow(sid, entryId, rowId, clear = false) {
     if (!ex || index < 0 || !clear && index === 0) throw Error('没有可复制的上一组。')
     const row = ex.rows[index], previous = ex.rows[index - 1]
     const before = JSON.stringify(row)
-    if (clear) { row.weight = null; row.reps = null; row.seconds = null; row.rir = null; row.done = false }
+    if (clear) { row.weight = null; row.reps = null; row.seconds = null; row.rir = null; row.done = false; row.skipped = false }
     else { row.weight = previous.weight; row.reps = previous.reps; row.seconds = previous.seconds }
     if (JSON.stringify(row) === before) return false
     if (current.status === 'finished') adjustments.invalidate(current, '实际训练记录已纠正')
+    if (clear && current.status === 'active') flow.transition(current, entryId, rowId, () => id('rest'))
   })
 }
 function finish(sid) {
   return update(sid, current => {
     if (current.status !== 'active') throw Error('这次训练已经结束。')
-    if (!current.exercises.some(ex => ex.rows.some(row => row.done))) throw Error('至少记录一组后再结束；没有训练可选择放弃。')
+    if (!current.exercises.some(ex => ex.rows.some(setTypes.done))) throw Error('至少记录一组后再结束；没有训练可选择放弃。')
     current.status = 'finished'; current.finishedAt = Date.now()
+    current.restState = { schemaVersion: 1, active: null }
   })
 }
-function abandon(sid) { return update(sid, current => { if (current.status !== 'active') throw Error('训练已结束。'); current.status = 'abandoned'; current.finishedAt = Date.now() }) }
+function abandon(sid) { return update(sid, current => { if (current.status !== 'active') throw Error('训练已结束。'); current.status = 'abandoned'; current.finishedAt = Date.now(); current.restState = { schemaVersion: 1, active: null } }) }
 function answerAt(current) {
   const answers = [...(current.feedbackHistory || []), ...(current.recoveryHistory || []), current.feedback, current.recovery].filter(Boolean)
   return Math.max(Date.now(), ...answers.map(answer => Number.isFinite(answer.at) ? answer.at + 1 : 0))
@@ -182,44 +228,28 @@ function adjustmentPreview(spec, past) {
 function adjustedSpec(spec, past) {
   return adjustments.adjustedSpec(spec, past)
 }
-function saveRoutine(routine) {
-  if (!routine.title || !Array.isArray(routine.exercises) || !routine.exercises.length || routine.exercises.length > 40) throw Error('请填写名称并加入 1–40 个动作。')
-  routine.exercises.forEach(validateExercise)
+function validateGroups(exercises, matchKinds) {
   const groups = {}
-  routine.exercises.forEach(ex => { if (ex.group) (groups[ex.group] || (groups[ex.group] = [])).push(ex) })
+  exercises.forEach(ex => { if (ex.group) (groups[ex.group] || (groups[ex.group] = [])).push(ex) })
   Object.values(groups).forEach(items => {
     if (items.length !== 2 || items[0].sets !== items[1].sets) throw Error('每个超级组需要两个动作，且轮数相同。')
-    if (JSON.stringify(setTypes.planned(items[0])) !== JSON.stringify(setTypes.planned(items[1]))) throw Error('超级组的两个动作每一轮需要使用相同的记录类型。')
-    const positions = items.map(ex => routine.exercises.indexOf(ex))
+    if (matchKinds && JSON.stringify(setTypes.planned(items[0])) !== JSON.stringify(setTypes.planned(items[1]))) throw Error('超级组的两个动作每一轮需要使用相同的记录类型。')
+    if (['betweenRestSeconds', 'roundRestSeconds'].some(field => items[0][field] !== items[1][field])) throw Error('超级组的两个动作需要相同的动作间与轮间休息设置。')
+    const positions = items.map(ex => exercises.indexOf(ex))
     if (positions[1] !== positions[0] + 1) throw Error('超级组的两个动作需要相邻。')
   })
+}
+function saveRoutine(routine) {
+  if (!routine.title || !Array.isArray(routine.exercises) || !routine.exercises.length || routine.exercises.length > 40) throw Error('请填写名称并加入 1–40 个动作。')
+  routine.exercises.forEach(validateExercise); validateGroups(routine.exercises, true)
   const existing = read().routines.find(row => row.id === routine.id)
   return commit('routines', { ...copy(routine), id: routine.id || id('routine'), revision: existing ? existing.revision : null, updatedAt: existing ? existing.updatedAt : 0 })
 }
 function summary(item) {
   return setTypes.summary(item)
 }
-function nextRow(item) {
-  const visited = new Set()
-  for (const ex of item.exercises) {
-    if (ex.group) {
-      if (visited.has(ex.group)) continue
-      visited.add(ex.group)
-      const group = item.exercises.filter(row => row.group === ex.group)
-      for (let i = 0; i < Math.max(...group.map(row => row.rows.length)); i++) {
-        for (const part of group) if (part.rows[i] && !part.rows[i].done) return { entryId: part.id, rowId: part.rows[i].id }
-      }
-    } else {
-      const row = ex.rows.find(row => !row.done)
-      if (row) return { entryId: ex.id, rowId: row.id }
-    }
-  }
-  return null
-}
+function nextRow(item) { return flow.nextRow(item) }
 function afterRest(item, entryId, rowId) {
-  const ex = item.exercises.find(row => row.id === entryId), index = ex.rows.findIndex(row => row.id === rowId)
-  if (!ex.group) return ex.restSeconds
-  const group = item.exercises.filter(row => row.group === ex.group)
-  return group.every(part => !part.rows[index] || part.rows[index].done) ? group[group.length - 1].restSeconds : 0
+  const next = flow.restAfter(item, entryId, rowId); return next ? next.totalSeconds : 0
 }
-module.exports = { owner, key, read, write, adoptGuest, start, active, session, finished, editRow, copyPreviousRow, finish, abandon, feedback, recovery, proposal, decision, adjustedSpec, adjustmentPreview, saveRoutine, summary, nextRow, afterRest }
+module.exports = { owner, key, read, write, adoptGuest, start, active, session, finished, editRow, setSkipped, readRest, setRest, importLegacyRest, copyPreviousRow, finish, abandon, feedback, recovery, proposal, decision, adjustedSpec, adjustmentPreview, saveRoutine, summary, nextRow, afterRest }

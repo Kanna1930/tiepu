@@ -37,7 +37,7 @@ function nextLocation(records) {
     const week = plan.weeklySchedule[source.weekIndex], day = week && Array.isArray(week.sessions) && week.sessions[source.sessionIndex]
     if (!day || !Array.isArray(item.exercises)) continue
     const work = item.exercises.filter(ex => Array.isArray(ex.rows) && ex.rows.some(row => setTypes.kind(ex, row) === 'work'))
-    if (!work.length || !work.every(ex => ex.rows.filter(row => setTypes.kind(ex, row) === 'work').every(row => row.done))) continue
+    if (!work.length || !work.every(ex => ex.rows.filter(row => setTypes.kind(ex, row) === 'work').every(setTypes.done))) continue
     if (source.daySignature) {
       if (source.daySignature !== daySignature(day)) continue
     } else {
@@ -66,7 +66,8 @@ function fromHistory(id) {
   if (!item || item.status !== 'finished') throw Error('请选择已结束的训练记录。')
   return { title: item.title, source: { type: 'repeat', id, version: item.updatedAt }, exercises: item.exercises.map(ex => ({
     id: ex.exerciseId, name: ex.name, equipment: ex.equipment, weightMeaning: ex.weightMeaning, repsMeaning: require('./training-units').repsMeaning(ex), sets: ex.rows.length,
-    kind: ex.kind, setKinds: ex.rows.map(row => setTypes.kind(ex, row)), group: ex.group, targetReps: ex.targetReps, restSeconds: ex.restSeconds, mediaId: ex.mediaId, cue: ex.cue })) }
+    kind: ex.kind, setKinds: ex.rows.map(row => setTypes.kind(ex, row)), group: ex.group, targetReps: ex.targetReps, restSeconds: ex.restSeconds,
+    ...(ex.betweenRestSeconds === undefined ? {} : { betweenRestSeconds: ex.betweenRestSeconds }), ...(ex.roundRestSeconds === undefined ? {} : { roundRestSeconds: ex.roundRestSeconds }), mediaId: ex.mediaId, cue: ex.cue })) }
 }
 function refreshSpec(spec) {
   const source = spec.source

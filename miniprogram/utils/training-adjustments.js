@@ -5,7 +5,7 @@ const difficulty = { easy: '太轻松', right: '刚刚好', hard: '太累', disc
 const recovery = { good: '恢复不错', some: '有些疲劳', poor: '影响本次训练', discomfort: '有不适', cleared: '已重新确认当前状态', skipped: '已跳过' }
 function evidenceKey(past, legacy = false) {
   return JSON.stringify([past.feedback, past.recovery, past.exercises.map(ex => [ex.id, ex.exerciseId, ex.kind, ex.equipment, ex.weightMeaning, ex.repsMeaning || 'unspecified', ex.group, ex.targetReps,
-    ex.rows.map(row => legacy ? [row.id, row.done, row.weight, row.reps, row.seconds, row.rir] : [row.id, row.done, row.weight, row.reps, row.seconds, row.rir, setTypes.kind(ex, row)])])])
+    ex.rows.map(row => legacy ? [row.id, row.done, row.weight, row.reps, row.seconds, row.rir] : [row.id, setTypes.done(row), row.weight, row.reps, row.seconds, row.rir, setTypes.kind(ex, row)])])])
 }
 function basis(past) {
   const f = past.feedback, r = past.recovery, work = past.exercises.flatMap(setTypes.workRows)
@@ -62,7 +62,7 @@ function preview(spec, past) {
     linked: !!ex.group, reason: ex.group ? '超级组保持相同轮数' : '所选正式组' }] : [])
 }
 function used(past) {
-  return !!past && (past.consumedEvidenceKey === evidenceKey(past) || past.exercises.every(ex => ex.rows.every(row => row.kind === undefined || row.kind === ex.kind)) && past.consumedEvidenceKey === evidenceKey(past, true))
+  return !!past && (past.consumedEvidenceKey === evidenceKey(past) || past.exercises.every(ex => ex.rows.every(row => row.skipped !== true && (row.kind === undefined || row.kind === ex.kind))) && past.consumedEvidenceKey === evidenceKey(past, true))
 }
 function state(spec, past) {
   const hint = proposal(past), changes = hint ? preview(spec, past) : [], choice = past && past.adjustment

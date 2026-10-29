@@ -43,11 +43,11 @@ function exerciseHistory(sessions, exerciseId) {
 function workoutText(item) {
   const lines = [item.title, new Date(item.startedAt).toLocaleString()]
   for (const ex of item.exercises) {
-    const rows = ex.rows.filter(row => row.done)
+    const rows = ex.rows.filter(setTypes.settled)
     if (!rows.length) continue
     const meaning = { per_dumbbell: '每只哑铃重量', assistance: '助力重量，越大助力越多', bodyweight_added: '额外负重', external: '器械显示重量／杠铃总重' }[ex.weightMeaning] || '重量口径未记录'
     lines.push('', ex.name + (ex.group ? ' · 超级组' : ''), meaning + ' · ' + units.repsLabel(ex))
-    ex.rows.forEach((row, index) => { if (row.done) lines.push((index + 1) + '. ' + setTypes.label(setTypes.kind(ex, row)) + ' · ' + [row.weight === null ? '重量未记录' : row.weight + 'kg', row.reps === null ? '' : row.reps + '次', row.seconds === null ? '' : row.seconds + '秒', row.rir === null ? '' : '余力 ' + row.rir + '次'].filter(Boolean).join(' · ')) })
+    ex.rows.forEach((row, index) => { if (setTypes.settled(row)) lines.push((index + 1) + '. ' + setTypes.label(setTypes.kind(ex, row)) + (row.skipped ? ' · 已跳过（填写值不计为完成）' : '') + ' · ' + [row.weight === null ? '重量未记录' : row.weight + 'kg', row.reps === null ? '' : row.reps + '次', row.seconds === null ? '' : row.seconds + '秒', row.rir === null ? '' : '余力 ' + row.rir + '次'].filter(Boolean).join(' · ')) })
   }
   return lines.join('\n')
 }

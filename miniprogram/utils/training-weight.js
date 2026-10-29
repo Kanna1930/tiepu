@@ -54,10 +54,10 @@ function reference(sessions, ex, excludeId) {
   // Warmup, work and cooldown never share prefills; unknown legacy meanings stay unknown.
   const history = sessions.filter(item => item.status === 'finished' && item.id !== excludeId).slice().sort((a, b) => b.finishedAt - a.finishedAt)
   for (const past of history) {
-    const match = past.exercises.find(entry => comparable({ ...entry, kind: ex.kind }, ex) && entry.rows.some(row => row.done && setTypes.kind(entry, row) === ex.kind))
+    const match = past.exercises.find(entry => comparable({ ...entry, kind: ex.kind }, ex) && entry.rows.some(row => setTypes.done(row) && setTypes.kind(entry, row) === ex.kind))
     if (!match) continue
     return { sessionId: past.id, title: past.title, at: past.finishedAt, entry: match,
-      rows: match.rows.map((row, index) => ({ ...row, number: index + 1 })).filter(row => row.done && setTypes.kind(match, row) === ex.kind) }
+      rows: match.rows.map((row, index) => ({ ...row, number: index + 1 })).filter(row => setTypes.done(row) && setTypes.kind(match, row) === ex.kind) }
   }
   return null
 }

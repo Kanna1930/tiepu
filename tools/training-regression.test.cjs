@@ -408,6 +408,7 @@ test('workout restores rest only for a completed row and stops display on accoun
   const h = harness(), j = h.load('miniprogram/utils/training-store.js'), rest = h.load('miniprogram/utils/training-rest.js')
   const item = j.start(spec()).session, ex = item.exercises[0], row = ex.rows[0]
   j.editRow(item.id, ex.id, row.id, 'done', true)
+  const legacyState = j.read(); delete legacyState.sessions[0].restState; j.write(legacyState)
   rest.save(item.id, { running: true, deadline: Date.now() + 60000, totalSeconds: 60, label: '继续休息' }, row.id)
   h.load('miniprogram/pages/workout/workout.js')
   const definition = h.pages.get('miniprogram/pages/workout/workout.js'), calls = []
@@ -417,7 +418,7 @@ test('workout restores rest only for a completed row and stops display on accoun
   assert.equal(calls.length, 1); assert.equal(calls[0].rowId, row.id)
   h.setOwner('user-b'); page.onShow()
   assert.equal(calls.at(-1), 'stop'); assert.equal(page.data.workout, null)
-  h.setOwner('user-a'); assert.equal(rest.read(item.id).rowId, row.id)
+  h.setOwner('user-a'); assert.equal(j.readRest(item.id).rowId, row.id); assert.equal(rest.read(item.id), null)
   j.editRow(item.id, ex.id, row.id, 'done', false)
   page.onLoad({ id: item.id }); page.onReady(); assert.equal(rest.read(item.id), null)
 })
@@ -826,7 +827,7 @@ test('mixed set kinds survive start and repeat, while legacy defaults and unknow
   assert.deepEqual(clone(ex.rows.map(row => row.kind)), clone(source.exercises[0].setKinds))
   for (const row of ex.rows) j.editRow(item.id, ex.id, row.id, 'done', true)
   j.finish(item.id)
-  assert.deepEqual(clone(j.summary(j.session(item.id))), { total: 4, done: 4, work: 2, warmup: 1, cooldown: 1, unknown: 0 })
+  assert.deepEqual(clone(j.summary(j.session(item.id))), { total: 4, done: 4, skipped: 0, work: 2, warmup: 1, cooldown: 1, unknown: 0 })
   const plans = h.load('miniprogram/utils/training-plan.js'), repeat = plans.fromHistory(item.id)
   assert.deepEqual(clone(repeat.exercises[0].setKinds), ['warmup', 'work', 'work', 'cooldown'])
   const legacy = j.session(item.id); delete legacy.exercises[0].rows[0].kind; legacy.exercises[0].rows[1].kind = 'future-special'
@@ -959,4 +960,122 @@ test('kind correction failures retain rows and aggregates, and repeating the inh
   h.storage.safeSet = () => false
   assert.throws(() => j.editRow(item.id, ex.id, ex.rows[0].id, 'kind', 'warmup'), /保存失败/)
   assert.equal(JSON.stringify(j.session(item.id)), before); assert.equal(j.summary(j.session(item.id)).work, 1)
+})
+
+const pairedSpec = (extra = {}) => spec([exercise('press', { group: 'pair', betweenRestSeconds: 15, roundRestSeconds: 120, ...extra }), exercise('pull', { group: 'pair', betweenRestSeconds: 15, roundRestSeconds: 120, ...extra })])
+test('superset transitions save row facts and exact between/round deadlines together, skip advances but never completes a round', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), flow = h.load('miniprogram/utils/training-flow.js'), item = j.start(pairedSpec()).session, [a, b] = item.exercises
+  j.editRow(item.id, a.id, a.rows[0].id, 'weight', 25); j.editRow(item.id, a.id, a.rows[0].id, 'done', true)
+  let saved = j.session(item.id), rest = j.readRest(item.id)
+  assert.equal(rest.phase, 'between'); assert.equal(rest.totalSeconds, 15); assert.equal(saved.restState.active.id, rest.id)
+  assert.equal(j.nextRow(saved).rowId, b.rows[0].id)
+  j.setSkipped(item.id, b.id, b.rows[0].id, true)
+  saved = j.session(item.id); rest = j.readRest(item.id)
+  assert.equal(rest.phase, 'round'); assert.equal(rest.totalSeconds, 120)
+  assert.equal(j.nextRow(saved).rowId, a.rows[1].id)
+  assert.equal(j.summary(saved).done, 1); assert.equal(j.summary(saved).skipped, 1)
+  assert.equal(flow.groups(saved)[0].complete, 0); assert.equal(flow.groups(saved)[0].settled, 1)
+  const unchanged = JSON.stringify(saved); j.setSkipped(item.id, b.id, b.rows[0].id, true); assert.equal(JSON.stringify(j.session(item.id)), unchanged)
+  j.setSkipped(item.id, b.id, b.rows[0].id, false)
+  assert.equal(j.readRest(item.id), null); assert.equal(j.nextRow(j.session(item.id)).rowId, b.rows[0].id)
+  assert.equal(j.session(item.id).exercises[0].rows[0].weight, 25)
+})
+
+test('skip-only rounds do not start rest, all-settled is not all-complete, and skip-only sessions cannot finish', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), item = j.start(pairedSpec({ sets: 1 })).session
+  for (const ex of item.exercises) j.setSkipped(item.id, ex.id, ex.rows[0].id, true)
+  const saved = j.session(item.id)
+  assert.equal(j.nextRow(saved), null); assert.equal(j.readRest(item.id), null)
+  assert.equal(j.summary(saved).done, 0); assert.equal(j.summary(saved).skipped, 2)
+  assert.throws(() => j.finish(item.id), /至少记录/)
+  j.setSkipped(item.id, saved.exercises[0].id, saved.exercises[0].rows[0].id, false)
+  assert.equal(j.session(item.id).exercises[0].rows[0].done, false)
+})
+
+test('failed local writes roll back both completion and rest; stale timer events never clear a newer deadline', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), item = j.start(pairedSpec()).session, [a, b] = item.exercises
+  const originalSet = h.storage.safeSet, before = JSON.stringify(j.session(item.id))
+  h.storage.safeSet = () => false
+  assert.throws(() => j.editRow(item.id, a.id, a.rows[0].id, 'done', true), /保存失败/)
+  assert.equal(JSON.stringify(j.session(item.id)), before)
+  h.storage.safeSet = originalSet
+  j.editRow(item.id, a.id, a.rows[0].id, 'done', true); const first = j.readRest(item.id)
+  j.editRow(item.id, b.id, b.rows[0].id, 'done', true); const second = j.readRest(item.id)
+  j.setRest(item.id, first.id, { running: false })
+  assert.equal(j.readRest(item.id).id, second.id)
+  const at = j.session(item.id).updatedAt
+  j.setRest(item.id, second.id, { running: true, deadline: second.deadline, totalSeconds: second.totalSeconds, remaining: 99 })
+  assert.equal(j.session(item.id).updatedAt, at)
+  j.editRow(item.id, a.id, a.rows[0].id, 'done', false); assert.equal(j.readRest(item.id), null)
+})
+
+test('a fresh module restores the existing deadline, expiration leaves a cleared marker and accounts remain separate', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), item = j.start(pairedSpec()).session, a = item.exercises[0]
+  j.editRow(item.id, a.id, a.rows[0].id, 'done', true); const rest = j.readRest(item.id)
+  const fresh = harness(); for (const [key, value] of h.values) fresh.values.set(key, clone(value))
+  const restored = fresh.load('miniprogram/utils/training-store.js')
+  assert.equal(restored.readRest(item.id).deadline, rest.deadline)
+  assert.equal(restored.readRest(item.id, rest.deadline + 1), null)
+  assert.equal(restored.session(item.id).restState.active, null)
+  h.setOwner('user-b'); assert.equal(j.readRest(item.id), null)
+  h.setOwner('user-a'); assert.equal(j.readRest(item.id).deadline, rest.deadline)
+})
+
+test('skipped values stay visible but never enter formal volume, records, prefills or day completion', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), insights = h.load('miniprogram/utils/training-insights.js')
+  const item = j.start(spec([exercise('press', { repsMeaning: 'total' })])).session, ex = item.exercises[0]
+  for (const [index, weight] of [[0, 20], [1, 100]]) { j.editRow(item.id, ex.id, ex.rows[index].id, 'weight', weight); j.editRow(item.id, ex.id, ex.rows[index].id, 'reps', 10) }
+  j.editRow(item.id, ex.id, ex.rows[0].id, 'done', true); j.setSkipped(item.id, ex.id, ex.rows[1].id, true); j.finish(item.id)
+  const saved = j.session(item.id)
+  assert.equal(insights.loadStats(saved.exercises[0]).volume, 200)
+  assert.equal(insights.exerciseRecords([saved], 'press')[0].weight, 20)
+  assert.match(insights.workoutText(saved), /已跳过（填写值不计为完成）.*100kg/)
+  const next = j.start(spec([exercise('press', { repsMeaning: 'total' })])).session
+  assert.equal(next.exercises[0].rows[1].weight, null); assert.notEqual(next.exercises[0].rows[1].skipped, true)
+  const planHarness = harness(), pj = planHarness.load('miniprogram/utils/training-store.js'), plans = planHarness.load('miniprogram/utils/training-plan.js')
+  planHarness.storage.safeSet('CURRENT_USER_PLAN', stage3Plan())
+  const day = pj.start(plans.fromPlan(0, 0)).session, main = day.exercises[0]
+  pj.editRow(day.id, main.id, main.rows[0].id, 'done', true); pj.setSkipped(day.id, main.id, main.rows[1].id, true); pj.finish(day.id)
+  assert.deepEqual(clone(plans.nextLocation()), { weekIndex: 0, sessionIndex: 0 })
+})
+
+test('routine rest settings are mirrored, snapshots are immutable and legacy groups keep zero transition and last-action round rest', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), plans = h.load('miniprogram/utils/training-plan.js')
+  const routine = j.saveRoutine({ title: 'pair', exercises: pairedSpec().exercises }), item = j.start(plans.fromRoutine(routine.id)).session
+  j.saveRoutine({ id: routine.id, title: routine.title, exercises: pairedSpec({ betweenRestSeconds: 30 }).exercises })
+  assert.equal(j.session(item.id).exercises[0].betweenRestSeconds, 15)
+  assert.throws(() => j.saveRoutine({ title: 'bad', exercises: [exercise('press', { group: 'pair', betweenRestSeconds: 10 }), exercise('pull', { group: 'pair' })] }), /相同/)
+  assert.throws(() => j.saveRoutine({ title: 'bad', exercises: [exercise('press', { betweenRestSeconds: -1 })] }), /休息/)
+  const legacy = harness(), lj = legacy.load('miniprogram/utils/training-store.js'), old = lj.start(spec([exercise('press', { group: 'old' }), exercise('pull', { group: 'old', restSeconds: 75 })])).session, [a, b] = old.exercises
+  lj.editRow(old.id, a.id, a.rows[0].id, 'done', true); assert.equal(lj.readRest(old.id), null)
+  lj.editRow(old.id, b.id, b.rows[0].id, 'done', true); assert.equal(lj.readRest(old.id).totalSeconds, 75)
+})
+
+test('cloud model restores skip and active rest together, and new validators reject contradictory states and invalid times', async () => {
+  const shared = { records: new Map(), queue: Promise.resolve() }, h = harness(shared), j = h.load('miniprogram/utils/training-store.js'), sync = h.load('miniprogram/utils/training-sync.js')
+  const item = j.start(pairedSpec()).session, [a, b] = item.exercises
+  j.editRow(item.id, a.id, a.rows[0].id, 'done', true); j.setSkipped(item.id, b.id, b.rows[0].id, true)
+  const rest = j.readRest(item.id); sync.setConsent(true); assert.equal((await sync.syncNow()).success, true)
+  const fresh = harness(shared), fj = fresh.load('miniprogram/utils/training-store.js'), fsync = fresh.load('miniprogram/utils/training-sync.js')
+  fsync.setConsent(true); assert.equal((await fsync.syncNow()).success, true)
+  assert.equal(fj.summary(fj.session(item.id)).skipped, 1); assert.equal(fj.readRest(item.id).deadline, rest.deadline)
+  const server = h.load('cloudfunctions/syncTraining/index.js'), bad = clone(j.session(item.id)); bad.id = 'bad-skip'; bad.exercises[0].rows[0].skipped = true
+  assert.equal((await server.main({ action: 'save', type: 'sessions', baseRevision: null, item: bad })).code, 'INVALID_RECORD')
+  const badRest = clone(j.session(item.id)); badRest.id = 'bad-rest'; badRest.restState.active.totalSeconds = 999
+  assert.equal((await server.main({ action: 'save', type: 'sessions', baseRevision: null, item: badRest })).code, 'INVALID_RECORD')
+})
+
+test('a failed rest-stop write restores the persisted countdown and ticks never stamp or rewrite training facts', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), item = j.start(pairedSpec()).session, a = item.exercises[0]
+  j.editRow(item.id, a.id, a.rows[0].id, 'done', true)
+  const page = weightPage(h, j.session(item.id)), timer = { data: { visible: false },
+    restore(saved) { this.deadline = saved.deadline; this.data.visible = true; this.saved = saved; page.onRest({ detail: { running: true, deadline: saved.deadline, totalSeconds: saved.totalSeconds, remaining: saved.remaining } }) },
+    stop() { this.data.visible = false; page.onRest({ detail: { running: false, deadline: null, totalSeconds: this.saved.totalSeconds, remaining: 0 } }) } }
+  page.selectComponent = () => timer; page.restoreRest()
+  const before = JSON.stringify(j.session(item.id)), savedDeadline = timer.deadline
+  page.onRest({ detail: { running: true, deadline: savedDeadline, totalSeconds: 15, remaining: 12 } })
+  assert.equal(JSON.stringify(j.session(item.id)), before)
+  h.storage.safeSet = () => false; timer.stop()
+  assert.equal(timer.data.visible, true); assert.equal(timer.deadline, savedDeadline); assert.equal(page.data.resting, true)
+  assert.equal(JSON.stringify(j.session(item.id)), before); assert.match(page.data.errorText, /保存失败/)
 })

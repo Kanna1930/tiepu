@@ -4,10 +4,15 @@ const plans = require('../../utils/training-plan')
 const templates = require('../../utils/routine-templates')
 const units = require('../../utils/training-units')
 const setTypes = require('../../utils/training-sets')
+const flow = require('../../utils/training-flow')
 function editor(ex) {
   const kinds = Number.isInteger(ex.sets) && ex.sets > 0 && ex.sets <= 20 ? setTypes.planned(ex) : []
   return { ...units.editorExercise(ex), kindIndex: setTypes.values.indexOf(ex.kind), mixedKinds: new Set(kinds).size > 1, setRows: kinds.map((kind, index) => ({ index, label: setTypes.label(kind), kindIndex: Math.max(0, setTypes.values.indexOf(kind)) })) }
 }
+function editList(exercises) { return exercises.map((ex, index) => {
+  const first = ex.group && exercises.findIndex(part => part.group === ex.group) === index, rest = ex.group ? flow.groupRest(exercises, ex.group) : null
+  return { ...editor(ex), groupLead: !!first, groupBetween: rest ? rest.between : 0, groupRound: rest ? rest.round : 0 }
+}) }
 Page({
   data: { title: '', exercises: [], choices: [], errorText: '', meaningOptions: ['器械显示重量／杠铃总重', '每只哑铃重量', '额外负重（徒手为 0）', '助力重量（越大越省力）'], kindOptions: ['正式组', '热身组', '整理活动'] },
   onLoad(options) {
@@ -16,7 +21,7 @@ Page({
     const choices = taxonomy.EXERCISES.map(ex => ({ id: ex.id, name: ex.name }))
     const existing = this._id && journal.read().routines.find(row => row.id === this._id)
     if (this._id && !existing) { this.setData({ errorText: '课表不存在，请返回重新打开。' }); return }
-    this.setData({ choices, repsOptions: units.repsOptions, templates: options.templates ? templates.list() : [], title: existing ? existing.title : '', exercises: existing ? existing.exercises.map(editor) : [] })
+    this.setData({ choices, repsOptions: units.repsOptions, templates: options.templates ? templates.list() : [], title: existing ? existing.title : '', exercises: existing ? editList(existing.exercises) : [] })
   },
   onShow() { require('../../utils/experience-mode').applyPage(this) },
   guard() { if (journal.owner() !== this._owner) throw Error('账号已切换，请返回重新打开。') },
@@ -26,7 +31,7 @@ Page({
       // The chooser is only present on a fresh, empty editor; never replace an unsaved draft.
       if (this._id || this.data.title || this.data.exercises.length) throw Error('请先保存当前课表，再新建模板。')
       const draft = templates.create(event.currentTarget.dataset.id)
-      this.setData({ ...draft, exercises: draft.exercises.map(editor), templates: [], fromTemplate: true, errorText: '' })
+      this.setData({ ...draft, exercises: editList(draft.exercises), templates: [], fromTemplate: true, errorText: '' })
     } catch (error) { this.setData({ errorText: error.message }) }
   },
   onTitle(event) { this.setData({ title: event.detail.value }) },
@@ -40,7 +45,7 @@ Page({
       const exercise = { id: ex.id, name: ex.name, equipment: ex.equipment, weightMeaning: meaning, sets: Math.min(20, p.sets || 3),
         targetReps: String(p.reps || ''), restSeconds: 90, kind: 'work', group: '',
         meaningIndex: Math.max(0, ['external', 'per_dumbbell', 'bodyweight_added', 'assistance'].indexOf(meaning)), kindIndex: 0 }
-      this.setData({ exercises: [...this.data.exercises, editor(exercise)], errorText: '' })
+      this.setData({ exercises: editList([...this.data.exercises, exercise]), errorText: '' })
     } catch (error) { this.setData({ errorText: error.message }) }
   },
   onField(event) {
@@ -50,7 +55,18 @@ Page({
     if (!ex) return
     ex[field] = field === 'targetReps' ? event.detail.value : Number(event.detail.value)
     if (field === 'sets' && ex.setKinds !== undefined && Number.isInteger(ex.sets) && ex.sets >= 1 && ex.sets <= 20) ex.setKinds = Array.from({ length: ex.sets }, (_, position) => ex.setKinds[position] || ex.kind)
-    this.setData({ exercises: exercises.map(editor), errorText: '' })
+    this.setData({ exercises: editList(exercises), errorText: '' })
+  },
+  onGroupRest(event) {
+    try {
+      this.guard(); const { index, field } = event.currentTarget.dataset
+      if (!['betweenRestSeconds', 'roundRestSeconds'].includes(field)) return
+      const list = this.data.exercises.map(ex => ({ ...ex })), ex = list[Number(index)]
+      if (!ex || !ex.group) throw Error('请先选择有效超级组。')
+      const value = String(event.detail.value).trim() === '' ? '' : Number(event.detail.value)
+      for (const part of list.filter(part => part.group === ex.group)) part[field] = value
+      this.setData({ exercises: editList(list), errorText: '' })
+    } catch (error) { this.setData({ errorText: error.message }) }
   },
   onMeaning(event) {
     const index = event.currentTarget.dataset.index, value = Number(event.detail.value)
@@ -64,7 +80,7 @@ Page({
       for (const item of exercises.filter(item => item === ex || ex.group && item.group === ex.group)) {
         item.kind = setTypes.values[value]; delete item.setKinds
       }
-      this.setData({ exercises: exercises.map(editor), errorText: '' })
+      this.setData({ exercises: editList(exercises), errorText: '' })
     } catch (error) { this.setData({ errorText: error.message }) }
   },
   onSetTypes(event) {
@@ -80,7 +96,7 @@ Page({
         if (item.sets !== ex.sets) throw Error('请先让超级组的两个动作轮数相同。')
         item.setKinds = setTypes.planned(item); item.setKinds[Number(position)] = setTypes.values[value]
       }
-      this.setData({ exercises: exercises.map(editor), errorText: '' })
+      this.setData({ exercises: editList(exercises), errorText: '' })
     } catch (error) { this.setData({ errorText: error.message }) }
   },
   onRepsMeaning(event) {
@@ -96,25 +112,25 @@ Page({
     if (other < 0 || other >= list.length) return
     if (list[index].group || list[other].group) { this.setData({ errorText: '请先解除超级组再移动动作。' }); return }
     ;[list[index], list[other]] = [list[other], list[index]]
-    this.setData({ exercises: list, errorText: '' })
+    this.setData({ exercises: editList(list), errorText: '' })
   },
   onRemove(event) {
     const index = Number(event.currentTarget.dataset.index), list = this.data.exercises.slice(), group = list[index].group
     list.splice(index, 1)
-    if (group) list.forEach(ex => { if (ex.group === group) ex.group = '' })
-    this.setData({ exercises: list })
+    if (group) list.forEach(ex => { if (ex.group === group) { ex.group = ''; delete ex.betweenRestSeconds; delete ex.roundRestSeconds } })
+    this.setData({ exercises: editList(list) })
   },
   onGroup(event) {
     const index = Number(event.currentTarget.dataset.index), list = this.data.exercises.map(ex => ({ ...ex })), ex = list[index], next = list[index + 1]
-    if (ex.group) { const group = ex.group; list.forEach(row => { if (row.group === group) row.group = '' }) }
+    if (ex.group) { const group = ex.group; list.forEach(row => { if (row.group === group) { row.group = ''; delete row.betweenRestSeconds; delete row.roundRestSeconds } }) }
     else if (!next || next.group || ex.sets !== next.sets) { this.setData({ errorText: '请让相邻两个动作的组数相同，再组成超级组。' }); return }
     else { const group = 'pair_' + Date.now(); ex.group = group; next.group = group }
-    this.setData({ exercises: list, errorText: '' })
+    this.setData({ exercises: editList(list), errorText: '' })
   },
   onSave() {
     try {
       this.guard()
-      journal.saveRoutine({ id: this._id || undefined, title: this.data.title.trim(), exercises: this.data.exercises.map(({ setRows, showSetTypes, mixedKinds, ...ex }) => ex) })
+      journal.saveRoutine({ id: this._id || undefined, title: this.data.title.trim(), exercises: this.data.exercises.map(({ setRows, showSetTypes, mixedKinds, groupLead, groupBetween, groupRound, ...ex }) => ex) })
       require('../../utils/training-sync').syncNow()
       wx.showToast({ title: '课表已保存在本机', icon: 'none' }); wx.navigateBack()
     } catch (error) { this.setData({ errorText: error.message }) }
