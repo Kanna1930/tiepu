@@ -143,11 +143,11 @@ test('cloud conflicts retain two versions and resolving local uses the latest se
 test('server rejects malformed training records and stale revisions', async () => {
   const h = harness(), api = h.load('cloudfunctions/syncTraining/index.js'), j = h.load('miniprogram/utils/training-store.js')
   const { pending, revision, ...item } = j.start(spec()).session
-  assert.equal((await api.main({ action: 'save', type: 'sessions', item, baseRevision: null })).revision, 1)
+  assert.equal((await api.main({ action: 'save', protocolVersion: 2, type: 'sessions', item, baseRevision: null })).revision, 1)
   const changed = clone(item); changed.exercises[0].rows[0].reps = -1
   assert.equal((await api.main({ action: 'save', type: 'sessions', item: changed, baseRevision: 1 })).code, 'INVALID_RECORD')
   changed.exercises[0].rows[0].reps = 10
-  assert.equal((await api.main({ action: 'save', type: 'sessions', item: changed, baseRevision: null })).code, 'RECORD_CONFLICT')
+  assert.equal((await api.main({ action: 'save', protocolVersion: 2, type: 'sessions', item: changed, baseRevision: null })).code, 'RECORD_CONFLICT')
 })
 test('plan backup is verified only after an actual cloud readback, and new edits invalidate the proof', async () => {
   const h = harness(), p = h.load('miniprogram/utils/profile-sync.js')
@@ -1078,4 +1078,57 @@ test('a failed rest-stop write restores the persisted countdown and ticks never 
   h.storage.safeSet = () => false; timer.stop()
   assert.equal(timer.data.visible, true); assert.equal(timer.deadline, savedDeadline); assert.equal(page.data.resting, true)
   assert.equal(JSON.stringify(j.session(item.id)), before); assert.match(page.data.errorText, /保存失败/)
+})
+
+test('protocol gate keeps basic legacy records compatible but blocks advanced reads and destructive legacy overwrites', async () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), server = h.load('cloudfunctions/syncTraining/index.js')
+  const legacy = { id: 'legacy-routine', title: 'old', updatedAt: 1, exercises: [exercise()] }
+  const oldSave = await server.main({ action: 'save', type: 'routines', item: legacy, baseRevision: null })
+  assert.equal(oldSave.success, true); assert.equal(oldSave.protocolVersion, 2)
+  assert.equal((await server.main({ action: 'list' })).success, true)
+  const current = j.start(spec()).session, payload = clone(current); delete payload.revision; delete payload.pending
+  assert.equal((await server.main({ action: 'save', type: 'sessions', item: payload, baseRevision: null })).code, 'CLIENT_UPDATE_REQUIRED')
+  assert.equal((await server.main({ action: 'save', protocolVersion: 2, type: 'sessions', item: payload, baseRevision: null })).success, true)
+  const blockedList = await server.main({ action: 'list' }); assert.equal(blockedList.code, 'CLIENT_UPDATE_REQUIRED'); assert.equal(blockedList.items, undefined)
+  const downgrade = clone(payload); delete downgrade.restState; downgrade.exercises.forEach(ex => ex.rows.forEach(row => { delete row.kind; delete row.skipped }))
+  downgrade.updatedAt++
+  assert.equal((await server.main({ action: 'save', type: 'sessions', item: downgrade, baseRevision: 1 })).code, 'CLIENT_UPDATE_REQUIRED')
+  const latest = (await server.main({ action: 'list', protocolVersion: 2 })).items.find(row => row.item.id === payload.id)
+  assert.equal(latest.revision, 1); assert.ok(latest.item.restState)
+})
+
+test('new client refuses an unversioned server response before merging or uploading any local training data', async () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), sync = h.load('miniprogram/utils/training-sync.js'), item = j.start(spec()).session
+  sync.setConsent(true); const before = JSON.stringify(j.read()), calls = []
+  h.wx.cloud.callFunction = async ({ data }) => { calls.push(data); return { result: { success: true, items: [], hasMore: false } } }
+  const result = await sync.syncNow()
+  assert.equal(result.reason, 'TRAINING_PROTOCOL_REQUIRED'); assert.equal(JSON.stringify(j.read()), before)
+  assert.equal(calls.length, 1); assert.equal(calls[0].action, 'list'); assert.equal(calls[0].protocolVersion, 2)
+  assert.equal(j.session(item.id).pending, true)
+})
+
+function reverseKeys(value) {
+  if (Array.isArray(value)) return value.map(reverseKeys)
+  if (value && typeof value === 'object') return Object.fromEntries(Object.keys(value).reverse().map(key => [key, reverseKeys(value[key])]))
+  return value
+}
+test('database object-key reordering after a lost reply is equivalent data and never creates a false client conflict', async () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), sync = h.load('miniprogram/utils/training-sync.js'), item = j.start(pairedSpec()).session
+  const original = h.wx.cloud.callFunction
+  h.wx.cloud.callFunction = async args => { const r = await original(args); return args.data.action === 'list' ? reverseKeys(r) : r }
+  sync.setConsent(true); h.loseReply(); assert.equal((await sync.syncNow()).success, false)
+  assert.equal(j.session(item.id).pending, true); assert.equal([...h.records.values()][0].revision, 1)
+  assert.equal((await sync.syncNow()).success, true)
+  assert.equal(Object.keys(j.read().conflicts).length, 0); assert.equal(j.session(item.id).revision, 1)
+  assert.equal([...h.records.values()][0].revision, 1)
+})
+
+test('server retry is semantic across key order and historic noncanonical hashes without allowing changed payloads', async () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), api = h.load('cloudfunctions/syncTraining/index.js'), source = j.start(spec()).session
+  const { pending, revision, ...item } = source
+  assert.equal((await api.main({ action: 'save', protocolVersion: 2, type: 'sessions', baseRevision: null, item })).revision, 1)
+  const stored = [...h.records.values()][0]; stored.payloadHash = 'historic-order-sensitive-hash'
+  assert.equal((await api.main({ action: 'save', protocolVersion: 2, type: 'sessions', baseRevision: null, item: reverseKeys(item) })).revision, 1)
+  const changed = reverseKeys(item); changed.title = '实际内容不同'
+  assert.equal((await api.main({ action: 'save', protocolVersion: 2, type: 'sessions', baseRevision: null, item: changed })).code, 'RECORD_CONFLICT')
 })

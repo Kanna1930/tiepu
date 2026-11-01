@@ -1,0 +1,21 @@
+{
+  "verifiedAt": "2026-11-01T02:09:00.638Z",
+  "environment": "cloud1-d9gjnumaka4a986dc",
+  "separateTestEnvironment": false,
+  "realCloud": true,
+  "actualWechatAccounts": 1,
+  "physicalDevices": 0,
+  "newFieldsAndAuditReadback": true,
+  "independentClientRestore": true,
+  "legacyClientBlockedSafely": true,
+  "lostReplyRetryIdempotent": true,
+  "realConflictPreservesBothVersions": true,
+  "invalidSkipCompletionRejected": true,
+  "personalCloudDataUnchanged": true,
+  "entireMiniProgramStorageUnchanged": true,
+  "fixtureCount": 4,
+  "cleanupPending": false,
+  "success": true,
+  "allRequestsHaveIds": true,
+  "requestCount": 21
+}

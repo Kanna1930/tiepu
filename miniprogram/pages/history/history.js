@@ -31,7 +31,7 @@ Page({
       const result = await sync.syncNow()
       if (this._owner !== journal.owner()) return
       this.refresh()
-      if (!result.success && result.reason) this.setData({ errorText: result.reason === 'CONSENT_REQUIRED' ? '请先登录并同意训练记录备份。' : '训练记录暂未同步（' + result.reason + '），本机记录已保留。请检查网络后重新同步。' })
+      if (!result.success && result.reason) this.setData({ errorText: result.reason === 'CONSENT_REQUIRED' ? '请先登录并同意训练记录备份。' : ['TRAINING_PROTOCOL_REQUIRED', 'CLIENT_UPDATE_REQUIRED', 'CLIENT_PROTOCOL_UNSUPPORTED'].includes(result.reason) ? '当前版本暂不能完成这些记录的备份，请更新小程序或稍后重试；本机数据已保留。' : '训练记录暂未同步（' + result.reason + '），本机记录已保留。请检查网络后重新同步。' })
     } finally { this.setData({ busy: false }) }
   },
   onOpen(event) { wx.navigateTo({ url: '/pages/workout/workout?id=' + event.currentTarget.dataset.id }) },

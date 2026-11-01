@@ -1,0 +1,19 @@
+{
+  "verifiedAt": "2026-11-01T02:13:53.887Z",
+  "runs": [
+    {
+      "run": "initial-failed-run",
+      "remainingFixtures": 0,
+      "success": true,
+      "requestCount": 2,
+      "allRequestsHaveIds": true
+    },
+    {
+      "run": "fixed-verification",
+      "remainingFixtures": 0,
+      "success": true,
+      "requestCount": 2,
+      "allRequestsHaveIds": true
+    }
+  ]
+}

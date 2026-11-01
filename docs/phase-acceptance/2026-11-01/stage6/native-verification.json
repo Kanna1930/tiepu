@@ -1,0 +1,25 @@
+{
+  "verifiedAt": "2026-11-01T02:10:17.478Z",
+  "physicalDevices": 0,
+  "cloudWrites": false,
+  "checks": [
+    {
+      "name": "miniapp-stage4-check.cjs",
+      "exitCode": 0,
+      "originalStorageUnchanged": true
+    },
+    {
+      "name": "miniapp-stage5-types-check.cjs",
+      "exitCode": 0,
+      "originalStorageUnchanged": true
+    },
+    {
+      "name": "miniapp-stage5-superset-check.cjs",
+      "exitCode": 0,
+      "originalStorageUnchanged": true
+    }
+  ],
+  "success": true,
+  "nativeApisRestored": true,
+  "entireMiniProgramStorageUnchanged": true
+}

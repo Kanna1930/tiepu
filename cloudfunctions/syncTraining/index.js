@@ -6,6 +6,17 @@ const name = 'training_records_v1'
 const finite = (value, max, integer = false) => value === null || Number.isFinite(value) && value >= 0 && value <= max && (!integer || Number.isInteger(value))
 const text = (value, max) => typeof value === 'string' && value.length <= max
 const kinds = ['work', 'warmup', 'cooldown']
+const PROTOCOL_VERSION = 2
+function canonical(value) {
+  if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']'
+  if (value && typeof value === 'object') return '{' + Object.keys(value).filter(key => value[key] !== undefined).sort().map(key => JSON.stringify(key) + ':' + canonical(value[key])).join(',') + '}'
+  return JSON.stringify(value)
+}
+function requiresV2(item) {
+  return !!(item.restState || item.appliedAdjustment || item.adjustmentHistory || item.feedbackHistory || item.recoveryHistory || item.consumedEvidenceKey ||
+    item.adjustment && item.adjustment.ruleVersion || item.exercises.some(ex => ex.setKinds !== undefined || ex.betweenRestSeconds !== undefined || ex.roundRestSeconds !== undefined ||
+      ex.rows && ex.rows.some(row => row.kind !== undefined || row.skipped !== undefined)))
+}
 const validRestConfig = ex => ['betweenRestSeconds', 'roundRestSeconds'].every(field => ex[field] === undefined || Number.isInteger(ex[field]) && ex[field] >= 0 && ex[field] <= 600)
 function validRestState(item) {
   if (item.restState === undefined) return true
@@ -33,10 +44,12 @@ function valid(type, item) {
       (row.skipped === undefined || typeof row.skipped === 'boolean' && !(row.skipped && row.done)) && (row.kind === undefined || kinds.includes(row.kind)) && finite(row.weight, 2000) && finite(row.reps, 1000, true) && finite(row.seconds, 86400, true) && finite(row.rir, 10, true))) && validRestState(item)
 }
 function publicRecord(row) { return { type: row.type, item: row.item, revision: row.revision } }
-exports.main = async (event = {}) => {
+async function main(event = {}) {
   try {
     const openid = cloud.getWXContext().OPENID
     if (!openid) return { success: false, code: 'LOGIN_REQUIRED' }
+    const protocol = event.protocolVersion === undefined ? 1 : event.protocolVersion
+    if (![1, PROTOCOL_VERSION].includes(protocol)) return { success: false, code: 'CLIENT_PROTOCOL_UNSUPPORTED' }
     const db = cloud.database()
     if (!ready) ready = db.createCollection(name).catch(error => {
       ready = null
@@ -48,20 +61,24 @@ exports.main = async (event = {}) => {
       const offset = event.offset === undefined ? 0 : event.offset
       if (!Number.isInteger(offset) || offset < 0 || offset > 100000) return { success: false, code: 'INVALID_OFFSET' }
       const result = await collection.where({ _openid: openid }).orderBy('_id', 'asc').skip(offset).limit(20).get()
+      if (protocol < PROTOCOL_VERSION && result.data.some(row => requiresV2(row.item))) return { success: false, code: 'CLIENT_UPDATE_REQUIRED' }
       return { success: true, items: result.data.map(publicRecord), hasMore: result.data.length === 20 }
     }
     if (event.action !== 'save' || !['sessions', 'routines'].includes(event.type) || !valid(event.type, event.item) ||
       event.baseRevision !== null && (!Number.isSafeInteger(event.baseRevision) || event.baseRevision < 1)) return { success: false, code: 'INVALID_RECORD' }
+    if (protocol < PROTOCOL_VERSION && requiresV2(event.item)) return { success: false, code: 'CLIENT_UPDATE_REQUIRED' }
     const docId = crypto.createHash('sha256').update(openid + '/' + event.type + '/' + event.item.id).digest('hex')
-    const payloadHash = crypto.createHash('sha256').update(JSON.stringify(event.item)).digest('hex')
+    const payloadHash = crypto.createHash('sha256').update(canonical(event.item)).digest('hex')
     return await db.runTransaction(async transaction => {
       const doc = transaction.collection(name).doc(docId)
       let record
       try { const result = await doc.get({ throwOnNotFound: false }); record = Array.isArray(result.data) ? result.data[0] : result.data }
       catch (error) { if (!/not.exist|not.found|不存在/i.test(error.message || '') && !['DATABASE_DOCUMENT_NOT_EXIST', 'DOCUMENT_NOT_FOUND'].includes(error.code)) throw error }
       if (record && record._openid !== openid) throw Error('OWNER_MISMATCH')
+      // A legacy client must not strip newer fields by submitting a basic-looking replacement.
+      if (protocol < PROTOCOL_VERSION && record && requiresV2(record.item)) return { success: false, code: 'CLIENT_UPDATE_REQUIRED' }
       const revision = record ? record.revision : 0
-      if (record && record.payloadHash === payloadHash && revision === (event.baseRevision || 0) + 1) return { success: true, revision }
+      if (record && revision === (event.baseRevision || 0) + 1 && (record.payloadHash === payloadHash || canonical(record.item) === canonical(event.item))) return { success: true, revision }
       if (record ? event.baseRevision !== revision : event.baseRevision !== null) return { success: false, code: 'RECORD_CONFLICT', record: publicRecord(record) }
       await doc.set({ data: { _openid: openid, type: event.type, item: event.item, revision: revision + 1, payloadHash } })
       return { success: true, revision: revision + 1 }
@@ -71,3 +88,4 @@ exports.main = async (event = {}) => {
     return { success: false, code: 'TRAINING_SYNC_FAILED' }
   }
 }
+exports.main = async event => ({ ...await main(event), protocolVersion: PROTOCOL_VERSION })

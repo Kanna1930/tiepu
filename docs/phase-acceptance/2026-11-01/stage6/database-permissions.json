@@ -1,0 +1,38 @@
+{
+  "verifiedAt": "2026-11-01T02:10:14.332Z",
+  "environment": "cloud1-d9gjnumaka4a986dc",
+  "separateTestEnvironment": false,
+  "realCloud": true,
+  "actualWechatAccounts": 1,
+  "physicalDevices": 0,
+  "directDatabaseChecks": [
+    {
+      "collection": "user_profiles",
+      "action": "read",
+      "denied": true,
+      "code": -502003
+    },
+    {
+      "collection": "user_profiles",
+      "action": "updateMissing",
+      "denied": true,
+      "code": -502003
+    },
+    {
+      "collection": "training_records_v1",
+      "action": "read",
+      "denied": true,
+      "code": -502003
+    },
+    {
+      "collection": "training_records_v1",
+      "action": "updateMissing",
+      "denied": true,
+      "code": -502003
+    }
+  ],
+  "cloudFunctionReadSucceeded": true,
+  "success": true,
+  "allRequestsHaveIds": true,
+  "requestCount": 2
+}

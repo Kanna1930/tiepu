@@ -1,6 +1,12 @@
 const journal = require('./training-store')
 const storage = require('./storage')
 const deadline = require('./request-timeout')
+const PROTOCOL_VERSION = 2
+function canonical(value) {
+  if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']'
+  if (value && typeof value === 'object') return '{' + Object.keys(value).filter(key => value[key] !== undefined).sort().map(key => JSON.stringify(key) + ':' + canonical(value[key])).join(',') + '}'
+  return JSON.stringify(value)
+}
 let running = null
 function consentKey() { return 'TRAINING_BACKUP_CONSENT_V1_' + journal.owner() }
 function consented() { return journal.owner() !== 'guest' && storage.safeGet(consentKey(), false) === true }
@@ -12,9 +18,10 @@ function status() {
 }
 function sameOwner(expected, version) { const app = getApp(); return expected === journal.owner() && app.globalData.authenticated && app.getSessionVersion() === version }
 async function call(data) {
-  const response = await deadline.run(() => wx.cloud.callFunction({ name: 'syncTraining', data }), 13000, 'TRAINING_TIMEOUT')
+  const response = await deadline.run(() => wx.cloud.callFunction({ name: 'syncTraining', data: { ...data, protocolVersion: PROTOCOL_VERSION } }), 13000, 'TRAINING_TIMEOUT')
   const result = response && response.result
   if (!result || !result.success && result.code !== 'RECORD_CONFLICT') throw Error(result && result.code || 'TRAINING_CLOUD_UNAVAILABLE')
+  if (result.protocolVersion !== PROTOCOL_VERSION) throw Error('TRAINING_PROTOCOL_REQUIRED')
   return result
 }
 function syncNow() {
@@ -39,7 +46,7 @@ async function run() {
       const items = state[remote.type], index = items.findIndex(row => row.id === remote.item.id), local = items[index]
       if (local && local.pending && local.revision !== remote.revision) {
         const { revision, pending, ...payload } = local
-        if (JSON.stringify(payload) === JSON.stringify(remote.item)) {
+        if (canonical(payload) === canonical(remote.item)) {
           local.revision = remote.revision; local.pending = false
         } else state.conflicts[remote.item.id] = remote
       } else if (!local || !local.pending && local.revision !== remote.revision) {
