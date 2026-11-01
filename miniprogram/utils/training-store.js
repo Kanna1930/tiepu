@@ -160,6 +160,22 @@ function copyPreviousRow(sid, entryId, rowId, clear = false) {
     if (clear && current.status === 'active') flow.transition(current, entryId, rowId, () => id('rest'))
   })
 }
+function appendSet(sid, entryId) {
+  return update(sid, current => {
+    if (current.status !== 'active') throw Error('只能为进行中的训练增加组。')
+    const ex = current.exercises.find(ex => ex.id === entryId)
+    if (!ex) throw Error('动作不存在，请重新打开训练。')
+    const members = ex.group ? current.exercises.filter(part => part.group === ex.group) : [ex]
+    if (members.some(part => part.rows.length >= 20)) throw Error('每个动作最多 20 组；超级组两个动作需同时增加一轮。')
+    if (members.some(part => part.rows.length !== ex.rows.length)) throw Error('超级组轮数不一致，已保留原记录。')
+    const kind = setTypes.kind(ex, ex.rows[ex.rows.length - 1])
+    if (!setTypes.values.includes(kind)) throw Error('请先明确最后一组的类型，再增加一组。')
+    for (const part of members) {
+      const last = part.rows[part.rows.length - 1]
+      part.rows.push({ id: id('set'), kind, done: false, skipped: false, weight: last.weight, reps: last.reps, seconds: last.seconds, rir: null })
+    }
+  })
+}
 function finish(sid) {
   return update(sid, current => {
     if (current.status !== 'active') throw Error('这次训练已经结束。')
@@ -243,7 +259,19 @@ function saveRoutine(routine) {
   if (!routine.title || !Array.isArray(routine.exercises) || !routine.exercises.length || routine.exercises.length > 40) throw Error('请填写名称并加入 1–40 个动作。')
   routine.exercises.forEach(validateExercise); validateGroups(routine.exercises, true)
   const existing = read().routines.find(row => row.id === routine.id)
-  return commit('routines', { ...copy(routine), id: routine.id || id('routine'), revision: existing ? existing.revision : null, updatedAt: existing ? existing.updatedAt : 0 })
+  return commit('routines', { ...(existing || {}), ...copy(routine), id: routine.id || id('routine'), revision: existing ? existing.revision : null, updatedAt: existing ? existing.updatedAt : 0 })
+}
+function addRoutines(routines) {
+  const state = read(), result = []
+  for (const routine of routines) {
+    if (!routine.title || !routine.exercises || !routine.exercises.length || routine.exercises.length > 40) throw Error('模板课表内容无效。')
+    routine.exercises.forEach(validateExercise); validateGroups(routine.exercises, true)
+    const existing = routine.programmeId && state.routines.find(r => r.programmeId === routine.programmeId && r.programmeDay === routine.programmeDay)
+    if (existing) { result.push(copy(existing)); continue }
+    const item = stamp({ ...copy(routine), id: id('routine'), revision: null, updatedAt: 0 })
+    state.routines.push(item); result.push(copy(item))
+  }
+  write(state); return result
 }
 function summary(item) {
   return setTypes.summary(item)
@@ -252,4 +280,4 @@ function nextRow(item) { return flow.nextRow(item) }
 function afterRest(item, entryId, rowId) {
   const next = flow.restAfter(item, entryId, rowId); return next ? next.totalSeconds : 0
 }
-module.exports = { owner, key, read, write, adoptGuest, start, active, session, finished, editRow, setSkipped, readRest, setRest, importLegacyRest, copyPreviousRow, finish, abandon, feedback, recovery, proposal, decision, adjustedSpec, adjustmentPreview, saveRoutine, summary, nextRow, afterRest }
+module.exports = { owner, key, read, write, adoptGuest, start, active, session, finished, editRow, setSkipped, readRest, setRest, importLegacyRest, copyPreviousRow, appendSet, finish, abandon, feedback, recovery, proposal, decision, adjustedSpec, adjustmentPreview, saveRoutine, addRoutines, summary, nextRow, afterRest }

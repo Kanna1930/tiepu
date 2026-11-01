@@ -1132,3 +1132,117 @@ test('server retry is semantic across key order and historic noncanonical hashes
   const changed = reverseKeys(item); changed.title = '实际内容不同'
   assert.equal((await api.main({ action: 'save', protocolVersion: 2, type: 'sessions', baseRevision: null, item: changed })).code, 'RECORD_CONFLICT')
 })
+
+test('weekly scheduling supports multiple routines per day, month boundaries and preservation while editing a routine', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), calendar = h.load('miniprogram/utils/training-schedule.js')
+  const a = j.saveRoutine({ title: '推', exercises: [exercise()] }), b = j.saveRoutine({ title: '拉', exercises: [exercise('pull')] })
+  calendar.configure('weekly', [{ id: a.id, enabled: true, weekdays: [1, 7] }, { id: b.id, enabled: true, weekdays: [7] }])
+  const now = new Date(2026, 10, 1, 14).getTime(), result = calendar.read(j.read().routines, [], now)
+  assert.equal(result.week[0].key, '2026-10-26'); assert.equal(result.week[6].key, '2026-11-01')
+  assert.equal(result.week[6].items.length, 2); assert.equal(result.next.id, a.id)
+  j.saveRoutine({ id: a.id, title: '推 · 修改', exercises: [exercise()] })
+  assert.deepEqual(clone(j.read().routines[0].schedule.weekdays), [1, 7])
+  const before = JSON.stringify(j.read()); h.storage.safeSet = () => false
+  assert.throws(() => calendar.configure('rotation', [{ id: a.id, enabled: true, weekdays: [] }, { id: b.id, enabled: true, weekdays: [] }]), /保存失败/)
+  assert.equal(JSON.stringify(j.read()), before)
+})
+
+test('rotation advances only on a complete matching routine after configuration, preserving partial facts and account isolation', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), calendar = h.load('miniprogram/utils/training-schedule.js')
+  const a = j.saveRoutine({ title: '推', exercises: [exercise()] }), b = j.saveRoutine({ title: '拉', exercises: [exercise('pull')] })
+  calendar.configure('rotation', [{ id: a.id, enabled: true, weekdays: [] }, { id: b.id, enabled: true, weekdays: [] }])
+  const routines = j.read().routines, at = routines[0].schedule.configuredAt
+  const history = [{ id: 'partial', status: 'finished', source: { type: 'routine', id: a.id }, startedAt: at + 1, finishedAt: at + 2,
+    exercises: [{ kind: 'work', rows: [{ done: true }, { done: false, skipped: true }] }] }]
+  assert.equal(calendar.read(routines, history, at + 10).next.id, a.id)
+  history[0].exercises[0].rows[1] = { done: true }
+  assert.equal(calendar.read(routines, history, at + 10).next.id, b.id)
+  history[0].startedAt = at - 1; assert.equal(calendar.read(routines, history, at + 10).next.id, a.id)
+  h.setOwner('user-b'); assert.equal(calendar.read(j.read().routines, j.read().sessions).next, null)
+  h.setOwner('user-a'); assert.equal(calendar.read(j.read().routines, j.read().sessions).next.id, a.id)
+})
+
+test('invalid schedule drafts never partially overwrite a schedule', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), calendar = h.load('miniprogram/utils/training-schedule.js')
+  const a = j.saveRoutine({ title: '推', exercises: [exercise()] }), before = JSON.stringify(j.read())
+  for (const entries of [[], [{ id: a.id, enabled: true, weekdays: [8] }], [{ id: a.id, enabled: true, weekdays: [1, 1] }], [{ id: a.id, enabled: true, weekdays: [] }]]) assert.throws(() => calendar.configure('weekly', entries))
+  assert.equal(JSON.stringify(j.read()), before)
+})
+
+test('all four programme packs are editable, idempotent, load-free and atomically preserved on storage failure', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), programmes = h.load('miniprogram/utils/training-programmes.js')
+  assert.equal(programmes.list().length, 4)
+  for (const p of programmes.list()) { programmes.install(p.id); programmes.install(p.id) }
+  assert.equal(j.read().routines.length, 9); assert.equal(programmes.list().every(p => p.installed), true)
+  const routine = j.read().routines.find(r => r.programmeId === 'five-by-five'); assert.equal(routine.exercises[0].sets, 5)
+  const active = j.start({ title: routine.title, source: { type: 'routine', id: routine.id }, exercises: routine.exercises }).session
+  assert.equal(active.exercises.every(ex => ex.rows.every(row => row.weight === null && !row.done)), true)
+  const f = harness(), fj = f.load('miniprogram/utils/training-store.js'), packs = f.load('miniprogram/utils/training-programmes.js')
+  f.storage.safeSet = () => false; assert.throws(() => packs.install('ppl'), /保存失败/); assert.equal(fj.read().routines.length, 0)
+})
+
+test('scheduled routines restore on independent clients and editing metadata does not strip schedule or programme identity', async () => {
+  const shared = { records: new Map(), queue: Promise.resolve() }, h = harness(shared), j = h.load('miniprogram/utils/training-store.js'), calendar = h.load('miniprogram/utils/training-schedule.js'), sync = h.load('miniprogram/utils/training-sync.js')
+  const a = j.saveRoutine({ title: '推', programmeId: 'ppl', programmeDay: 0, exercises: [exercise()] })
+  calendar.configure('weekly', [{ id: a.id, enabled: true, weekdays: [2, 4] }]); sync.setConsent(true); assert.equal((await sync.syncNow()).success, true)
+  const fresh = harness(shared), fj = fresh.load('miniprogram/utils/training-store.js'), fsync = fresh.load('miniprogram/utils/training-sync.js')
+  fsync.setConsent(true); assert.equal((await fsync.syncNow()).success, true)
+  assert.deepEqual(clone(fj.read().routines[0].schedule.weekdays), [2, 4])
+  fj.saveRoutine({ id: a.id, title: '修改', exercises: [exercise()] })
+  assert.equal(fj.read().routines[0].programmeId, 'ppl'); assert.equal(fj.read().routines[0].schedule.mode, 'weekly')
+})
+
+test('analytics counts only corrected finished facts, separates conventions and renders an empty future in the heatmap', () => {
+  const h = harness(), analytics = h.load('miniprogram/utils/training-analytics.js'), now = new Date(2026, 10, 1, 12).getTime()
+  const ex = { exerciseId: 'chest_press_machine', name: '推胸', equipment: 'pin_loaded_machine', weightMeaning: 'external', repsMeaning: 'total', kind: 'work', rows: [
+    { kind: 'work', done: true, weight: 20, reps: 10, seconds: null }, { kind: 'warmup', done: true, weight: 100, reps: 10 }, { kind: 'work', done: true, skipped: true, weight: 200, reps: 10 }] }
+  const sessions = [{ id: 'a', status: 'finished', startedAt: now - 1000, finishedAt: now, exercises: [ex] },
+    { id: 'b', status: 'finished', startedAt: now - 2000, finishedAt: now, exercises: [{ ...ex, equipment: 'dumbbell', weightMeaning: 'per_dumbbell' }] },
+    { id: 'active', status: 'active', startedAt: now - 3000, exercises: [ex] }, { id: 'future', status: 'finished', startedAt: now + 86400000, exercises: [ex] }]
+  const overview = analytics.overview(sessions, now)
+  assert.equal(overview.weeklySessions, 2); assert.equal(overview.weeklyDays, 1); assert.equal(overview.weeklySets, 2)
+  assert.equal(overview.choices.length, 2); assert.equal(overview.muscleGroups.find(g => g.id === 'chest').count, 2)
+  assert.equal(overview.heatmap.flatMap(w => w.days).filter(d => d.count === 2).length, 1)
+  assert.deepEqual(clone(analytics.trend(sessions, analytics.scope(ex), 'weight', now).points.map(p => p.value)), [20])
+  const volume = analytics.trend(sessions, analytics.scope(ex), 'volume', now); assert.equal(volume.points[0].value, 200)
+  ex.rows[0].weight = 15; assert.equal(analytics.trend(sessions, analytics.scope(ex), 'weight', now).records[0].weight, 15)
+})
+
+test('assistance trends use minimum assistance, missing values never become zero and bodyweight-only reps remain visible', () => {
+  const h = harness(), analytics = h.load('miniprogram/utils/training-analytics.js'), now = Date.now()
+  const ex = { exerciseId: 'assisted_pull_up', name: '助力引体', equipment: 'assisted_machine', weightMeaning: 'assistance', repsMeaning: 'total', kind: 'work', rows: [
+    { done: true, weight: 40, reps: 8 }, { done: true, weight: 30, reps: 8 }] }
+  const history = [{ id: 'a', title: '拉日', status: 'finished', startedAt: now - 1, finishedAt: now, exercises: [ex] }]
+  assert.equal(analytics.trend(history, analytics.scope(ex), 'weight').points[0].value, 30)
+  assert.equal(analytics.trend(history, analytics.scope(ex), 'volume').points.length, 0)
+  ex.rows.forEach(r => { r.weight = null }); assert.equal(analytics.trend(history, analytics.scope(ex), 'weight').points.length, 0)
+  assert.equal(analytics.trend(history, analytics.scope(ex), 'reps').points[0].value, 8)
+})
+
+test('quick extra sets mirror superset rounds, copy only input values, keep rest deadline and roll back failures', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), item = j.start(pairedSpec()).session, [a, b] = item.exercises
+  const last = a.rows.at(-1); j.editRow(item.id, a.id, last.id, 'weight', 25); j.editRow(item.id, a.id, last.id, 'reps', 10); j.editRow(item.id, a.id, last.id, 'rir', 2)
+  j.editRow(item.id, a.id, a.rows[0].id, 'done', true); const deadline = j.readRest(item.id).deadline
+  const result = j.appendSet(item.id, a.id); assert.equal(result.exercises[0].rows.length, a.rows.length + 1); assert.equal(result.exercises[1].rows.length, b.rows.length + 1)
+  const added = result.exercises[0].rows.at(-1); assert.equal(added.weight, 25); assert.equal(added.reps, 10); assert.equal(added.done, false); assert.equal(added.rir, null)
+  assert.equal(j.readRest(item.id).deadline, deadline)
+  const before = JSON.stringify(j.session(item.id)); h.storage.safeSet = () => false; assert.throws(() => j.appendSet(item.id, a.id), /保存失败/); assert.equal(JSON.stringify(j.session(item.id)), before)
+})
+
+test('keeping the screen awake is opt-in, released on hide and unload, and rejects account or session changes', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), item = j.start(spec()).session, page = weightPage(h, item), calls = []
+  h.wx.setKeepScreenOn = args => { calls.push(args.keepScreenOn) }
+  page.onKeepAwake({ detail: { value: true } }); assert.equal(page.data.keepAwake, true); assert.equal(calls.at(-1), true)
+  page.onHide(); assert.equal(calls.at(-1), false); page.onUnload(); assert.equal(calls.at(-1), false)
+  h.setOwner('user-b'); page.fail(Error('账号已切换')); assert.equal(page.data.keepAwake, false); assert.equal(calls.at(-1), false)
+})
+
+test('mixed schedule revisions are explicitly marked and unknown formats remain untouched', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), calendar = h.load('miniprogram/utils/training-schedule.js')
+  const a = j.saveRoutine({ title: '推', exercises: [exercise()] }), b = j.saveRoutine({ title: '拉', exercises: [exercise('pull')] })
+  calendar.configure('rotation', [{ id: a.id, enabled: true, weekdays: [] }, { id: b.id, enabled: true, weekdays: [] }])
+  const routines = clone(j.read().routines); routines[0].schedule.configuredAt--
+  assert.equal(calendar.read(routines, []).incomplete, true)
+  routines[0].schedule.schemaVersion = 99; const before = JSON.stringify(routines)
+  assert.throws(() => calendar.read(routines, []), /已保留/); assert.equal(JSON.stringify(routines), before)
+})

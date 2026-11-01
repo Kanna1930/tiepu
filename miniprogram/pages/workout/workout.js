@@ -17,7 +17,7 @@ Page({
     recoveryOptions: [{ id: 'good', text: '恢复不错' }, { id: 'some', text: '有些疲劳' }, { id: 'poor', text: '影响今天训练' }, { id: 'discomfort', text: '有不适' }], feedbackTargets: [], feedbackTargetIndex: 0,
     weightEntry: '', weightTools: null, weightStepDraft: '', customStep: false, groupProgress: [], showGroupId: '',
     weightStepOptions: [...weightInput.steps.map(value => value + ' kg'), '自定义步进'],
-    expanded: '', detailed: false, resting: false, restRemaining: 0, saveText: '记录保存在本机', errorText: '', next: null, adjustmentPreview: [], nextName: '', nextNumber: 0 },
+    expanded: '', detailed: false, keepAwake: false, resting: false, restRemaining: 0, saveText: '记录保存在本机', errorText: '', next: null, adjustmentPreview: [], nextName: '', nextNumber: 0 },
   onLoad(options) {
     this._owner = journal.owner(); this.setData({ mode: mode.applyPage(this).mode })
     try {
@@ -29,7 +29,11 @@ Page({
     } catch (error) { this.setData({ errorText: error.message }) }
   },
   onReady() { this._ready = true; this.restoreRest() },
-  onShow() { this.setData({ mode: mode.applyPage(this).mode }); if (journal.owner() !== this._owner) this.fail(Error('账号已切换，请返回重新打开训练。')); else if (this._id) { this.refresh(); if (this._ready) this.restoreRest() } else if (this._spec) this.refreshPreparation() },
+  onShow() { this.setData({ mode: mode.applyPage(this).mode }); if (journal.owner() !== this._owner) this.fail(Error('账号已切换，请返回重新打开训练。')); else if (this._id) { this.refresh(); if (this._ready) this.restoreRest(); if (this.data.keepAwake) this.setScreenAwake(true) } else if (this._spec) this.refreshPreparation() },
+  onHide() { this.setScreenAwake(false) },
+  onUnload() { this.setScreenAwake(false) },
+  setScreenAwake(value) { if (typeof wx.setKeepScreenOn === 'function') wx.setKeepScreenOn({ keepScreenOn: value === true, fail: () => { if (value) this.setData({ keepAwake: false, errorText: '暂时无法保持屏幕常亮，可继续记录训练。' }) } }) },
+  onKeepAwake(event) { try { this.guard(); if (!this.data.workout || this.data.workout.status !== 'active') return; this.setData({ keepAwake: event.detail.value === true }); this.setScreenAwake(this.data.keepAwake) } catch (error) { this.fail(error) } },
   refreshPreparation(previous) {
     const past = previous || journal.finished()[0] || null
     this.setData({ specTitle: this._spec.title, previous: past, suggestion: journal.proposal(past), adjustmentPreview: journal.adjustmentPreview(this._spec, past),
@@ -58,6 +62,7 @@ Page({
   guard() { if (journal.owner() !== this._owner) throw Error('账号已切换，请返回重新打开训练。') },
   fail(error) {
     if (journal.owner() !== this._owner) {
+      this.setScreenAwake(false); this.setData({ keepAwake: false })
       const timer = this.selectComponent && this.selectComponent('#rest-timer')
       if (timer) timer.stop()
       this.setData({ workout: null, previous: null, specTitle: '', suggestion: null, next: null, summary: null, resting: false, restRemaining: 0, adjustmentState: null, adjustmentEvents: [], adjustmentPreview: [], specChanged: true, weightEntry: '', weightTools: null, weightStepDraft: '', customStep: false, groupProgress: [] })
@@ -69,6 +74,7 @@ Page({
       this.guard()
       const workout = journal.session(this._id)
       if (!workout) throw Error('训练记录不存在，请返回重新打开。')
+      if (workout.status !== 'active' && this.data.keepAwake) { this.setScreenAwake(false); this.setData({ keepAwake: false }) }
       const targets = [{ id: 'all', name: '整次训练' }, ...workout.exercises.map(ex => ({ id: ex.id, name: ex.name }))]
       const next = journal.nextRow(workout), nextExercise = next && workout.exercises.find(ex => ex.id === next.entryId)
       const displayWorkout = { ...workout, exercises: workout.exercises.map(ex => ({ ...ex, repsLabel: units.repsLabel(ex), loadText: insights.loadStats(ex).text,
@@ -87,6 +93,7 @@ Page({
     } catch (error) { this.fail(error) }
   },
   onPrepared(event) { this.setData({ prepared: event.detail.value.includes('ready') }) },
+  onAppendSet(event) { try { this.guard(); journal.appendSet(this._id, event.currentTarget.dataset.entry); this.refresh(); this.setData({ errorText: '' }); sync.syncNow() } catch (error) { this.fail(error) } },
   onStart() {
     try {
       this.guard()

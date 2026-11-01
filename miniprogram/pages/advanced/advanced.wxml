@@ -1,20 +1,65 @@
-<view class="page training-page experience-professional">
-  <view class="page-title">练好今天这一场</view>
-  <view class="body-text">记录实际表现，沿用自己的训练节奏。</view>
-  <view wx:if="{{errorText}}" class="training-error" role="alert">{{errorText}}</view>
-  <view class="training-lead">
-    <block wx:if="{{activeWorkout}}"><view class="section-title">{{activeWorkout.title}}</view><view class="muted">你有一场尚未结束的训练</view><button class="button-primary" bindtap="onResume">继续本次训练</button></block>
-    <block wx:elif="{{nextTitle}}"><view class="section-title">下一次 · {{nextTitle}}</view><view class="muted">从最早未完成的训练日接着练，一次只安排一场；也可到计划页改选。</view><button class="button-primary" bindtap="onNext">开始训练</button></block>
-    <block wx:elif="{{planComplete}}"><view class="section-title">这一轮计划已完成</view><view class="muted">到计划页选择想再练的一天，或查看自己的训练记录。</view><button class="button-primary" bindtap="onPlan">查看与选择训练日</button><button class="training-link" bindtap="onHistory">查看训练记录</button></block>
-    <block wx:else><view class="section-title">从你的课表开始</view><view class="muted">从示例模板修改，或直接创建自己的安排。</view><button class="button-primary" bindtap="onTemplate">从模板开始</button><button class="training-link" bindtap="onCreate">创建空白课表</button></block>
+<view class="page training-page experience-professional advanced-workspace">
+  <view class="page-title">训练，按你的节奏</view>
+  <view class="body-text">自主安排，每组记录，看见变化。</view>
+  <view class="advanced-tabs" role="tablist" aria-label="训练工作区">
+    <button class="advanced-tab {{section === 'train' ? 'is-active' : ''}}" data-section="train" bindtap="onSection" role="tab" aria-selected="{{section === 'train'}}">训练</button>
+    <button class="advanced-tab {{section === 'plan' ? 'is-active' : ''}}" data-section="plan" bindtap="onSection" role="tab" aria-selected="{{section === 'plan'}}">课表与排课</button>
+    <button class="advanced-tab {{section === 'progress' ? 'is-active' : ''}}" data-section="progress" bindtap="onSection" role="tab" aria-selected="{{section === 'progress'}}">我的进步</button>
   </view>
-  <view class="training-heading"><view class="section-title">我的课表</view><button class="training-link" bindtap="onCreate">新建课表</button></view>
-  <view wx:if="{{!routines.length}}" class="training-empty">还没有自定义课表。可设置动作、组数、重量记录方式和超级组。</view>
-  <button wx:if="{{!routines.length && nextTitle}}" class="training-secondary" bindtap="onTemplate">从模板创建课表</button>
-  <view wx:for="{{routines}}" wx:key="id" class="training-list-row"><button class="training-row-main" data-id="{{item.id}}" bindtap="onRoutine"><text>{{item.title}}</text><text class="muted">{{item.exercises.length}} 个动作 · 开始训练</text></button><button class="training-link" data-id="{{item.id}}" bindtap="onEdit">编辑</button></view>
-  <button class="training-secondary" bindtap="onPlan">查看或生成四周计划</button>
-  <button class="training-secondary" bindtap="onTools">配重计算 · 按手边的片来配</button>
-  <view class="training-heading"><view class="section-title">最近训练</view><button class="training-link" bindtap="onHistory">全部记录</button></view>
-  <view wx:if="{{!recent.length}}" class="training-empty">完成一场训练后，这里会留下你的实际表现。</view>
-  <button wx:for="{{recent}}" wx:key="id" class="training-row-main training-history-row" data-id="{{item.id}}" bindtap="onOpen"><text>{{item.title}}</text><text class="muted">{{item.work}} 个正式组 · 已记录 {{item.done}} / {{item.total}} 组</text></button>
+  <view wx:if="{{errorText}}" class="training-error" role="alert">{{errorText}}</view>
+  <view wx:if="{{schedule.incomplete}}" class="training-error" role="status">部分课表的排课版本尚未一致。请到历史与云端备份中同步并处理冲突，或重新设置排课；现有记录仍保留。</view>
+  <block wx:if="{{section === 'train'}}">
+    <view class="training-lead">
+      <block wx:if="{{activeWorkout}}"><view class="section-title">{{activeWorkout.title}}</view><view class="muted">进行中的训练 · 原记录与休息进度都在</view><button class="button-primary" bindtap="onResume">继续本次训练</button></block>
+      <block wx:elif="{{schedule.next}}"><view class="training-caption">{{schedule.nextLabel}}</view><view class="section-title">{{schedule.next.title}}</view><view class="muted">{{schedule.mode === 'rotation' ? '按顺序轮换；完整完成正式组后才推进下一份。' : '按你设置的训练日安排，随时可从课表另选。'}}</view><button class="button-primary" bindtap="onResume">开始这份训练</button></block>
+      <block wx:elif="{{nextTitle}}"><view class="section-title">{{nextTitle}}</view><view class="muted">原四周计划仍可继续，也可以改用自己的课表。</view><button class="button-primary" bindtap="onNext">继续计划训练</button></block>
+      <block wx:else><view class="section-title">今天，练哪一份？</view><view class="muted">挑选成套课表，或自己安排动作与训练日。</view><button class="button-primary" data-section="plan" bindtap="onSection">选择课表，开始排课</button><button class="training-link" bindtap="onCreate">自己创建课表</button></block>
+    </view>
+    <view class="advanced-week" aria-label="本周训练日历"><button wx:for="{{schedule.week}}" wx:key="key" class="advanced-day {{item.today ? 'is-today' : ''}}" data-section="plan" bindtap="onSection" aria-label="{{item.label}}，{{item.count}}场训练"><text>{{item.label}}</text><text class="advanced-day-number">{{item.day}}</text><text class="advanced-day-status">{{item.count ? '已练' : item.items.length ? '有安排' : '—'}}</text></button></view>
+    <view class="advanced-week-summary"><text>本周 {{overview.weeklyDays || 0}} 天训练</text><text>{{overview.weeklySets || 0}} 个正式组</text><button class="training-link" data-section="progress" bindtap="onSection">查看变化</button></view>
+    <view class="advanced-utilities"><button class="training-link" bindtap="onTools">配重计算</button><button class="training-link" bindtap="onHistory">历史与云端备份</button></view>
+    <view class="training-heading"><view class="section-title">最近训练</view><button class="training-link" bindtap="onHistory">全部记录</button></view>
+    <view wx:if="{{!recent.length}}" class="training-empty">完成第一场训练后，这里会留下你的真实表现。进步页会逐次积累数据。</view>
+    <button wx:for="{{recent}}" wx:key="id" class="training-row-main training-history-row" data-id="{{item.id}}" bindtap="onOpen"><text>{{item.title}}</text><text class="muted">{{item.work}} 个正式组 · 已记录 {{item.done}} / {{item.total}} 组</text></button>
+    <view wx:if="{{routines.length}}" class="training-heading"><view class="section-title">随时开练</view><button class="training-link" data-section="plan" bindtap="onSection">管理课表</button></view>
+    <button wx:for="{{routines}}" wx:key="id" class="training-row-main training-history-row" data-id="{{item.id}}" bindtap="onRoutine"><text>{{item.title}}</text><text class="muted">{{item.exercises.length}} 个动作 · 开始训练</text></button>
+  </block>
+  <block wx:elif="{{section === 'plan'}}">
+    <view class="training-heading"><view class="section-title">我的训练安排</view><button wx:if="{{routines.length}}" class="training-link" bindtap="onScheduleEdit">{{schedule.mode === 'manual' ? '设置排课' : '修改排课'}}</button></view>
+    <view class="training-caption">{{schedule.mode === 'rotation' ? '依次轮换 · 不被星期打断，完整完成正式组后推进' : schedule.mode === 'weekly' ? '按周排课 · 一周从周一开始' : '自由训练 · 选择任何一份课表开练'}}</view>
+    <view wx:if="{{schedule.mode === 'weekly' && !editingSchedule}}" class="advanced-week"><button wx:for="{{schedule.week}}" wx:key="key" class="advanced-day {{item.key === selectedDay ? 'is-today' : ''}}" data-day="{{item.key}}" bindtap="onDay" aria-pressed="{{item.key === selectedDay}}"><text>{{item.label}}</text><text class="advanced-day-number">{{item.day}}</text><text class="advanced-day-status">{{item.items.length ? item.items.length + '份' : '休息'}}</text></button></view>
+    <block wx:if="{{schedule.mode === 'weekly' && !editingSchedule}}"><view class="training-caption">{{selectedDay}}</view><view wx:if="{{!dayItems.length}}" class="training-empty">这一天没有安排。可以休息，也可从下方自由选择。</view><button wx:for="{{dayItems}}" wx:key="id" class="training-row-main training-history-row" data-id="{{item.id}}" bindtap="onRoutine"><text>{{item.title}}</text><text class="muted">{{item.complete ? '本日已完整完成 · 仍可再次训练' : '开始本日安排'}}</text></button></block>
+    <view wx:if="{{schedule.mode === 'rotation' && !editingSchedule}}" class="training-note"><view wx:for="{{schedule.rotation}}" wx:key="id">{{index + 1}}. {{item.title}}{{schedule.next.id === item.id ? ' · 下一份' : ''}}</view></view>
+    <view wx:if="{{editingSchedule}}" class="advanced-editor" id="schedule-editor">
+      <view class="training-exercise-title">怎样安排这些课表？</view>
+      <view class="advanced-tabs"><button class="advanced-tab {{scheduleMode === 'rotation' ? 'is-active' : ''}}" data-mode="rotation" bindtap="onScheduleMode">依次轮换</button><button class="advanced-tab {{scheduleMode === 'weekly' ? 'is-active' : ''}}" data-mode="weekly" bindtap="onScheduleMode">按周排课</button><button class="advanced-tab {{scheduleMode === 'manual' ? 'is-active' : ''}}" data-mode="manual" bindtap="onScheduleMode">自由训练</button></view>
+      <view class="training-caption">{{scheduleMode === 'rotation' ? '只移动顺序，不改动作内容。保存后从第一份重新轮换；部分完成不会自动推进。' : scheduleMode === 'weekly' ? '选中课表，再选择每周训练日。同一天可排多份课表。' : '不推荐固定训练日，自己选择每次练什么。'}}</view>
+      <view wx:for="{{scheduleDraft}}" wx:key="id" wx:for-item="draft" class="advanced-draft-row"><view class="training-list-row"><button class="training-row-main" data-id="{{draft.id}}" bindtap="onScheduleToggle" aria-pressed="{{draft.enabled}}"><text>{{draft.title}}</text><text class="muted">{{draft.enabled ? '已加入安排 · 点此移出' : '未加入安排 · 点此加入'}}</text></button><block wx:if="{{scheduleMode === 'rotation'}}"><button class="training-link" data-id="{{draft.id}}" data-direction="-1" bindtap="onScheduleMove" disabled="{{index === 0}}">上移</button><button class="training-link" data-id="{{draft.id}}" data-direction="1" bindtap="onScheduleMove" disabled="{{index === scheduleDraft.length - 1}}">下移</button></block></view><view wx:if="{{scheduleMode === 'weekly' && draft.enabled}}" class="advanced-week advanced-day-picker"><button wx:for="{{draft.days}}" wx:key="day" wx:for-item="day" class="advanced-day {{day.selected ? 'is-today' : ''}}" data-id="{{draft.id}}" data-day="{{day.day}}" bindtap="onScheduleDay" aria-pressed="{{day.selected}}">{{day.label}}</button></view></view>
+      <button class="button-primary" bindtap="onScheduleSave">保存排课</button><button class="training-link" bindtap="onScheduleCancel">取消修改</button>
+    </view>
+    <view class="training-heading"><view class="section-title">我的课表</view><button class="training-link" bindtap="onCreate">新建课表</button></view>
+    <view wx:if="{{!routines.length}}" class="training-empty">还没有课表。从下方成套模板开始，或新建自己的安排。</view>
+    <view wx:for="{{routines}}" wx:key="id" class="training-list-row"><button class="training-row-main" data-id="{{item.id}}" bindtap="onRoutine"><text>{{item.title}}</text><text class="muted">{{item.exercises.length}} 个动作 · 开始训练</text></button><button class="training-link" data-id="{{item.id}}" bindtap="onEdit">编辑</button></view>
+    <view class="training-heading"><view class="section-title">成套训练模板</view></view><view class="training-caption">可编辑的结构示例，不是个人评估结果。不会填入起始重量或自动加重；加入后可修改动作、组次与休息。</view>
+    <view wx:for="{{programmeChoices}}" wx:key="id" class="advanced-programme"><view class="training-exercise-title">{{item.title}}</view><view class="training-caption">{{item.description}}</view><button class="training-secondary" data-id="{{item.id}}" bindtap="onProgramme" disabled="{{item.installed}}">{{item.installed ? '已加入我的课表' : '加入这套课表'}}</button></view>
+    <view class="advanced-utilities"><button class="training-link" bindtap="onTemplate">单份器械模板</button><button class="training-link" bindtap="onPlan">四周计划</button></view><view class="training-caption">排课随课表一起保存在本机。登录并同意训练记录备份后，使用“历史与云端备份”同步；等待备份时会继续保留本机版本。</view>
+  </block>
+  <block wx:elif="{{section === 'progress'}}">
+    <view class="training-heading"><view class="section-title">这一周，练了什么</view><button class="training-link" bindtap="onHistory">全部记录</button></view>
+    <view class="advanced-stats"><view><text class="advanced-stat-value">{{overview.weeklyDays || 0}}</text><text>训练天数</text></view><view><text class="advanced-stat-value">{{overview.weeklySessions || 0}}</text><text>结束场次</text></view><view><text class="advanced-stat-value">{{overview.weeklySets || 0}}</text><text>完成正式组</text></view></view>
+    <view class="training-caption">按本设备日期，从周一开始统计已结束场次；部分完成只计实际完成组。</view>
+    <view class="training-heading"><view class="section-title">近 12 周训练日历</view></view><view class="advanced-heatmap"><view class="advanced-heatmap-labels"><text>一</text><text>二</text><text>三</text><text>四</text><text>五</text><text>六</text><text>日</text></view><view wx:for="{{overview.heatmap}}" wx:key="id" class="advanced-heatmap-week"><view wx:for="{{item.days}}" wx:for-item="day" wx:key="key" class="advanced-heatmap-cell heat-{{day.level}} {{day.future ? 'heat-future' : ''}}" aria-label="{{day.label}}" /></view></view><view class="training-caption">每格一天 · 颜色表示 0／1／2／3 场及以上 · 共 {{overview.totalSessions || 0}} 场历史训练</view>
+    <view class="training-heading"><view class="section-title">本周涉及的肌群</view></view><view wx:if="{{!overview.muscleGroups.length}}" class="training-empty">本周暂无能对应到动作库的已完成正式组。</view><view class="advanced-muscles"><view wx:for="{{overview.muscleGroups}}" wx:key="id" class="advanced-muscle"><text>{{item.name}}</text><text>{{item.count}} 组</text></view></view><view class="training-caption">按动作库标注统计涉及组数；复合动作会计入多个肌群，不能相加为训练总组数，也不代表疲劳或恢复程度。</view>
+    <view class="training-heading"><view class="section-title">动作趋势与个人纪录</view></view>
+    <view wx:if="{{!overview.choices.length}}" class="training-empty">完成正式组后，选择动作即可查看逐次变化。这里会显示你的真实记录，不预填示例数据。</view>
+    <block wx:else><picker range="{{overview.choices}}" range-key="label" value="{{progressIndex}}" bindchange="onProgressChoice"><view class="training-secondary advanced-choice">{{overview.choices[progressIndex].label}} · 点击切换</view></picker>
+      <view class="advanced-tabs"><button wx:for="{{metricChoices}}" wx:key="id" class="advanced-tab {{progressMetric === item.id ? 'is-active' : ''}}" data-metric="{{item.id}}" bindtap="onProgressMetric">{{item.label}}</button></view>
+      <view class="training-caption">{{progressMetric === 'volume' ? '只纳入重量、次数和口径完整的已完成正式组；每只哑铃或每侧次数不自动翻倍，额外负重不含体重，助力不计算记录量。' : '每场已结束训练的正式组' + (progressMetric === 'weight' ? '最大记录重量；助力器械取最小助力。' : progressMetric === 'reps' ? '最大记录次数。' : '最长记录时长。')}}不同器械、重量与次数口径分别查看。</view>
+      <view wx:if="{{!progressTrend.points.length}}" class="training-empty">这个指标还没有有效记录。未填写的值不会当成 0。</view>
+      <button wx:for="{{progressTrend.points}}" wx:key="id" class="advanced-trend-row" data-id="{{item.id}}" bindtap="onOpen"><view class="advanced-trend-label"><text>{{item.date}}</text><text>{{item.value}} {{progressTrend.unit}}</text></view><view class="advanced-trend-track"><view class="advanced-trend-bar" style="width: {{item.percent}}%" /></view></button>
+      <view wx:if="{{progressTrend.points.length}}" class="training-caption">{{progressTrend.changeText}} · 展示最近 {{progressTrend.points.length}} / {{progressTrend.count}} 次有效记录。点击一行查看原场次。</view><view class="training-caption">{{progressTrend.directionText}}</view>
+      <view class="training-exercise-title">同次数纪录</view><view wx:if="{{!progressTrend.records.length}}" class="training-empty">尚无口径完整、同时填写重量与正次数的正式组纪录。</view>
+      <button wx:for="{{progressTrend.records}}" wx:key="id" class="training-row-main training-history-row" data-id="{{item.sessionId}}" bindtap="onOpen"><text>{{item.weight}} kg × {{item.reps}} 次</text><text class="muted">{{item.label}} · {{item.date}}</text></button>
+    </block>
+  </block>
 </view>

@@ -1,0 +1,17 @@
+{
+  "verifiedAt": "2026-11-01T02:27:02.643Z",
+  "syntheticLocalData": true,
+  "cloudWrites": false,
+  "physicalDevices": 0,
+  "programmeInstallIdempotent": true,
+  "weeklyScheduleSaved": true,
+  "sevenDayControlsFit": true,
+  "rotationOrderSaved": true,
+  "quickExtraSet": true,
+  "progressFromRealModuleFacts": true,
+  "metricSwitchWorks": true,
+  "accountIsolation": true,
+  "success": true,
+  "entireOriginalStorageRestored": true,
+  "nativeModalRestored": true
+}

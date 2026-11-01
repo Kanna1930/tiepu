@@ -1,1 +1,38 @@
 @import "../../styles/training.wxss";
+.advanced-workspace .page-title { font-size: 48rpx; }
+.advanced-tabs { display: flex; gap: 4rpx; padding: 6rpx; margin: 28rpx 0 20rpx; background: var(--control-bg); border-radius: var(--radius-control); }
+.advanced-tab { flex: 1; min-width: 0 !important; margin: 0; padding: 16rpx 6rpx; font-size: 25rpx; line-height: 1.5; color: var(--text-muted); background: transparent; border-radius: var(--radius-control); }
+.advanced-tab.is-active { background: var(--card-bg); color: var(--text-accent); font-weight: 650; }
+.advanced-week { display: flex; gap: 6rpx; margin: 22rpx 0; }
+.advanced-day { display: flex; flex: 1; flex-direction: column; gap: 8rpx; align-items: center; min-width: 0 !important; width: 0 !important; margin: 0; padding: 16rpx 0; background: transparent; color: var(--text-muted); font-size: 21rpx; line-height: 1.5; border-radius: var(--radius-control); }
+.advanced-day.is-today { background: var(--accent-soft); color: var(--text-accent); }
+.advanced-day-number { color: var(--text-primary); font-size: 31rpx; font-weight: 650; }
+.advanced-day-status { font-size: 19rpx; }
+.advanced-week-summary { display: flex; flex-wrap: wrap; gap: 8rpx 20rpx; align-items: center; color: var(--text-muted); font-size: 24rpx; }
+.advanced-week-summary .training-link { margin-left: auto; }
+.advanced-utilities { display: flex; flex-wrap: wrap; gap: 12rpx; margin: 20rpx 0 28rpx; padding-bottom: 20rpx; border-bottom: 1rpx solid var(--line-soft); }
+.advanced-utilities .training-link { padding-left: 0; }
+.advanced-editor { margin: 24rpx 0 40rpx; padding: 24rpx; border-radius: var(--radius-control); background: var(--card-bg); }
+.advanced-draft-row { padding: 10rpx 0; }
+.advanced-day-picker .advanced-day { min-height: 44px; justify-content: center; background: var(--control-bg); }
+.advanced-day-picker .advanced-day.is-today { background: var(--accent-soft); }
+.advanced-programme { padding: 24rpx 0; border-bottom: 1rpx solid var(--line-soft); }
+.advanced-programme .training-secondary { margin: 16rpx 0 4rpx; }
+.advanced-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20rpx; margin: 24rpx 0; }
+.advanced-stats > view { display: flex; flex-direction: column; gap: 8rpx; font-size: 23rpx; color: var(--text-muted); }
+.advanced-stat-value { color: var(--text-primary); font-size: 42rpx; font-weight: 650; font-variant-numeric: tabular-nums; }
+.advanced-heatmap { display: flex; gap: 8rpx; margin: 24rpx 0 12rpx; }
+.advanced-heatmap-labels { width: 24rpx; flex: 0 0 24rpx; display: grid; grid-template-rows: repeat(7, 24rpx); gap: 8rpx; font-size: 18rpx; line-height: 24rpx; color: var(--text-muted); }
+.advanced-heatmap-week { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8rpx; }
+.advanced-heatmap-cell { height: 24rpx; background: var(--control-bg); }
+.advanced-heatmap-cell.heat-1 { background: var(--accent-soft); }
+.advanced-heatmap-cell.heat-2 { background: var(--text-accent); opacity: .55; }
+.advanced-heatmap-cell.heat-3 { background: var(--text-accent); }
+.advanced-heatmap-cell.heat-future { opacity: .25; }
+.advanced-muscles { display: flex; flex-wrap: wrap; gap: 12rpx; }
+.advanced-muscle { display: flex; gap: 16rpx; padding: 12rpx 18rpx; background: var(--control-bg); border-radius: 16rpx; font-size: 24rpx; color: var(--text-body); }
+.advanced-choice { text-align: left; justify-content: flex-start; }
+.advanced-trend-row { display: block; width: 100%; padding: 18rpx 0; background: transparent; color: var(--text-body); margin: 0; text-align: left; }
+.advanced-trend-label { display: flex; justify-content: space-between; gap: 16rpx; font-size: 24rpx; font-variant-numeric: tabular-nums; }
+.advanced-trend-track { height: 12rpx; background: var(--control-bg); margin-top: 12rpx; overflow: hidden; }
+.advanced-trend-bar { height: 100%; background: var(--text-accent); }
