@@ -1,4 +1,4 @@
-<view class="page assessment-page">
+<view class="page assessment-page simple-page">
   <view class="page-title">体态评估</view>
   <view class="body-text assessment-intro">本地立即生成四周计划，主动登录后可云端备份。</view>
   <view class="step-track">

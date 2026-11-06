@@ -1,7 +1,7 @@
-<view class="page">
+<view class="page simple-page">
   <view class="tab-content">
   <view class="page-title" animation="{{tabContentAnimation}}">我的</view>
-  <view class="card flex-row profile-card">
+  <view wx:if="{{loggedIn || restoring}}" class="card flex-row profile-card">
     <view class="profile-avatar-frame">
       <image wx:if="{{avatarPath && !restoring}}" class="avatar-image {{avatarReady ? 'feed-reveal-avatar' : 'feed-media-pending'}}" src="{{avatarPath}}" mode="aspectFill" data-src="{{avatarPath}}" bindload="onAvatarLoad" binderror="onAvatarError" />
       <view wx:if="{{!restoring && !avatarPath}}" class="avatar-placeholder flex-center {{profileArrival ? 'feed-reveal-avatar' : ''}}">G</view>
@@ -13,8 +13,8 @@
     </view>
   </view>
   <view wx:if="{{!loggedIn}}" class="card">
-    <view class="section-title">{{restoring ? '正在恢复上次登录' : '登录，保存你的训练计划'}}</view>
-    <view class="body-text">首次登录由你主动确认。之后会验证并恢复已授权的登录状态，不获取手机号，也不会静默读取微信头像和昵称。</view>
+    <view class="section-title">{{restoring ? '正在恢复上次登录' : '登录并备份计划'}}</view>
+    <view class="body-text">登录后可备份计划，头像昵称由你主动设置。</view>
     <checkbox-group wx:if="{{!restoring}}" bindchange="onConsentChange">
       <label class="login-consent"><checkbox class="consent-check" value="agree" checked="{{consent}}" disabled="{{busy}}" color="{{accentColor}}" /><text class="consent-copy">同意使用微信身份标识（OPENID）绑定账号，并将本机训练档案及计划备份到当前云环境。未登录仍可使用本地教学和评估。</text></label>
     </checkbox-group>
@@ -22,17 +22,20 @@
     <view wx:else class="muted login-note">正在安全核对本机保存的登录状态…</view>
     <view wx:if="{{!restoring}}" class="muted login-note">退出登录会清除本机登录状态；关闭小程序不会退出。</view>
   </view>
-  <view wx:if="{{loggedIn}}" class="card">
-    <view class="section-title">个人资料</view>
+  <view wx:if="{{loggedIn}}">
+    <button class="compact-disclosure" bindtap="onAccountDetails" aria-expanded="{{accountDetails}}"><text>账号与个人资料</text><text>{{accountDetails ? '收起' : '管理'}}</text></button><block wx:if="{{accountDetails}}">
     <view class="muted login-note">{{syncText || '登录后可备份与恢复个人训练计划'}}</view>
     <view class="body-text">头像和昵称由你选择、填写，仅保存在本机，不上传云端；不会影响训练档案。</view>
     <button class="button-secondary {{busy ? 'is-disabled' : ''}}" bindtap="onEditProfile" disabled="{{busy}}">设置头像与昵称</button>
     <button class="logout-button" bindtap="onLogout" disabled="{{busy || saving}}">退出登录</button>
+    </block>
   </view>
   <view wx:if="{{errorText && !editing}}" class="login-error">{{errorText}}</view>
-  <view class="card"><view class="section-title">训练模式</view><view class="body-text">当前：{{experienceMode === 'B' ? '进阶训练' : '新手引导'}}。切换后，计划和记录仍然保留。</view><button class="button-secondary" bindtap="onSwitchMode">切换训练模式</button><button class="button-secondary" bindtap="onTrainingHistory">训练记录与历史备份</button></view>
-  <view wx:if="{{loggedIn}}" class="card"><view class="section-title">个人计划云端备份</view><view class="body-text" role="status">{{backupText}}</view><view class="muted login-note">登录只代表身份验证成功。下方会保存计划，再从云端重新读取并核对；训练场次与反馈在训练记录页单独开启备份。</view><button class="button-secondary" bindtap="onVerifyBackup" loading="{{verifyingBackup}}" disabled="{{verifyingBackup || busy}}">立即备份并核验云端计划</button></view>
-  <view class="card"><view class="section-title">隐私与服务说明</view><view class="body-text">提供一般健身器械教学与训练计划参考，不提供医疗诊疗服务。微信身份用于账号隔离，头像昵称仅存本机。</view><button class="button-secondary" bindtap="onOpenPrivacy">查看隐私保护指引</button></view>
+  <button class="settings-row" bindtap="onSwitchMode"><text>训练模式</text><text class="muted">{{experienceMode === 'B' ? '进阶训练' : '新手引导'}} · 切换</text></button>
+  <button class="settings-row" bindtap="onTrainingHistory"><text>训练记录与备份</text><text class="muted">查看</text></button>
+  <block wx:if="{{loggedIn}}"><button class="settings-row" bindtap="onVerifyBackup" loading="{{verifyingBackup}}" disabled="{{verifyingBackup || busy}}"><text>备份并核验计划</text><text class="muted">云端</text></button><view class="muted login-note" role="status">{{backupText}}</view></block>
+  <button class="settings-row" bindtap="onOpenPrivacy"><text>隐私保护指引</text><text class="muted">查看</text></button>
+  <button class="compact-disclosure" bindtap="onServiceDetails" aria-expanded="{{serviceDetails}}"><text>服务与备份说明</text><text>{{serviceDetails ? '收起' : '展开'}}</text></button><view wx:if="{{serviceDetails}}" class="compact-help">提供一般健身器械教学与训练计划参考，不提供医疗诊疗服务。微信身份用于账号隔离，头像昵称仅存本机。切换模式保留计划与记录。登录只代表身份验证成功；核验计划会保存后重新从云端读取，训练场次与反馈需单独同意备份。首次登录由你确认，之后恢复已授权的登录状态，不读取手机号。</view>
   </view>
 </view>
 <feed-skeleton id="feed-skeleton" />

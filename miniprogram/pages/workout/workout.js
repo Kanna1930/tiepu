@@ -17,7 +17,7 @@ Page({
     recoveryOptions: [{ id: 'good', text: '恢复不错' }, { id: 'some', text: '有些疲劳' }, { id: 'poor', text: '影响今天训练' }, { id: 'discomfort', text: '有不适' }], feedbackTargets: [], feedbackTargetIndex: 0,
     weightEntry: '', weightTools: null, weightStepDraft: '', customStep: false, groupProgress: [], showGroupId: '',
     weightStepOptions: [...weightInput.steps.map(value => value + ' kg'), '自定义步进'],
-    expanded: '', detailed: false, keepAwake: false, resting: false, restRemaining: 0, saveText: '记录保存在本机', errorText: '', next: null, adjustmentPreview: [], nextName: '', nextNumber: 0 },
+    expanded: '', infoEntry: '', showSessionOptions: false, detailed: false, keepAwake: false, resting: false, restRemaining: 0, saveText: '记录保存在本机', errorText: '', next: null, adjustmentPreview: [], nextName: '', nextNumber: 0 },
   onLoad(options) {
     this._owner = journal.owner(); this.setData({ mode: mode.applyPage(this).mode })
     try {
@@ -208,6 +208,8 @@ Page({
   onAdjustmentSource(event) { try { this.guard(); wx.navigateTo({ url: '/pages/workout/workout?id=' + encodeURIComponent(event.currentTarget.dataset.id) }) } catch (error) { this.fail(error) } },
   onTeaching(event) { const id = event.currentTarget.dataset.id; this.setData({ expanded: this.data.expanded === id ? '' : id }) },
   onDetails() { this.setData({ detailed: !this.data.detailed }) },
+  onSessionOptions() { this.setData({ showSessionOptions: !this.data.showSessionOptions }) },
+  onExerciseInfo(event) { const entry = event.currentTarget.dataset.entry; this.setData({ infoEntry: this.data.infoEntry === entry ? '' : entry }) },
   onGroupProgress(event) { const id = event.currentTarget.dataset.id; this.setData({ showGroupId: this.data.showGroupId === id ? '' : id }) },
   weightContext() {
     this.guard()

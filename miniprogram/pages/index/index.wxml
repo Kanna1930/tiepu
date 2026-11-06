@@ -1,8 +1,7 @@
-<view class="page lens-page">
+<view class="page lens-page simple-page">
   <view class="tab-content">
   <view class="lens-header" animation="{{tabContentAnimation}}">
-    <view class="lens-kicker">GymGuide · 器械教学</view>
-    <view class="lens-title">{{cameraUnavailable ? '相机暂不可用' : '器械不会用？'}}<text wx:if="{{!cameraUnavailable}}" class="title-second-line">拍一下就懂。</text></view>
+    <view class="lens-title">{{cameraUnavailable ? '相机暂不可用' : '拍照找器械'}}</view>
   </view>
 
   <view wx:if="{{trainingEntry.activeWorkout || trainingEntry.nextLocation || trainingEntry.planComplete}}" class="home-training-entry">
@@ -56,8 +55,8 @@
     <view class="follow-entry-copy"><view class="follow-entry-title">谭成义 · 跟练专栏</view><view class="follow-entry-summary">推、拉、腿 · 逐组记录与休息计时</view></view><view class="follow-entry-action">开始跟练<view class="follow-entry-arrow" aria-hidden="true"></view></view>
   </navigator>
   <view class="quick-entries">
-    <navigator class="quick-entry assessment-entry" url="/pages/assessment/assessment"><view class="quick-title">找到你的训练节奏<text class="entry-arrow">›</text></view><text class="quick-copy">四步评估 · 四周计划</text></navigator>
-    <navigator class="quick-entry beginner-entry" url="/pages/beginner/beginner"><view class="quick-title">第一次进健身房<text class="entry-arrow">›</text></view><text class="quick-copy">按部位查看教学视频</text></navigator>
+    <navigator class="quick-entry assessment-entry" url="/pages/assessment/assessment"><view class="quick-title">制定计划</view><text class="quick-copy">四步评估</text></navigator>
+    <navigator class="quick-entry beginner-entry" url="/pages/beginner/beginner"><view class="quick-title">新手教学</view><text class="quick-copy">按部位查动作</text></navigator>
   </view>
   <button class="lens-info" bindtap="onLensInfo"><text>使用说明与照片用途</text></button>
   </view>

@@ -1,7 +1,8 @@
 // Real DevTools UI, synthetic local account only; no cloud writes or personal record edits.
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict'), crypto = require('node:crypto')
 const { connect } = require('./miniapp-probe.cjs')
-const root = path.resolve(__dirname, '..'), qa = 'qa-advanced-workspace-20261101', folder = path.join(root, '.impeccable/review/advanced-workspace')
+const compact = process.argv.includes('--compact')
+const root = path.resolve(__dirname, '..'), qa = 'qa-advanced-workspace-20261101', folder = path.join(root, '.impeccable/review', compact ? 'ui-simplified' : 'advanced-workspace')
 const privateFolder = path.resolve(process.env.TIEPU_STAGE6_PRIVATE_DIR || ''), relative = path.relative(root, privateFolder)
 if (!process.env.TIEPU_STAGE6_PRIVATE_DIR || !relative || !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative)) throw Error('Set a private folder outside the project')
 const pause = () => new Promise(resolve => setTimeout(resolve, 500)), event = data => ({ currentTarget: { dataset: data } })
@@ -25,6 +26,11 @@ async function main() {
     await route('/pages/shell/shell'); let s = await data(); assert.equal(s.routines.length, 0); await capture('empty-training')
     await panel('onSection', event({ section: 'plan' })); await panel('onProgramme', event({ id: 'ppl' })); s = await data()
     assert.equal(s.routines.length, 3); await panel('onProgramme', event({ id: 'ppl' })); assert.equal((await data()).routines.length, 3)
+    if (compact) {
+      const templateCount = () => app.evaluate(() => new Promise(resolve => wx.createSelectorQuery().in(getCurrentPages().slice(-1)[0].selectComponent('#panel-0')).selectAll('.advanced-programme').boundingClientRect().exec(r => resolve(r[0].length))))
+      assert.equal(await templateCount(), 0); await panel('onDisclosure', event({ key: 'showTemplates' })); assert.equal(await templateCount(), 4); await panel('onDisclosure', event({ key: 'showTemplates' }))
+      report.templateDisclosureWorks = true
+    }
     report.programmeInstallIdempotent = true; await capture('programme-routines')
     await panel('onScheduleEdit'); await panel('onScheduleMode', event({ mode: 'weekly' }))
     const weekday = (new Date().getDay() + 6) % 7 + 1
@@ -35,6 +41,16 @@ async function main() {
     assert.equal(bounds[1].length, 7); assert.ok(bounds[1].every(r => r.right <= bounds[0].right + 1 && r.left >= bounds[0].left - 1), 'Week controls overflow their container'); report.sevenDayControlsFit = true
     await panel('onScheduleEdit'); await panel('onScheduleMode', event({ mode: 'rotation' })); await panel('onScheduleMove', event({ id: s.routines[1].id, direction: -1 })); await panel('onScheduleSave')
     s = await data(); assert.equal(s.schedule.next.id, s.routines[1].id); report.rotationOrderSaved = true
+    if (compact) {
+      await route('/pages/routine/routine?id=' + s.routines[0].id)
+      let editor = await app.evaluate(() => getCurrentPages().slice(-1)[0].data)
+      assert.equal(!!editor.exercises[0].advancedOpen, false); await capture('routine-editor')
+      await method('onAdvanced', event({ index: 0 })); editor = await app.evaluate(() => getCurrentPages().slice(-1)[0].data); assert.equal(editor.exercises[0].advancedOpen, true)
+      await method('onSave'); await pause(); report.editorDisclosureWorks = true
+      const flags = await app.evaluate(qa => wx.getStorageSync('TRAINING_JOURNAL_V1_' + qa).routines.some(r => r.exercises.some(ex => ex.advancedOpen !== undefined)), qa)
+      assert.equal(flags, false); report.viewFlagsNotPersisted = true
+      await route('/pages/shell/shell')
+    }
     await panel('onSection', event({ section: 'train' })); await capture('training-home'); await panel('onResume'); await pause()
     await method('onPrepared', { detail: { value: ['ready'] } }); await method('onStart')
     const active = await app.evaluate(() => getCurrentPages().slice(-1)[0].data.workout), ex = active.exercises[0], row = ex.rows.at(-1)
@@ -43,6 +59,12 @@ async function main() {
     let current = await app.evaluate(() => getCurrentPages().slice(-1)[0].data.workout)
     assert.equal(current.exercises[0].rows.length, ex.rows.length + 1); assert.equal(current.exercises[0].rows.at(-1).weight, 25); assert.equal(current.exercises[0].rows.at(-1).done, false)
     report.quickExtraSet = true; await capture('quick-record')
+    if (compact) {
+      assert.equal(await app.evaluate(() => getCurrentPages().slice(-1)[0].data.showSessionOptions), false)
+      await method('onSessionOptions'); assert.equal(await app.evaluate(() => getCurrentPages().slice(-1)[0].data.showSessionOptions), true); await method('onSessionOptions')
+      await method('onExerciseInfo', event({ entry: ex.id })); assert.equal(await app.evaluate(() => getCurrentPages().slice(-1)[0].data.infoEntry), ex.id); await method('onExerciseInfo', event({ entry: ex.id }))
+      report.trainingDisclosuresWork = true
+    }
     await app.send('App.mockWxMethod', { method: 'showModal', result: { confirm: true, cancel: false } })
     await method('onToggle', event({ entry: ex.id, row: row.id })); await method('onFinish'); await pause()
     current = await app.evaluate(() => getCurrentPages().slice(-1)[0].data.workout); assert.equal(current.status, 'finished')
@@ -53,8 +75,26 @@ async function main() {
     }, qa, current.id)
     await route('/pages/shell/shell'); await panel('onSection', event({ section: 'progress' })); s = await data()
     assert.equal(s.overview.totalSessions, 6); assert.ok(s.overview.choices.length >= 3); assert.ok(s.progressTrend.points.length > 1)
-    report.progressFromRealModuleFacts = true; await capture('progress-overview'); await capture('exercise-trend', 700)
+    report.progressFromRealModuleFacts = true; await capture('progress-overview'); await capture('exercise-trend', compact ? 350 : 700)
+    if (compact) {
+      assert.equal(s.showDistribution, false); await panel('onDisclosure', event({ key: 'showDistribution' })); assert.equal((await data()).showDistribution, true); await capture('training-distribution')
+      await panel('onDisclosure', event({ key: 'showDistribution' })); await panel('onDisclosure', event({ key: 'showStatsHelp' })); assert.equal((await data()).showStatsHelp, true); await panel('onDisclosure', event({ key: 'showStatsHelp' }))
+      report.progressDisclosuresWork = true
+    }
     await panel('onProgressMetric', event({ metric: 'volume' })); assert.equal((await data()).progressTrend.metric, 'volume'); report.metricSwitchWorks = true
+    if (compact) {
+      await method('selectTab', 3); await pause(); await capture('account')
+      await app.evaluate(() => getCurrentPages().slice(-1)[0].selectComponent('#panel-3').onServiceDetails())
+      assert.equal(await app.evaluate(() => getCurrentPages().slice(-1)[0].selectComponent('#panel-3').data.serviceDetails), true); report.accountDisclosureWorks = true
+      await method('selectTab', 2); await pause(); await capture('library')
+      const { generatePersonalizedPlan } = require('../miniprogram/skills/lzheng-fitness')
+      const plan = generatePersonalizedPlan({ height: 175, weight: 70, gender: 'male', fitness_level: 'beginner', primary_goal: 'general_fitness', duration_minutes: 45, days_per_week: 3, training_mode: 'full_body', training_environment: 'gym', daily_activity: 'mixed', posture_issues: [] })
+      await app.evaluate(plan => wx.setStorageSync('CURRENT_USER_PLAN', plan), plan)
+      await method('selectTab', 1); await pause(); await capture('plan')
+      await method('onChooseMode', event({ mode: 'A' })); await pause(); await method('selectTab', 0); await pause(); await capture('beginner-home')
+      assert.equal(await app.evaluate(() => getCurrentPages().slice(-1)[0].data.experienceMode), 'A'); report.beginnerTeachingRetained = true
+      await method('onChooseMode', event({ mode: 'B' })); await pause(); await method('selectTab', 0); await pause()
+    }
     await app.evaluate(qa => wx.setStorageSync('USER_OPENID', qa + '-other'), qa); await panel('refreshTrainingEntry'); s = await data()
     assert.equal(s.overview.totalSessions, 0); assert.equal(s.routines.length, 0); assert.equal(s.progressTrend, null); report.accountIsolation = true
     report.success = true

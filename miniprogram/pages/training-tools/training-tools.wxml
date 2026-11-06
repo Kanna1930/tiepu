@@ -1,4 +1,4 @@
-<view class="page training-page {{experienceMode === 'B' ? 'experience-professional' : ''}}">
+<view class="page training-page simple-page {{experienceMode === 'B' ? 'experience-professional' : ''}}">
   <view class="page-title">杠铃怎么配片</view><view class="training-note">填写你已选定的总重量，计算两侧各放哪些片。这里不推荐训练重量。</view>
   <view class="training-fields plate-targets"><view class="training-field"><text>目标总重 kg（含杆）</text><input class="training-input" type="digit" value="{{totalWeight}}" data-field="totalWeight" bindinput="onField" aria-label="含杆目标总重量" /></view><view class="training-field"><text>杆／器械自重 kg</text><input class="training-input" type="digit" value="{{barWeight}}" data-field="barWeight" bindinput="onField" aria-label="杆或器械自重" /></view></view>
   <view class="section-title">手边有多少片</view><view class="training-caption">数量按“对”填写，两侧对称使用；未知库存请先核实。默认每种两对，可修改。</view>

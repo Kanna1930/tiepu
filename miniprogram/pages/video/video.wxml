@@ -1,4 +1,4 @@
-<view class="page video-page">
+<view class="page video-page simple-page">
   <block wx:if="{{lesson}}">
     <view class="page-title">{{lesson.title}}</view><view class="body-text">{{lesson.group}} · 购买的教学视频</view>
     <view class="player-card card">

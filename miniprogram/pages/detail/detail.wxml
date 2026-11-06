@@ -1,4 +1,4 @@
-<view class="page teaching-page">
+<view class="page teaching-page simple-page">
   <block wx:if="{{equipment}}">
     <view class="hero-meta">
       <view class="hero-copy"><view class="chip">{{equipment.category}} · {{equipment.difficulty}}</view><view class="page-title">{{equipment.name}}</view><view class="body-text">{{equipment.subtitle}}</view></view>

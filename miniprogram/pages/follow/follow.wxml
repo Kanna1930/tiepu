@@ -1,4 +1,4 @@
-<view class="page follow-page {{resting ? 'follow-page--resting' : ''}}">
+<view class="page follow-page simple-page {{resting ? 'follow-page--resting' : ''}}">
   <view class="page-title">谭成义跟练</view>
   <view class="body-text follow-intro">选择推、拉、腿课表，按组跟练。记录独立保存在本机，不覆盖你的评估计划。</view>
   <view class="follow-days" role="tablist" aria-label="选择训练日">

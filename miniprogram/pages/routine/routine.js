@@ -24,6 +24,7 @@ Page({
     this.setData({ choices, repsOptions: units.repsOptions, templates: options.templates ? templates.list() : [], title: existing ? existing.title : '', exercises: existing ? editList(existing.exercises) : [] })
   },
   onShow() { require('../../utils/experience-mode').applyPage(this) },
+  onAdvanced(event) { const index = Number(event.currentTarget.dataset.index); if (this.data.exercises[index]) this.setData({ ['exercises[' + index + '].advancedOpen']: !this.data.exercises[index].advancedOpen }) },
   guard() { if (journal.owner() !== this._owner) throw Error('账号已切换，请返回重新打开。') },
   onTemplate(event) {
     try {
@@ -130,7 +131,7 @@ Page({
   onSave() {
     try {
       this.guard()
-      journal.saveRoutine({ id: this._id || undefined, title: this.data.title.trim(), exercises: this.data.exercises.map(({ setRows, showSetTypes, mixedKinds, groupLead, groupBetween, groupRound, ...ex }) => ex) })
+      journal.saveRoutine({ id: this._id || undefined, title: this.data.title.trim(), exercises: this.data.exercises.map(({ advancedOpen, setRows, showSetTypes, mixedKinds, groupLead, groupBetween, groupRound, ...ex }) => ex) })
       require('../../utils/training-sync').syncNow()
       wx.showToast({ title: '课表已保存在本机', icon: 'none' }); wx.navigateBack()
     } catch (error) { this.setData({ errorText: error.message }) }

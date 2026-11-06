@@ -1,5 +1,5 @@
-<view class="page training-page {{experienceMode === 'B' ? 'experience-professional' : ''}}">
-  <view class="page-title">每一次，都留下记录</view><view class="training-status" role="status">{{statusText}}</view>
+<view class="page training-page simple-page {{experienceMode === 'B' ? 'experience-professional' : ''}}">
+  <view class="page-title">训练记录</view><view class="training-status" role="status">{{statusText}}</view>
   <view wx:if="{{exerciseName}}" class="training-feedback"><view class="section-title">{{exerciseName}} · 历史表现</view><view class="training-caption">只展示已结束训练中勾选完成的正式组。热身、整理和未注明类型保留在场次详情，不计入下方训练量或纪录。</view>
     <view class="section-title">同次数纪录</view><view class="training-caption">同一动作、器械、重量与次数口径，且实际次数相同时才比较。只描述已记录的数值，不代表力量评估或自动进阶条件。</view>
     <view wx:if="{{!recordEntries.length}}" class="training-empty">尚无口径完整、同时填写重量与正次数的已完成正式组，暂不生成纪录。</view>

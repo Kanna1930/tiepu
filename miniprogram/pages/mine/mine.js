@@ -5,7 +5,9 @@ var privacy = require('../../utils/privacy')
 require('../../utils/tab-panel-definition').register('profile', typeof Page === 'function' ? Page : null, {
   data: { loggedIn: false, restoring: false, busy: false, consent: false, errorText: '', loginStatus: '未登录 · 本机计划仍可使用',
     nickname: '未登录', avatarPath: '', avatarReady: false, profileArrival: false, editing: false, draftNickname: '', draftAvatar: '', saving: false, syncText: '', keyboardHeight: 0, privacyVisible: false,
-    experienceMode: 'A', accentColor: '#B74310', backupText: '', verifyingBackup: false },
+    experienceMode: 'A', accentColor: '#B74310', backupText: '', verifyingBackup: false, accountDetails: false, serviceDetails: false },
+  onAccountDetails: function () { this.setData({ accountDetails: !this.data.accountDetails }) },
+  onServiceDetails: function () { this.setData({ serviceDetails: !this.data.serviceDetails }) },
   onLoad: function () {
     this._unloaded = false
     var page = this

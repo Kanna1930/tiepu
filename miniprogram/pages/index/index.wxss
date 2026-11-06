@@ -1,4 +1,9 @@
 .lens-header { margin: 8rpx 0 32rpx; }
+.simple-page .lens-header { margin: 0 0 24rpx; }
+.simple-page .lens-title { font-size: 44rpx; line-height: 1.3; }
+.simple-page .hero-illustration, .simple-page .hero-image-fallback { height: 240rpx; border-radius: var(--radius-control); }
+.simple-page .viewfinder { border-radius: var(--radius-control); box-shadow: none; }
+.simple-page .quick-entry { box-shadow: none; border-radius: var(--radius-control); }
 .home-training-entry { display: flex; align-items: center; gap: 20rpx; padding: 0 0 28rpx; margin-bottom: 24rpx; border-bottom: 1px solid var(--control-bg); }
 .home-training-copy { flex: 1; min-width: 0; }
 .home-training-title { font-size: 30rpx; font-weight: 650; line-height: 1.5; overflow-wrap: anywhere; }

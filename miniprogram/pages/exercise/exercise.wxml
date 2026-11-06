@@ -1,4 +1,4 @@
-<view class="page teaching-page">
+<view class="page teaching-page simple-page">
   <block wx:if="{{exercise}}">
     <view class="chip">{{exercise.equipmentLabel}} · 新包动作图鉴</view><view class="page-title exercise-title">{{exercise.name}}</view>
     <view wx:if="{{exercise.description}}" class="body-text muscles">{{exercise.description}}</view>

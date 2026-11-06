@@ -1,4 +1,4 @@
-<view class="page catalog-page">
+<view class="page catalog-page simple-page">
   <view class="tab-content">
   <view class="page-title" animation="{{tabContentAnimation}}">器械库</view>
   <view class="mode-switch" role="tablist">
