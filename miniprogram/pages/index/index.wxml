@@ -1,28 +1,43 @@
 <view class="page lens-page simple-page">
   <view class="tab-content">
-  <view class="lens-header" animation="{{tabContentAnimation}}">
-    <view class="lens-title">{{cameraUnavailable ? '相机暂不可用' : '拍照找器械'}}</view>
+  <view wx:if="{{cameraUnavailable}}" class="lens-header" animation="{{tabContentAnimation}}">
+    <view class="lens-title">相机暂不可用</view>
   </view>
 
-  <view wx:if="{{trainingEntry.activeWorkout || trainingEntry.nextLocation || trainingEntry.planComplete}}" class="home-training-entry">
-    <view class="home-training-copy"><view class="home-training-title">{{trainingEntry.activeWorkout ? trainingEntry.activeWorkout.title : trainingEntry.nextTitle || '这一轮计划已完成'}}</view><view class="home-training-note">{{trainingEntry.activeWorkout ? '上次未结束，继续记录与休息。' : trainingEntry.planComplete ? '可以到计划页改选想再练的一天。' : '下一次训练 · 教学与记录都在训练页。'}}</view></view>
-    <button class="home-training-action" bindtap="onTrainingEntry" disabled="{{busy || confirming || consentVisible || privacyVisible}}">{{trainingEntry.activeWorkout ? '继续训练' : trainingEntry.planComplete ? '查看计划' : '开始训练'}}</button>
+  <view wx:if="{{trainingEntry.activeWorkout || trainingEntry.nextLocation || trainingEntry.planComplete}}" class="bezel-tray">
+    <view class="bezel-well home-training-entry">
+      <view class="home-training-dot"></view>
+      <view class="home-training-copy"><view class="home-training-title">{{trainingEntry.activeWorkout ? trainingEntry.activeWorkout.title : trainingEntry.nextTitle || '这一轮计划已完成'}}</view><view class="home-training-note">{{trainingEntry.activeWorkout ? '上次未结束，继续记录' : trainingEntry.planComplete ? '本轮计划已完成' : '下一次推荐训练'}}</view></view>
+      <button class="home-training-action" bindtap="onTrainingEntry" disabled="{{busy || confirming || consentVisible || privacyVisible}}">{{trainingEntry.activeWorkout ? '继续' : trainingEntry.planComplete ? '查看' : '开练'}}</button>
+    </view>
   </view>
   <view wx:if="{{trainingEntryError || trainingEntry.errorText}}" class="home-training-note" role="alert">{{trainingEntryError || trainingEntry.errorText}}<button class="home-training-action" bindtap="onTrainingHistory">查看训练记录</button></view>
 
-  <view class="viewfinder {{busy ? 'is-scanning' : ''}} {{match ? 'has-match' : ''}} {{candidates.length ? 'has-candidates' : ''}}">
-    <image wx:if="{{photoPath && !match}}" class="photo-preview" src="{{photoPath}}" mode="aspectFit" binderror="onPreviewError" />
-    <view wx:if="{{!photoPath && !match}}" class="lens-placeholder">
-      <image wx:if="{{heroThumbnail}}" class="hero-illustration" src="{{heroThumbnail}}" mode="aspectFit" binderror="onHeroImageError" aria-label="器械推胸教学插画" />
-      <view wx:else class="hero-image-fallback"><image src="/images/tab_category.png" class="hero-fallback-icon" aria-hidden="true" /><text>器械教学</text></view>
-      <view class="placeholder-copy">{{cameraUnavailable ? '试试相册，或搜索器械名称。' : '拍下器械，从候选中选出它，查看调节方法与动作教学。'}}</view>
+  <view class="bezel-tray">
+    <view class="bezel-well viewfinder {{busy ? 'is-scanning' : ''}} {{match ? 'has-match' : ''}} {{candidates.length ? 'has-candidates' : ''}}">
+      <view class="vf-topbar">
+        <view class="vf-badge">AI 识器械 · {{equipmentCount}} 种</view>
+        <view role="button" class="vf-album-link {{(busy || match || candidates.length || confirming) ? 'is-disabled' : ''}}" bindtap="onChoosePhoto">相册选图 ›</view>
+      </view>
+      <view class="vf-stage">
+        <view class="vf-corner vf-tl"></view>
+        <view class="vf-corner vf-tr"></view>
+        <view class="vf-corner vf-bl"></view>
+        <view class="vf-corner vf-br"></view>
+        <image wx:if="{{photoPath && !match}}" class="photo-preview" src="{{photoPath}}" mode="aspectFit" binderror="onPreviewError" />
+        <view wx:if="{{!photoPath && !match}}" class="lens-placeholder">
+          <image wx:if="{{heroThumbnail}}" class="hero-illustration" src="{{heroThumbnail}}" mode="aspectFit" binderror="onHeroImageError" aria-label="器械推胸教学插画" />
+          <view wx:else class="hero-image-fallback"><image src="/images/tab_category.png" class="hero-fallback-icon" aria-hidden="true" /><text>器械教学</text></view>
+          <view class="placeholder-copy">{{cameraUnavailable ? '试试相册，或搜索器械名称' : '对准器械，快速看调节步骤与动作图'}}</view>
+        </view>
+        <view wx:if="{{busy && !match}}" class="scan-line"></view>
+      </view>
+
+      <recognition-hud id="recognition-hud" class="recognition-hud" wx:if="{{match}}" match="{{match}}" confidence-text="{{confidenceText}}" photo-size="{{photoSize}}" photo-path="{{photoPath}}" busy="{{busy}}" confirming="{{confirming}}" error-text="{{errorText}}" bindconfirm="onConfirmMatch" bindreject="onBackToCandidates" />
+
+      <button wx:if="{{!match && !candidates.length}}" class="button-primary hero-capture" bindtap="onTakePhoto" disabled="{{busy || confirming}}" aria-label="拍照识别器械"><view class="camera-symbol"><view class="camera-lens"></view></view><text>{{busy ? '识别中…' : '拍照识别器械'}}</text></button>
+      <view wx:if="{{confirming || busy || match || candidates.length}}" class="frame-bottom"><text>{{confirming ? '正在保存你确认的器械…' : busy ? statusText : match ? '核对名称与结构，再打开教学' : '请在下方选择你拍的器械'}}</text></view>
     </view>
-    <view wx:if="{{busy && !match}}" class="scan-line"></view>
-
-    <recognition-hud id="recognition-hud" class="recognition-hud" wx:if="{{match}}" match="{{match}}" confidence-text="{{confidenceText}}" photo-size="{{photoSize}}" photo-path="{{photoPath}}" busy="{{busy}}" confirming="{{confirming}}" error-text="{{errorText}}" bindconfirm="onConfirmMatch" bindreject="onBackToCandidates" />
-
-    <button wx:if="{{!match && !candidates.length}}" class="button-primary hero-capture" bindtap="onTakePhoto" disabled="{{busy || confirming}}" aria-label="拍照识别器械"><view class="camera-symbol"><view class="camera-lens"></view></view><text>{{busy ? '识别中…' : '拍照识别'}}</text></button>
-    <view class="frame-bottom"><text>{{confirming ? '正在保存你确认的器械…' : busy ? statusText : match ? '核对名称与结构，再打开教学' : candidates.length ? '请在下方选择你拍的器械' : '支持 ' + equipmentCount + ' 种器械 · 请避开人脸'}}</text></view>
   </view>
 
   <view wx:if="{{candidates.length && !match}}" class="candidate-panel">
@@ -43,20 +58,15 @@
 
   <view wx:if="{{errorText && !match}}" class="lens-error" role="alert">{{errorText}}</view>
 
-  <view class="capture-actions">
-    <button class="album-button capture-action" bindtap="onChoosePhoto" disabled="{{busy || match || candidates.length || confirming}}" aria-label="从相册选择器械照片">
-      <view class="album-symbol"><view class="album-sun"></view><view class="album-mountain"></view></view>
-      <text>相册选图</text>
-    </button>
-    <button class="library-button capture-action" bindtap="onOpenLibrary" disabled="{{busy || confirming}}" aria-label="进入器械库搜索"><image src="/images/tab_category.png" class="shortcut-icon" aria-hidden="true" /><text>器械速查</text></button>
+  <view class="bezel-tray follow-tray">
+    <navigator class="bezel-well follow-entry" url="/pages/follow/follow" aria-label="打开谭成义训练教学专栏">
+      <view class="follow-entry-copy"><view class="follow-entry-title">谭成义 · 跟练专栏</view><view class="follow-entry-summary">推、拉、腿 · 逐组记录与休息计时</view></view><view class="follow-entry-action">开始<view class="follow-entry-arrow" aria-hidden="true"></view></view>
+    </navigator>
   </view>
-
-  <navigator class="follow-entry" url="/pages/follow/follow" aria-label="打开谭成义训练教学专栏">
-    <view class="follow-entry-copy"><view class="follow-entry-title">谭成义 · 跟练专栏</view><view class="follow-entry-summary">推、拉、腿 · 逐组记录与休息计时</view></view><view class="follow-entry-action">开始跟练<view class="follow-entry-arrow" aria-hidden="true"></view></view>
-  </navigator>
   <view class="quick-entries">
-    <navigator class="quick-entry assessment-entry" url="/pages/assessment/assessment"><view class="quick-title">制定计划</view><text class="quick-copy">四步评估</text></navigator>
-    <navigator class="quick-entry beginner-entry" url="/pages/beginner/beginner"><view class="quick-title">新手教学</view><text class="quick-copy">按部位查动作</text></navigator>
+    <view role="button" class="quick-entry library-quick" bindtap="onOpenLibrary" aria-label="进入器械库搜索"><view class="quick-title">器械速查</view><text class="quick-copy">搜全部器械</text></view>
+    <navigator class="quick-entry assessment-entry" url="/pages/assessment/assessment"><view class="quick-title">制定计划</view><text class="quick-copy">4 周课表</text></navigator>
+    <navigator class="quick-entry beginner-entry" url="/pages/beginner/beginner"><view class="quick-title">新手教学</view><text class="quick-copy">部位动作</text></navigator>
   </view>
   <button class="lens-info" bindtap="onLensInfo"><text>使用说明与照片用途</text></button>
   </view>
@@ -68,9 +78,9 @@
     <view class="sheet-title">识别前，确认照片用途</view>
     <view class="sheet-copy">只拍器械，避开人脸。识别需联网；照片会上传云端并发送智谱进行识别。</view>
     <checkbox-group bindchange="onConsentChange">
-      <label class="photo-consent-row"><checkbox class="photo-consent-check" value="agree" checked="{{consent}}" color="#FF5E1E" /><text>我同意上述照片用途；仅在我确认器械后，将压缩照片及标签保存为训练样本，用于改善器械识别。</text></label>
+      <label class="photo-consent-row"><checkbox class="photo-consent-check" value="agree" checked="{{consent}}" color="#E05219" /><text>我同意上述照片用途；仅在我确认器械后，将压缩照片及标签保存为训练样本，用于改善器械识别。</text></label>
     </checkbox-group>
-    <view class="sheet-note">候选需你核对并确认；取消或未确认不加入训练集。教学只提供一般训练指导，不提供医疗诊断或治疗。</view>
+    <view class="sheet-note">候选需你核对并确认；取消或未确认不加入训练集。</view>
     <view wx:if="{{consentError}}" class="consent-error" role="alert">{{consentError}}</view>
     <view class="consent-actions"><button class="consent-cancel consent-action" bindtap="onCancelPhotoConsent">暂不识别</button><button class="consent-continue consent-action" bindtap="onContinuePhotoConsent">继续</button></view>
   </view>

@@ -198,18 +198,17 @@ require('../../utils/tab-panel-definition').register('plan', typeof Page === 'fu
     else if (exercise && exercise.teaching) wx.navigateTo({ url: '/pages/detail/detail?id=' + encodeURIComponent(exercise.teaching.id) })
   },
   onStartAssessment() {
+    const timer = this.selectComponent && this.selectComponent('#rest-timer')
+    if (this.data.resting && timer) try { timer.stop() } catch (_) {}
     wx.navigateTo({ url: '/pages/assessment/assessment' })
   },
   onStartWorkout() {
-    if (this.data.resting) { wx.showToast({ title: '请先完成或跳过休息', icon: 'none' }); return }
+    const timer = this.selectComponent && this.selectComponent('#rest-timer')
+    if (this.data.resting && timer) try { timer.stop() } catch (_) {}
     wx.navigateTo({ url: '/pages/workout/workout?week=' + this.data.activeWeekIndex + '&session=' + this.data.activeSessionIndex })
   },
 
   onSubstitute(event) {
-    if (this.data.resting) {
-      wx.showToast({ title: '请先完成或跳过休息', icon: 'none' })
-      return
-    }
     const location = {
       weekIndex: this.data.activeWeekIndex,
       sessionIndex: Number(event.currentTarget.dataset.sessionIndex),
@@ -230,7 +229,7 @@ require('../../utils/tab-panel-definition').register('plan', typeof Page === 'fu
     wx.showActionSheet({
       itemList: alternatives.map((item) => `${item.name} · ${item.reason}`),
       success: ({ tapIndex }) => {
-        if (this.data.resting || this._visible === false || this._plan !== selectedPlan || safeGet('USER_OPENID', '') !== selectedOwner) return
+        if (this._visible === false || this._plan !== selectedPlan || safeGet('USER_OPENID', '') !== selectedOwner) return
         const selected = alternatives[tapIndex]
         if (!selected) return
         // Substitution is user initiated, not part of Tab initialization.
@@ -274,7 +273,6 @@ require('../../utils/tab-panel-definition').register('plan', typeof Page === 'fu
   },
 
   onCompleteSet(event) {
-    if (this.data.resting) return
     this.changeSet(event)
   },
   onToggleSet(event) {
@@ -298,7 +296,6 @@ require('../../utils/tab-panel-definition').register('plan', typeof Page === 'fu
     const state = training.setState(training.loadProgress(this._plan)[exerciseKey], (exercise.prescription || {}).sets)
     const toggling = setIndex !== null
     if (toggling && (setIndex < 0 || setIndex >= state.total)) return
-    if (this.data.resting && (!toggling || !state.checkedSets[setIndex])) return
     this._completingSet = true
     const result = toggling ? training.toggleSet(this._plan, location, setIndex) : training.completeSet(this._plan, location)
     if (!result.success) {

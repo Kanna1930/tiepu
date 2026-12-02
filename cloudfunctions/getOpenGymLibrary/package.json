@@ -1,0 +1,1 @@
+{"name":"get-opengym-library","version":"1.0.0","private":true,"main":"index.js","dependencies":{"wx-server-sdk":"4.0.2"}}

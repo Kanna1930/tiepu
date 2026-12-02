@@ -10,7 +10,6 @@
       <button class="secondary-button" disabled="{{watched}}" bindtap="onMarkWatched">{{watched ? '已看过 · 保存在本机' : '标记本节已看过'}}</button>
     </view>
     <button class="secondary-button" bindtap="onOpenDirectory">查看分类教学视频</button><button class="secondary-button" bindtap="onOpenAnimations">前往器械库</button>
-    <view class="safety-note muted">视频按需加载，离开页面停止播放。观看不等于完成训练，不会自动打卡；不替代医生或康复师的评估。不是谭成义本人视频。</view>
   </block>
   <block wx:else><view class="section-title">暂无这节教学视频</view><view class="body-text">请从当前视频目录选择，不会播放未知地址或其他动作顶替。</view><button class="secondary-button" bindtap="onOpenDirectory">打开教学视频目录</button></block>
 </view>

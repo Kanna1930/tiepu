@@ -1,5 +1,6 @@
 const course = require('../../utils/tanchengyi-course')
 const training = require('../../utils/training-progress')
+const readiness = require('../../utils/training-readiness')
 const { safeGet } = require('../../utils/storage')
 const { checkSafety } = require('../../skills/lzheng-fitness/engine/coaching')
 Page({
@@ -74,13 +75,19 @@ Page({
     })
     const selected = this.data.activeLesson && lessons.find(item => item.id === this.data.activeLesson.id)
     const done = lessons.reduce((sum, item) => sum + item.completedSets, 0), total = lessons.reduce((sum, item) => sum + item.totalSets, 0)
-    this.setData({ courseError: '', today: training.todayKey(), lessons, activeLesson: selected || lessons[0],
-      completedDaySets: done, totalDaySets: total, dayComplete: total > 0 && done === total })
+    let safe = true
+    try { checkSafety(safeGet('USER_PROFILE', {}) || {}) } catch (_) { safe = false }
+    const autoStarted = !this.data.trainingStarted && readiness.isAcknowledged() && safe
+    const trainingStarted = autoStarted ? true : this.data.trainingStarted
+    const readyToTrain = autoStarted ? true : this.data.readyToTrain
+    this.setData({ courseError: '', today: training.todayKey(), lessons,
+      activeLesson: selected || (autoStarted ? lessons.find(item => !item.completed) : null) || lessons[0],
+      completedDaySets: done, totalDaySets: total, dayComplete: total > 0 && done === total,
+      trainingStarted, readyToTrain })
   },
   onDay(event) {
     const id = event.currentTarget.dataset.id
     if (id === this.data.activeDay) return
-    if (this.data.resting) { wx.showToast({ title: '请先结束或跳过当前休息', icon: 'none' }); return }
     this.selectDay(id)
   },
   onLesson(event) {
@@ -98,6 +105,7 @@ Page({
     if (this._scope !== this.currentScope()) { this.refreshTraining(); return }
     if (!this.data.readyToTrain) { this.setData({ readinessError: '请先确认训练适用范围，并完成热身。' }); return }
     if (!this.safetyAllowed()) return
+    readiness.acknowledge()
     const next = this.data.lessons.find(item => !item.completed) || this.data.activeLesson
     this.setData({ trainingStarted: true, activeLesson: next, teachingExpanded: false, readinessError: '' })
   },
@@ -113,7 +121,6 @@ Page({
     const lesson = this.data.activeLesson
     if (!lesson || !event.currentTarget || event.currentTarget.dataset.lessonId !== lesson.id || !this.safetyAllowed()) return
     if (setIndex !== null && (setIndex < 0 || setIndex >= lesson.totalSets)) return
-    if (this.data.resting && (setIndex === null || !lesson.checkedSets[setIndex])) return
     this._saving = true
     try {
       const result = setIndex === null ? training.completeSet(this._plan, lesson.location) : training.toggleSet(this._plan, lesson.location, setIndex)
@@ -141,7 +148,7 @@ Page({
   },
   onRestFinish() { if (this._visible && this._scope === this.currentScope()) wx.showToast({ title: '休息结束，准备下一组', icon: 'none' }) },
   onNextLesson() {
-    if (this.data.resting || !this.data.trainingStarted || !this.data.activeLesson.completed) return
+    if (!this.data.trainingStarted || !this.data.activeLesson.completed) return
     const next = this.data.lessons.find(item => !item.completed)
     if (next) { this.setData({ activeLesson: next, teachingExpanded: false }); this.scrollToTraining() }
   },

@@ -6,13 +6,13 @@
     </view>
     <view class="muscle-row"><view wx:for="{{equipment.targetMuscles}}" wx:key="*this" class="muscle-chip">{{item}}</view></view>
     <anatomical-demo wx:if="{{anatomicalMedia}}" id="equipment-anatomy" exercise-id="{{equipmentId}}" bind:unavailable="onAnatomicalUnavailable" />
-    <view class="card setup-card"><view class="section-title">器械调节提示</view><view class="muted">通用调节提示；不同机型以现场指导为准。</view><teaching-steps id="equipment-steps" steps="{{teachingSteps}}" diagram="{{diagram}}" selected-index="{{expandedStepIndex}}" bind:select="onToggleStep" /></view>
-    <view class="card setup-card"><view class="section-title">新包动作步骤</view><view class="body-text">{{actionName}}</view><teaching-steps wx:if="{{actionSteps.length}}" steps="{{actionSteps}}" /><view wx:if="{{actionError}}" class="muted">{{actionError}}</view><view class="medical-note">步骤来自新包中文译文，未逐条经过教练审校。</view></view>
+    <view class="card setup-card"><view class="section-title">器械调节提示</view><teaching-steps id="equipment-steps" steps="{{teachingSteps}}" diagram="{{diagram}}" selected-index="{{expandedStepIndex}}" bind:select="onToggleStep" /></view>
+    <view class="card setup-card"><view class="section-title">新包动作步骤</view><view class="body-text">{{actionName}}</view><teaching-steps wx:if="{{actionSteps.length}}" steps="{{actionSteps}}" /><view wx:if="{{actionError}}" class="muted">{{actionError}}</view></view>
     <view class="card compare-section"><view class="section-title">这样做，少走弯路</view>
       <compare-card wx:for="{{equipment.compareCards}}" wx:key="mnemonic" id="equipment-compare-{{index}}" class="compare-item"
         correct-image="{{purchasedPoster}}" correct-text="{{item.correctText || item.mnemonic}}" wrong-text="{{item.wrongText}}" consequence="{{item.consequence}}" mnemonic="{{item.mnemonic}}" />
     </view>
-    <view class="card safety-card"><view class="section-title">安全提醒</view><view wx:for="{{equipment.safetyTips}}" wx:key="*this" class="safety-row"><view class="safety-dot"></view><view class="safety-text">{{item}}</view></view><view class="medical-note">本页仅提供一般训练指导，不替代医生或康复师的评估。</view></view>
+    <view class="card safety-card"><view class="section-title">安全提醒</view><view wx:for="{{equipment.safetyTips}}" wx:key="*this" class="safety-row"><view class="safety-dot"></view><view class="safety-text">{{item}}</view></view></view>
   </block>
   <view wx:else class="empty-state"><view class="section-title">没有找到该器械</view><view class="muted empty-copy">请返回新动作图鉴重新选择。</view><button class="button-primary" bindtap="onBackToLibrary">返回器械库</button></view>
 </view>

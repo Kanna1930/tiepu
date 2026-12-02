@@ -41,8 +41,9 @@ function validRest(item, saved) {
 }
 function transition(item, entryId, rowId, makeId, now = Date.now()) {
   const next = restAfter(item, entryId, rowId)
+  const ex = item.exercises.find(ex => ex.id === entryId), row = ex && ex.rows.find(row => row.id === rowId)
   if (next) item.restState = { schemaVersion: 1, active: { ...next, id: makeId(), deadline: now + next.totalSeconds * 1000 } }
-  else if (item.restState && item.restState.active && !validRest(item, item.restState.active)) item.restState.active = null
+  else if (item.restState && item.restState.active && ((row && sets.done(row)) || !validRest(item, item.restState.active))) item.restState.active = null
 }
 function groups(item) {
   const ids = [...new Set(item.exercises.filter(ex => ex.group).map(ex => ex.group))]

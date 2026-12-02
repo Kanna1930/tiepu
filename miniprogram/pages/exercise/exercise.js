@@ -1,4 +1,5 @@
 var library = require('../../utils/exercise-library')
+var supplement = require('../../utils/opengym-library')
 var screen = require('../../utils/screen')
 var setupGuide = require('../../utils/equipment-setup-guide')
 var purchased = require('../../utils/purchased-media')
@@ -36,19 +37,37 @@ Page({
   data: { exercise: null, formGuide: null, loading: false, errorText: '', notFound: false,
     teachingSteps: [], selectedStep: 0, anatomicalMedia: null, watched: false },
   onLoad: function (options) {
-    this._unloaded = false; this._id = library.canonical(options && options.id || '')
+    this._unloaded = false; this._incomingId = options && options.id || ''
+    this.openExercise()
+  },
+  openExercise: function () {
+    this._id = library.canonical(this._incomingId)
+    if (!this._id && supplement.idPattern.test(this._incomingId)) {
+      this.setData({ loading: true, errorText: '' })
+      return supplement.load().then(ready => {
+        if (this._unloaded) return
+        if (!ready) { this.setData({ loading: false, errorText: '联网后可打开新增动作。' }); return }
+        this._id = library.canonical(this._incomingId)
+        this.showExercise()
+        if (this._visible && this._id) this.onShow()
+      })
+    }
+    this.showExercise()
+  },
+  showExercise: function () {
     var item = library.find(this._id)
-    if (!item) { this.setData({ notFound: true }); return }
+    if (!item) { this.setData({ notFound: true, loading: false }); return }
     this.setData({ anatomicalMedia: purchased.animation(this._id), exercise: Object.assign({}, item, {
       instructions: [], description: '', secondaryMuscles: [], safetyTips: [] }), watched: directory.watchedIds().indexOf(this._id) !== -1 })
     wx.setNavigationBarTitle({ title: item.name.slice(0, 25) })
   },
   onShow: function () {
+    this._visible = true
     if (!this._id || this.data.notFound) return
     if (!this._screenRequested) { this._screenRequested = true; screen.enableKeepScreenOn() }
     if (!this._loaded) return this.refresh()
   },
-  onHide: function () { this.releaseScreen() },
+  onHide: function () { this._visible = false; this.releaseScreen() },
   onUnload: function () { this._unloaded = true; this.releaseScreen() },
   releaseScreen: function () { if (this._screenRequested) { this._screenRequested = false; screen.releaseKeepScreenOn() } },
   refresh: function () {
@@ -65,7 +84,7 @@ Page({
       .then(function () { page._request = null })
     return this._request
   },
-  onRetry: function () { return this.refresh() },
+  onRetry: function () { return this._id ? this.refresh() : this.openExercise() },
   onAnatomicalUnavailable: function () {},
   onSelectStep: function (event) { var index = Number(event.detail.index); if (Number.isInteger(index) && this.data.teachingSteps[index]) this.setData({ selectedStep: index }) },
   onMarkWatched: function () { if (directory.markWatched(this._id)) this.setData({ watched: true }); else if (wx.showToast) wx.showToast({ title: '保存失败，请重试', icon: 'none' }) },

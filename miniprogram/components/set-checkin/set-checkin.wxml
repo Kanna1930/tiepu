@@ -1,18 +1,18 @@
 <view class="checkin">
   <view class="set-hint">每组独立勾选，误点可再次点击取消。</view>
   <view class="set-list">
-    <button wx:for="{{setItems}}" wx:key="index" class="set-toggle {{item.checked ? 'set-toggle--checked' : ''}} {{resting && !item.checked ? 'set-toggle--disabled' : ''}}" data-index="{{item.index}}" disabled="{{resting && !item.checked}}" aria-pressed="{{item.checked}}" aria-label="第{{item.number}}组，{{item.checked ? '已完成，再点取消' : '未完成'}}" bindtap="onToggle"><text class="set-check">{{item.checked ? '✓' : ''}}</text><text>第 {{item.number}} 组</text><text class="set-description">{{setDescription}}</text></button>
+    <button wx:for="{{setItems}}" wx:key="index" class="set-toggle {{item.checked ? 'set-toggle--checked' : ''}}" data-index="{{item.index}}" aria-pressed="{{item.checked}}" aria-label="第{{item.number}}组，{{item.checked ? '已完成，再点取消' : '未完成'}}" bindtap="onToggle"><text class="set-check">{{item.checked ? '✓' : ''}}</text><text>第 {{item.number}} 组</text><text class="set-description">{{setDescription}}</text></button>
   </view>
   <view class="set-overview">
     <view class="set-meta"><text class="set-current">{{complete ? '该动作已完成' : '第 ' + currentSet + ' / ' + totalSets + ' 组'}}</text><text>已记录 {{completedSets}} / {{totalSets}}</text><text wx:if="{{pulseKey}}" class="set-saved">✓ 这一组已保存</text></view>
     <muscle-feedback id="set-muscles" compact="{{true}}" feedback="{{feedback}}" pulse-key="{{pulseKey}}" />
   </view>
-  <button class="complete-button {{complete ? 'complete-button--done' : ''}} {{resting ? 'complete-button--resting' : ''}}" disabled="{{resting || complete}}" bindtap="onComplete">
+  <button class="complete-button {{complete ? 'complete-button--done' : ''}} {{resting ? 'complete-button--resting' : ''}}" disabled="{{complete}}" bindtap="onComplete">
     <block wx:if="{{resting && activeRest}}">
-      <progress-ring compact="{{true}}" percent="{{restPercent}}" value="{{remaining}}" /><text>休息倒计时 · {{remaining}} 秒</text>
+      <progress-ring compact="{{true}}" percent="{{restPercent}}" value="{{remaining}}" /><text>休息 {{remaining}} 秒 · 直接记下一组</text>
     </block>
-    <text wx:elif="{{resting}}">先休息，再继续</text>
     <text wx:elif="{{complete}}">✓ 该动作已完成</text>
+    <text wx:elif="{{resting}}">休息中 · 直接记下一组</text>
     <text wx:else>＋ 完成这一组</text>
   </button>
 </view>

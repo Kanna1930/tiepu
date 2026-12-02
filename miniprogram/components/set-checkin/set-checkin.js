@@ -29,11 +29,11 @@ Component({
     onToggle: function (event) {
       const index = Number(event.currentTarget.dataset.index)
       const item = this.data.setItems[index]
-      if (!item || this.data.resting && !item.checked) return
+      if (!item) return
       this.triggerEvent('toggle', { setIndex: index })
     },
     onComplete: function () {
-      if (this.data.resting || this.data.complete) return
+      if (this.data.complete) return
       this.triggerEvent('complete')
     }
   }

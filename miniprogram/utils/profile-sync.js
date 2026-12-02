@@ -141,8 +141,9 @@ function syncNow() {
     recent = { stamp: stamp, at: Date.now(), result: result }
     return Object.assign({}, result, { hasPlan: !!currentSnapshot() })
   }).catch(function (error) {
-    console.warn('[profile-sync] 已保留本地计划，稍后重试', error.message)
-    return { success: false, offline: true }
+    console.warn('[profile-sync] 已保留本地计划，稍后重试', error && error.message)
+    var reason = error && (error.errCode || error.code || error.message) || 'CLOUD_CALL_FAILED'
+    return { success: false, offline: true, reason: String(reason) }
   })
   return queue
 }
@@ -199,7 +200,10 @@ async function verifyBackup() {
     var proof = { revision: remote.revision, updatedAt: remote.updatedAt, checkedAt: Date.now() }
     if (!storage.safeSet('BACKUP_PROOF_' + openid, proof)) return { success: false, reason: 'LOCAL_SAVE_FAILED' }
     return { success: true, verified: true, revision: remote.revision, checkedAt: proof.checkedAt }
-  } catch (_) { return { success: false, reason: 'READBACK_FAILED' } }
+  } catch (error) {
+    var reason = error && (error.errCode || error.code || error.message) || 'READBACK_FAILED'
+    return { success: false, reason: String(reason) }
+  }
 }
 
 function canonical(value) {

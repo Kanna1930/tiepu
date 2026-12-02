@@ -1,6 +1,6 @@
 const { enableKeepScreenOn, releaseKeepScreenOn } = require('../../utils/screen')
 Component({
-  properties: { bottomInset: { type: Number, value: 92 } },
+  properties: { bottomInset: { type: Number, value: 92 }, hideBar: { type: Boolean, value: false } },
   data: { visible: false, remaining: 60, totalSeconds: 60, percent: 100, label: '' },
   lifetimes: {
     detached() { this.clearTicker(); if (this.data.visible) releaseKeepScreenOn() }

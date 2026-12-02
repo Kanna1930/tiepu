@@ -176,6 +176,48 @@ function appendSet(sid, entryId) {
     }
   })
 }
+function swapExercise(sid, entryId, replacement) {
+  if (!replacement || typeof replacement.id !== 'string' || !replacement.id || !replacement.name) {
+    throw Error('请选择有效替代动作。')
+  }
+  const pastSessions = read().sessions
+  return update(sid, current => {
+    if (current.status !== 'active') throw Error('只能替换进行中训练里的动作。')
+    const ex = current.exercises.find(item => item.id === entryId)
+    if (!ex) throw Error('动作不存在，请重新打开训练。')
+    if (replacement.id === ex.exerciseId) throw Error('请选择与当前不同的替代动作。')
+    const equipment = replacement.equipment || 'unknown'
+    const weightMeaning = replacement.weightMeaning || 'external'
+    const repsMeaning = replacement.repsMeaning && units.repsValues.includes(replacement.repsMeaning) ? replacement.repsMeaning : 'total'
+    const kinds = [...new Set(ex.rows.map(row => setTypes.kind(ex, row)).filter(k => setTypes.values.includes(k)))]
+    const previous = {}
+    for (const kind of kinds) {
+      previous[kind] = weightInput.reference(pastSessions, { id: replacement.id, equipment, weightMeaning, repsMeaning, kind })
+    }
+    const positions = {}
+    ex.swappedFrom = ex.swappedFrom || ex.name
+    ex.exerciseId = replacement.id
+    ex.name = replacement.name
+    ex.equipment = equipment
+    ex.weightMeaning = weightMeaning
+    ex.repsMeaning = repsMeaning
+    ex.mediaId = replacement.mediaId || ''
+    ex.cue = replacement.cue || ''
+    ex.lastText = Object.entries(previous).filter(([, ref]) => ref).map(([kind, ref]) =>
+      setTypes.label(kind) + '：' + ref.rows.map(row => (row.weight === null ? '' : row.weight + 'kg × ') + (row.reps === null ? '未记次数' : row.reps + '次') + (row.seconds === null ? '' : ' / ' + row.seconds + '秒')).join('，')
+    ).join('；')
+    ex.rows = ex.rows.map(row => {
+      if (setTypes.done(row) || row.skipped) return row
+      const kind = setTypes.kind(ex, row)
+      const ref = previous[kind]
+      const pos = positions[kind] || 0
+      positions[kind] = pos + 1
+      const candidate = ref && ref.entry.rows.filter(r => setTypes.kind(ref.entry, r) === kind)[pos]
+      const last = candidate && setTypes.done(candidate) ? candidate : null
+      return { id: row.id, kind, done: false, skipped: false, weight: last ? last.weight : null, reps: last ? last.reps : null, seconds: last ? last.seconds : null, rir: null }
+    })
+  })
+}
 function finish(sid) {
   return update(sid, current => {
     if (current.status !== 'active') throw Error('这次训练已经结束。')
@@ -280,4 +322,4 @@ function nextRow(item) { return flow.nextRow(item) }
 function afterRest(item, entryId, rowId) {
   const next = flow.restAfter(item, entryId, rowId); return next ? next.totalSeconds : 0
 }
-module.exports = { owner, key, read, write, adoptGuest, start, active, session, finished, editRow, setSkipped, readRest, setRest, importLegacyRest, copyPreviousRow, appendSet, finish, abandon, feedback, recovery, proposal, decision, adjustedSpec, adjustmentPreview, saveRoutine, addRoutines, summary, nextRow, afterRest }
+module.exports = { owner, key, read, write, adoptGuest, start, active, session, finished, editRow, setSkipped, readRest, setRest, importLegacyRest, copyPreviousRow, appendSet, swapExercise, finish, abandon, feedback, recovery, proposal, decision, adjustedSpec, adjustmentPreview, saveRoutine, addRoutines, summary, nextRow, afterRest }

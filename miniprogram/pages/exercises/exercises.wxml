@@ -3,9 +3,7 @@
     <text class="chip">器械关联教学</text>
     <view class="page-title">{{family.name}}</view>
     <view class="body-text">{{family.description}}</view>
-    <view class="machine-note">同类机器可能有不同结构与调节方式。下面是关联动作，不代表每台机器都支持全部变式；请以机身说明与现场教练指导为准。</view>
     <navigator wx:if="{{family.hasAdjustmentGuide}}" url="/pages/detail/detail?id={{family.id}}" class="machine-note">查看此器械的调节补充指导 ›</navigator>
-    <view wx:else class="machine-note">此类器械暂无独立调节指导，请按机身标识操作，或请现场教练协助。</view>
     <input class="machine-search" value="{{query}}" placeholder="搜索关联动作或肌群" maxlength="60" bindinput="onSearch" aria-label="搜索此器械的关联动作" />
     <view class="flex-between machine-section"><text class="section-title">选择动作</text><text class="muted">{{total}} 个结果</text></view>
     <navigator wx:for="{{items}}" wx:key="id" class="machine-action" url="/pages/exercise/exercise?id={{item.id}}" aria-label="{{item.name}}教学">

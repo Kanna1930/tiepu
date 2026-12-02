@@ -39,7 +39,7 @@ App({
       this.globalData.sessionRestorePromise = this.restoreSession(this._rememberedOpenid)
     }
     if (this._restoreRequest) this._restoreRequest.then(result => {
-      if (result && result.success) profileSync.syncNow()
+      if (result && result.success) { profileSync.syncNow(); require('./utils/training-sync').syncNow() }
     })
     else if (this.globalData.authenticated) { profileSync.syncNow(); require('./utils/training-sync').syncNow() }
   },

@@ -1,4 +1,5 @@
 var library = require('../../utils/exercise-library')
+var supplement = require('../../utils/opengym-library')
 var equipment = require('../../data/equipment')
 var purchased = require('../../utils/purchased-media')
 var filters = require('../../data/atlas-filters')
@@ -56,6 +57,7 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
     // Filters and posters are unchanged by a Tab switch. Keep the rendered rows.
     if (this._exercises) return tabWork.run(this, () => {
       if (this._visible === false || this._unloaded) return
+      this.loadSupplement()
       if (this._initPending) return this.applyFilter(true, true)
       if (this._filteredQuery !== this.data.query) return this.applyFilter(true)
       return Promise.resolve(this.flushLoadedPosters()).then(() => {
@@ -63,6 +65,27 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
         return this.data.mode === 'equipment' ? this.loadMachineThumbnails() : this.loadVisibleAnatomy()
       })
     })
+  },
+  loadSupplement: function () {
+    if (this._supplementApplied || this._supplementRequest) return
+    this._supplementRequest = supplement.load().then(ready => {
+      if (!ready || this._unloaded || this._visible === false) return
+      const additions = supplement.list()
+      if (!additions.length) return
+      this._supplementApplied = true
+      this._exercises = library.list()
+      this._searchText = null
+      const categories = filters.categories.slice()
+      if (additions.some(item => item.categoryId === 'full_body')) categories.push({ id: 'full_body', name: '全身' })
+      const types = equipmentOptions.slice(), known = new Set(types.flatMap(type => type.sourceIds || [type.id]))
+      for (const item of additions) {
+        if (known.has(item.equipmentType)) continue
+        known.add(item.equipmentType)
+        types.push({ id: item.equipmentType, name: item.equipmentLabel })
+      }
+      this.setData({ categories, equipmentTypes: types })
+      this.applyFilter(false, true)
+    }).finally(() => { this._supplementRequest = null })
   },
   onHide: function () {
     this._visible = false

@@ -17,6 +17,72 @@ const programmes = [
   { id: 'five-by-five', title: '5 × 5 结构示例', description: '2 份课表 · 仅为组次示例，不自动加重', sets: 5, reps: '5', days: [
     ['5 × 5 一', ['front_squat', 'barbell_bench_press', 'seated_row_machine']],
     ['5 × 5 二', ['goblet_squat', 'dumbbell_shoulder_press', 'lat_pulldown_machine']]
+  ] },
+  { id: 'phul', title: 'PHUL 上下肢力量与肌肥大', description: '4 份课表 · 上下肢力量日与肌肥大日交替', days: [
+    ['PHUL 上肢力量', ['barbell_bench_press', 'seated_row_machine', 'dumbbell_shoulder_press', 'lat_pulldown_machine']],
+    ['PHUL 下肢力量', ['front_squat', 'romanian_deadlift', 'leg_press_machine', 'leg_curl_machine']],
+    ['PHUL 上肢肌肥大', ['incline_dumbbell_press', 'low_cable_row', 'cable_y_raise', 'cable_biceps_curl', 'cable_triceps_pushdown']],
+    ['PHUL 下肢肌肥大', ['hack_squat_machine', 'bulgarian_split_squat', 'hip_thrust_machine', 'cable_leg_curl']]
+  ] },
+  { id: 'arnold', title: '施瓦辛格三分化', description: '3 份课表 · 胸背、肩臂与下肢经典三分化', days: [
+    ['胸背日', ['barbell_bench_press', 'lat_pulldown_machine', 'incline_dumbbell_press', 'chest_supported_row_machine']],
+    ['肩臂日', ['shoulder_press_machine', 'cable_y_raise', 'cable_face_pull', 'cable_biceps_curl', 'lying_triceps_extension']],
+    ['下肢日', ['front_squat', 'romanian_deadlift', 'leg_press_machine', 'leg_curl_machine']]
+  ] },
+  { id: 'glute-lower', title: '臀腿塑形三分化', description: '3 份课表 · 髋伸、深蹲与后链重点强化', days: [
+    ['臀推主导日', ['hip_thrust_machine', 'romanian_deadlift', 'cable_pull_through', 'leg_curl_machine']],
+    ['蹲腿主导日', ['goblet_squat', 'hack_squat_machine', 'bulgarian_split_squat', 'leg_press_machine']],
+    ['后链与平衡日', ['dumbbell_hip_thrust', 'dumbbell_romanian_deadlift', 'cable_leg_curl', 'cable_face_pull']]
+  ] },
+  { id: 'dumbbell-pro', title: '全哑铃三分化', description: '3 份课表 · 仅用哑铃完成推、拉与下肢训练', days: [
+    ['哑铃推日', ['incline_dumbbell_press', 'dumbbell_shoulder_press', 'lying_triceps_extension']],
+    ['哑铃拉日', ['dumbbell_row', 'dumbbell_pullover', 'dumbbell_reverse_fly', 'dumbbell_biceps_curl']],
+    ['哑铃下肢日', ['goblet_squat', 'dumbbell_romanian_deadlift', 'bulgarian_split_squat', 'dumbbell_hip_thrust']]
+  ] },
+  { id: 'bands', title: '弹力带全身训练', description: '2 份课表 · 仅用弹力带完成上下肢抗阻训练', days: [
+    ['弹力带上肢', ['resistance_band_chest_press', 'resistance_band_row', 'resistance_band_overhead_press', 'band_pull_apart', 'resistance_band_biceps_curl', 'resistance_band_triceps_extension']],
+    ['弹力带下肢与核心', ['resistance_band_squat', 'resistance_band_deadlift', 'resistance_band_hip_thrust', 'resistance_band_pullover', 'band_external_rotation']]
+  ] },
+  { id: 'home-bw', title: '居家无器械徒手', description: '2 份课表 · 零器械即可在客厅完成训练', days: [
+    ['居家徒手 A', ['bodyweight_squat', 'incline_push_up', 'glute_bridge', 'prone_y_raise', 'dead_bug']],
+    ['居家徒手 B', ['bodyweight_split_squat', 'pike_push_up', 'single_leg_glute_bridge', 'prone_w_raise', 'close_grip_push_up', 'calf_raise']]
+  ] },
+  { id: 'hotel', title: '差旅／酒店快练', description: '1 份课表 · 出差空间受限 20 分钟保持节奏', days: [
+    ['酒店 20 分钟全身', ['bodyweight_squat', 'incline_push_up', 'bodyweight_split_squat', 'prone_t_raise', 'glute_bridge', 'dead_bug']]
+  ] },
+  { id: 'desk-reset', title: '久坐办公肩背放松', description: '1 份课表 · 20 分钟缓解伏案肩背紧绷与髋前侧紧张', days: [
+    ['肩背与髋部放松', ['wall_slide', 'band_pull_apart', 'doorway_chest_stretch', 'prone_w_raise', 'child_pose_lat_stretch', 'half_kneeling_hip_flexor_stretch']]
+  ] },
+  { id: 'body-part-split', title: '经典五分化', description: '5 份课表 · 胸、背、肩、下肢与手臂单肌群强化', days: [
+    ['胸部日', ['barbell_bench_press', 'incline_dumbbell_press', 'chest_press_machine', 'incline_chest_press_machine']],
+    ['背部日', ['lat_pulldown_machine', 'seated_row_machine', 'chest_supported_row_machine', 'dumbbell_row']],
+    ['肩部日', ['shoulder_press_machine', 'dumbbell_shoulder_press', 'cable_y_raise', 'cable_face_pull', 'reverse_pec_deck']],
+    ['下肢日', ['front_squat', 'leg_press_machine', 'romanian_deadlift', 'leg_curl_machine', 'calf_raise']],
+    ['手臂日', ['cable_biceps_curl', 'dumbbell_biceps_curl', 'cable_triceps_pushdown', 'lying_triceps_extension']]
+  ] },
+  { id: 'ten-sets-of-ten', title: '德式容量 10 × 10', description: '3 份课表 · 高容量十组结构示例，不自动加重', sets: 10, reps: '10', days: [
+    ['胸背 10×10', ['barbell_bench_press', 'seated_row_machine']],
+    ['下肢 10×10', ['front_squat', 'leg_curl_machine']],
+    ['肩臂 10×10', ['dumbbell_shoulder_press', 'cable_biceps_curl', 'cable_triceps_pushdown']]
+  ] },
+  { id: 'twice-a-week', title: '高效一周两练', description: '2 份课表 · 忙碌周也能覆盖全身核心动作', days: [
+    ['一周两练 A', ['leg_press_machine', 'chest_press_machine', 'seated_row_machine', 'shoulder_press_machine', 'dead_bug']],
+    ['一周两练 B', ['romanian_deadlift', 'incline_dumbbell_press', 'lat_pulldown_machine', 'hip_thrust_machine', 'cable_face_pull']]
+  ] },
+  { id: 'circuit-25', title: '25 分钟高效全身循环', description: '1 份课表 · 哑铃与徒手紧凑全身安排', days: [
+    ['25 分钟全身循环', ['goblet_squat', 'incline_push_up', 'dumbbell_row', 'dumbbell_romanian_deadlift', 'dumbbell_shoulder_press', 'dead_bug']]
+  ] },
+  { id: 'linear-strength', title: '经典线性力量 A／B', description: '2 份课表 · 每场聚焦三大复合动作 3×5 结构示例', sets: 3, reps: '5', days: [
+    ['线性力量 A', ['front_squat', 'barbell_bench_press', 'chest_supported_row_machine']],
+    ['线性力量 B', ['front_squat', 'dumbbell_shoulder_press', 'romanian_deadlift', 'assisted_pull_up']]
+  ] },
+  { id: 'ppl-six-days', title: '推／拉／腿六日分化', description: '6 份课表 · 推拉腿双循环，力量日与肌肥大日搭配', days: [
+    ['推 A（力量）', ['barbell_bench_press', 'shoulder_press_machine', 'incline_dumbbell_press', 'cable_triceps_pushdown']],
+    ['拉 A（力量）', ['lat_pulldown_machine', 'chest_supported_row_machine', 'cable_face_pull', 'dumbbell_biceps_curl']],
+    ['腿 A（力量）', ['front_squat', 'romanian_deadlift', 'leg_press_machine', 'calf_raise']],
+    ['推 B（肌肥大）', ['incline_chest_press_machine', 'dumbbell_shoulder_press', 'cable_y_raise', 'lying_triceps_extension']],
+    ['拉 B（肌肥大）', ['neutral_grip_lat_pulldown', 'low_cable_row', 'reverse_pec_deck', 'cable_biceps_curl']],
+    ['腿 B（肌肥大）', ['hack_squat_machine', 'hip_thrust_machine', 'leg_curl_machine', 'bulgarian_split_squat']]
   ] }
 ]
 function list() { const routines = journal.read().routines; return programmes.map(p => ({ id: p.id, title: p.title, description: p.description, installed: p.days.every((_, i) => routines.some(r => r.programmeId === p.id && r.programmeDay === i)) })) }

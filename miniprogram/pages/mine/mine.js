@@ -5,7 +5,7 @@ var privacy = require('../../utils/privacy')
 require('../../utils/tab-panel-definition').register('profile', typeof Page === 'function' ? Page : null, {
   data: { loggedIn: false, restoring: false, busy: false, consent: false, errorText: '', loginStatus: '未登录 · 本机计划仍可使用',
     nickname: '未登录', avatarPath: '', avatarReady: false, profileArrival: false, editing: false, draftNickname: '', draftAvatar: '', saving: false, syncText: '', keyboardHeight: 0, privacyVisible: false,
-    experienceMode: 'A', accentColor: '#B74310', backupText: '', verifyingBackup: false, accountDetails: false, serviceDetails: false },
+    experienceMode: 'A', accentColor: '#E05219', backupText: '', trainingSyncText: '历史场次与云端同步状态', verifyingBackup: false, syncError: false, accountDetails: false, serviceDetails: false },
   onAccountDetails: function () { this.setData({ accountDetails: !this.data.accountDetails }) },
   onServiceDetails: function () { this.setData({ serviceDetails: !this.data.serviceDetails }) },
   onLoad: function () {
@@ -23,7 +23,20 @@ require('../../utils/tab-panel-definition').register('profile', typeof Page === 
     this.refreshAccount()
     this.setData({ busy: getApp().isLoginInFlight(), saving: !!this._saving })
     var page = this, restore = getApp().globalData.sessionRestorePromise
-    if (restore) Promise.resolve(restore).then(function () { if (page._visible) page.refreshAccount() })
+    var runPendingSync = function () {
+      if (!page._visible || !getApp().globalData.authenticated) return
+      if (profileSync.backupStatus().pending) {
+        profileSync.syncNow().then(function () { if (page._visible) page.refreshAccount() })
+      }
+      var ts = require('../../utils/training-sync')
+      if (ts.consented() && ts.status().pending) {
+        ts.syncNow().then(function () { if (page._visible) page.refreshAccount() })
+      }
+    }
+    if (getApp().globalData.authenticated) runPendingSync()
+    else if (restore) Promise.resolve(restore).then(function () {
+      if (page._visible) { page.refreshAccount(); runPendingSync() }
+    })
   },
   onHide: function () { privacy.cancel(this); this._visible = false; this.setData({ keyboardHeight: 0 }) },
   onUnload: function () {
@@ -49,10 +62,17 @@ require('../../utils/tab-panel-definition').register('profile', typeof Page === 
       restoring: restoring, loginStatus: loggedIn ? '微信身份已验证' : restoring ? '正在验证并恢复上次登录…' :
         app.globalData.sessionRestoreFailed ? '上次登录暂未恢复 · 联网后会自动重试' : '未登录 · 本机计划仍可使用' }, () => this.refreshSkeleton())
     var backup = profileSync.backupStatus()
+    var tSync = require('../../utils/training-sync'), tStatus = tSync.status()
     var experience = require('../../utils/experience-mode'), selectedMode = experience.read().mode
+    var trainingSyncText = !loggedIn ? '未登录 · 仅保存在本机' :
+      !tStatus.consent ? '未开启云端同步 · 点击前往开启' :
+      tStatus.conflicts ? '有 ' + tStatus.conflicts + ' 条冲突需选择版本' :
+      tStatus.pending ? tStatus.pending + ' 条记录等待同步' :
+      tStatus.lastSync ? '已同步 · ' + new Date(tStatus.lastSync).toLocaleTimeString() : '已开启云端备份 · 点击查看'
     this.setData({ experienceMode: selectedMode, accentColor: experience.appearance(selectedMode).accentColor,
+      trainingSyncText: trainingSyncText,
       backupText: !loggedIn ? '未登录 · 计划保存在本机' : !backup.hasPlan ? '还没有可备份的个人计划' : backup.pending ? '计划已保存在本机，等待云端备份' : backup.verified ? '已从云端回读核验 · 版本 ' + backup.revision + ' · ' + new Date(backup.verifiedAt).toLocaleString() : '尚未完成当前计划的云端回读核验' })
-    if (!loggedIn) this.setData({ editing: false, draftNickname: '', draftAvatar: '', syncText: '' })
+    if (!loggedIn) this.setData({ editing: false, draftNickname: '', draftAvatar: '', syncText: '', syncError: false })
   },
   onSwitchMode: function () {
     var page = this
@@ -66,14 +86,19 @@ require('../../utils/tab-panel-definition').register('profile', typeof Page === 
   onVerifyBackup: async function () {
     if (this.data.verifyingBackup || !this.data.loggedIn) return
     var version = getApp().getSessionVersion()
-    this.setData({ verifyingBackup: true, syncText: '正在备份并从云端重新读取核对…', errorText: '' })
+    this.setData({ verifyingBackup: true, syncText: '正在备份并从云端重新读取核对…', syncError: false, errorText: '' })
     try {
       var result = await profileSync.verifyBackup()
       if (!this._visible || version !== getApp().getSessionVersion()) return
+      var reason = result.reason || 'CLOUD_UNAVAILABLE'
       var reasons = { NO_PLAN: '还没有个人计划，请先生成计划。', PROFILE_CONFLICT: '云端与本机计划不同，请到计划页选择版本。',
         CLOUD_VERSION_REQUIRED: '云端档案服务仍是旧版，需更新 syncProfile；当前计划已留在本机。',
+        INVALID_PROFILE: '本机计划格式不符合云端校验，暂无法备份，已保留在本机。',
+        PROFILE_TIMEOUT: '云端请求超时，请检查网络或重新部署 syncProfile 后重试。',
+        CLOUD_UNAVAILABLE: '云端服务暂不可用，请确认云环境与 syncProfile 已上传部署。',
         READBACK_MISMATCH: '云端回读与当前计划不一致，未标记为备份成功。', LOCAL_CHANGED: '核验期间本机计划有变化，请重新核验。' }
-      this.setData({ syncText: result.success ? '当前档案与计划已从云端回读，内容核对一致。' : reasons[result.reason] || '云端核验未完成（' + result.reason + '），本机计划已保留。' })
+      var msg = reasons[reason] || (/^-501000|FunctionName/i.test(String(reason)) ? '云函数 syncProfile 未部署或环境不匹配，请先在云开发控制台上传部署。' : '云端核验未完成（' + reason + '），本机计划已保留。')
+      this.setData({ syncText: result.success ? '当前档案与计划已从云端回读，内容核对一致。' : msg, syncError: !result.success })
       this.refreshAccount()
     } finally { if (!this._unloaded) this.setData({ verifyingBackup: false }) }
   },
@@ -93,11 +118,17 @@ require('../../utils/tab-panel-definition').register('profile', typeof Page === 
       var experience = require('../../utils/experience-mode'), guestMode = require('../../utils/storage').safeGet('EXPERIENCE_MODE_V1_guest', null)
       if (!experience.read().chosen && guestMode && guestMode.chosen) experience.choose(guestMode.mode)
       this.refreshAccount()
+      var ts = require('../../utils/training-sync')
+      if (ts.consented()) ts.syncNow().then(function () { if (page._visible) page.refreshAccount() })
       var sessionVersion = getApp().getSessionVersion()
-      this.setData({ busy: false, syncText: '正在同步个人计划…' })
+      this.setData({ busy: false, syncText: '正在同步个人计划…', syncError: false })
       var synced = await profileSync.verifyBackup()
-      if (this._visible && sessionVersion === getApp().getSessionVersion() && getApp().globalData.authenticated) this.setData({ syncText: synced.success ?
-        '个人计划已从云端回读核验' : synced.reason === 'PROFILE_CONFLICT' ? '云端计划有更新，请到计划页选择要使用的版本' : synced.reason === 'NO_PLAN' ? '登录成功，尚无个人计划可备份' : '已登录 · 计划尚未完成云端核验，请使用下方核验按钮查看状态' })
+      if (this._visible && sessionVersion === getApp().getSessionVersion() && getApp().globalData.authenticated) this.setData({
+        syncError: !synced.success && synced.reason !== 'NO_PLAN',
+        syncText: synced.success ? '个人计划已从云端回读核验' :
+          synced.reason === 'PROFILE_CONFLICT' ? '云端计划有更新，请到计划页选择要使用的版本' :
+          synced.reason === 'NO_PLAN' ? '登录成功，尚无个人计划可备份' :
+          '已登录 · 计划尚未完成云端核验（' + (synced.reason || 'CLOUD_UNAVAILABLE') + '）' })
       this.refreshAccount()
     } catch (error) {
       if (this._visible && turn === this._loginTurn) this.setData({ errorText: error.code && /^PRIVACY_/.test(error.code) ? error.message : '登录未完成，请检查网络后重试。' })

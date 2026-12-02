@@ -14,6 +14,5 @@
   <view class="goal-row"><text>本训练日目标</text><text>{{feedback.percent}}%</text></view>
   <view class="goal-track"><view class="goal-fill" style="width:{{feedback.percent}}%;"></view></view>
   <view class="muscle-tags"><view wx:for="{{feedback.regions}}" wx:key="id" wx:if="{{item.total}}" class="muscle-tag {{item.completed ? 'muscle-tag--lit' : ''}}">{{item.label}} {{item.percent}}%</view></view>
-  <view class="feedback-note">分区示意 · 点亮与百分比仅代表已记录组数，不代表充血程度或身体测量。</view>
   </block>
 </view>

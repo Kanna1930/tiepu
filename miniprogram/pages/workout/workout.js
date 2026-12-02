@@ -9,13 +9,200 @@ const adjustments = require('../../utils/training-adjustments')
 const weightInput = require('../../utils/training-weight')
 const setTypes = require('../../utils/training-sets')
 const flow = require('../../utils/training-flow')
+const readiness = require('../../utils/training-readiness')
+const weightLimits = require('../../utils/exercise-weight-limits')
+const analytics = require('../../utils/training-analytics')
+const taxonomy = require('../../skills/lzheng-fitness/rules/exercise-taxonomy')
+const media = require('../../utils/plan-media')
+const EQUIPMENT_LABELS = { machine: '固定器械', pin_loaded_machine: '插销器械', plate_loaded_machine: '挂片器械', assisted_machine: '助力器械', barbell: '杠铃', dumbbell: '哑铃', cable: '绳索', bodyweight: '徒手', resistance_band: '弹力带', stability_ball: '瑞士球' }
+function findSwapCandidates(exerciseId, limit = 6) {
+  const all = taxonomy.EXERCISES || []
+  const current = taxonomy.getExerciseById(exerciseId)
+  if (!current) return all.filter(item => item.id !== exerciseId).slice(0, limit)
+  const targetSet = new Set(current.targetMuscles || [])
+  return all
+    .filter(item => item.id !== exerciseId)
+    .map(item => {
+      const overlap = (item.targetMuscles || []).filter(m => targetSet.has(m)).length
+      const samePattern = item.movementPattern && item.movementPattern === current.movementPattern ? 3 : 0
+      return { item, score: samePattern + overlap * 2 }
+    })
+    .filter(entry => entry.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map(entry => entry.item)
+}
+function computeLiveVolume(workout) {
+  if (!workout || !Array.isArray(workout.exercises)) return 0
+  let total = 0
+  for (const ex of workout.exercises) {
+    if (ex.weightMeaning === 'assistance') continue
+    const stats = insights.loadStats(ex)
+    if (stats && Number.isFinite(stats.volume) && stats.volume > 0) total += stats.volume
+  }
+  return Math.round(total)
+}
+function detectFocusPr(workout, entryId, rowId, finishedSessions) {
+  if (!workout || !entryId || !rowId) return null
+  const ex = (workout.exercises || []).find(item => item.id === entryId)
+  const row = ex && (ex.rows || []).find(item => item.id === rowId)
+  if (!ex || !row || !setTypes.done(row) || setTypes.kind(ex, row) !== 'work') return null
+  if (ex.weightMeaning === 'assistance' || !Number.isFinite(row.weight) || row.weight <= 0) return null
+  const targetScope = analytics.scope(ex)
+  let pastMaxWeight = 0
+  let pastMaxE1rm = 0
+  for (const s of (finishedSessions || [])) {
+    if (!s || s.id === workout.id || s.status !== 'finished') continue
+    for (const item of (s.exercises || [])) {
+      if (analytics.scope(item) !== targetScope) continue
+      for (const r of setTypes.workRows(item)) {
+        if (Number.isFinite(r.weight) && r.weight > pastMaxWeight) pastMaxWeight = r.weight
+        const est = analytics.estimateE1rm(r.weight, r.reps)
+        if (est !== null && est > pastMaxE1rm) pastMaxE1rm = est
+      }
+    }
+  }
+  if (pastMaxWeight > 0 && row.weight > pastMaxWeight) {
+    return { entryId: ex.id, kind: 'weight', name: ex.name, value: row.weight, prev: pastMaxWeight,
+      label: '新重量 PR！' + ex.name + ' ' + row.weight + ' kg（原 ' + pastMaxWeight + ' kg）' }
+  }
+  const currentE1rm = analytics.estimateE1rm(row.weight, row.reps)
+  const roundedCur = currentE1rm !== null ? Math.round(currentE1rm * 10) / 10 : null
+  const roundedPrev = pastMaxE1rm > 0 ? Math.round(pastMaxE1rm * 10) / 10 : 0
+  if (roundedCur !== null && roundedPrev > 0 && roundedCur > roundedPrev) {
+    return { entryId: ex.id, kind: 'e1rm', name: ex.name, value: roundedCur, prev: roundedPrev,
+      label: '新预估 1RM！' + ex.name + ' ' + roundedCur + ' kg（原 ' + roundedPrev + ' kg）' }
+  }
+  return null
+}
+function resolveWeightRange(limit, choices, row, historyWeights, overrideMax) {
+  const ceiling = Number(limit && limit.max) || 140
+  const rowW = Math.min(ceiling, Number.isFinite(row && row.weight) ? row.weight : 0)
+  if (Number.isFinite(overrideMax) && overrideMax > 0) return Math.min(ceiling, Math.max(overrideMax, rowW))
+  const validHistory = (historyWeights || []).filter(w => Number.isFinite(w) && w <= ceiling)
+  const maxKnown = Math.max(limit.defaultMax, rowW, ...validHistory)
+  const tier = (choices || []).find(v => v >= maxKnown)
+  return Math.min(ceiling, tier || ceiling)
+}
+function snapCapsuleValue(kind, ratio, focusState) {
+  const r = Math.max(0, Math.min(1, Number(ratio) || 0))
+  if (kind === 'weight') {
+    const step = Number(focusState.step) > 0 ? Number(focusState.step) : 2.5
+    const maxW = Number(focusState.sliderMaxWeight) || 60
+    const ceiling = Number(focusState.maxWeightCeiling) || 2000
+    const snapped = Math.round((r * maxW) / step) * step
+    return Math.max(0, Math.min(ceiling, 2000, Math.round(snapped * 100) / 100))
+  }
+  if (kind === 'seconds') {
+    const maxS = Number(focusState.sliderMaxSeconds) || 45
+    const ceilingS = Number(focusState.maxSecondsCeiling) || 180
+    const snapped = Math.round((r * maxS) / 5) * 5
+    return Math.max(0, Math.min(ceilingS, 86400, snapped))
+  }
+  const maxR = Number(focusState.sliderMaxReps) || 15
+  const ceilingR = Number(focusState.maxRepsCeiling) || 30
+  return Math.max(0, Math.min(ceilingR, 1000, Math.round(r * maxR)))
+}
+function pickNextExercise(exercises, currentIndex) {
+  if (!exercises || exercises.length <= 1) return null
+  for (let offset = 1; offset < exercises.length; offset += 1) {
+    const candidate = exercises[(currentIndex + offset) % exercises.length]
+    const unfinished = candidate.rows.some(r => !r.done && !r.skipped)
+    if (unfinished) {
+      return {
+        id: candidate.id,
+        name: candidate.name,
+        doneCount: candidate.rows.filter(r => r.done).length,
+        totalCount: candidate.rows.length
+      }
+    }
+  }
+  return null
+}
+function buildFocusState(displayWorkout, next, focusEntryId, focusRowId, summary, weightRanges) {
+  if (!displayWorkout || displayWorkout.status !== 'active' || !displayWorkout.exercises.length) return null
+  let ex = displayWorkout.exercises.find(item => item.id === focusEntryId)
+  let row = ex && ex.rows.find(item => item.id === focusRowId)
+  if (!ex || !row) {
+    ex = (next && displayWorkout.exercises.find(item => item.id === next.entryId)) || displayWorkout.exercises[displayWorkout.exercises.length - 1]
+    row = (next && ex && ex.rows.find(item => item.id === next.rowId)) || (ex && ex.rows.find(item => !item.done && !item.skipped)) || (ex && ex.rows[ex.rows.length - 1])
+  }
+  if (!ex || !row) return null
+  const exerciseIndex = displayWorkout.exercises.indexOf(ex), setIndex = ex.rows.indexOf(row)
+  const kind = setTypes.kind(ex, row)
+  let prefs = { step: 2.5, common: [] }
+  try { prefs = weightInput.preferences({ ...ex, kind }) } catch (_) {}
+  let ref = null
+  try { ref = weightInput.reference(journal.finished(), { ...ex, kind }, displayWorkout.id) } catch (_) {}
+  const historyWeights = ref ? [...new Set(ref.rows.map(r => r.weight).filter(w => Number.isFinite(w) && w >= 0 && w <= 2000))].slice(0, 3) : []
+  const merged = [...new Set([...prefs.common, ...historyWeights])].slice(0, 5)
+  const overrideMax = weightRanges && weightRanges[ex.id]
+  const limit = weightLimits.limitFor(ex)
+  const weightRangeChoices = weightLimits.rangeChoices(limit)
+  const sliderMaxWeight = resolveWeightRange(limit, weightRangeChoices, row, merged, overrideMax)
+  const quickWeights = merged.length ? merged : weightLimits.quickWeightsFor(sliderMaxWeight)
+  const prev = setIndex > 0 ? ex.rows[setIndex - 1] : null
+  const prevHasValues = Boolean(prev && (prev.weight !== null || prev.reps !== null || prev.seconds !== null))
+  const isCurrentBlank = row.weight === null && row.reps === null && row.seconds === null
+  const canCopyAndComplete = Boolean(setIndex > 0 && !row.done && !row.skipped && prevHasValues && isCurrentBlank)
+  let copyCompleteLabel = '沿用上组并完成 ✓'
+  if (canCopyAndComplete) {
+    if (prev.weight !== null && prev.reps !== null) copyCompleteLabel = '按上组 ' + prev.weight + 'kg × ' + prev.reps + '次 完成 ✓'
+    else if (prev.weight !== null) copyCompleteLabel = '按上组 ' + prev.weight + 'kg 完成 ✓'
+    else if (prev.reps !== null) copyCompleteLabel = '按上组 ' + prev.reps + '次 完成 ✓'
+    else if (prev.seconds !== null) copyCompleteLabel = '按上组 ' + prev.seconds + '秒 完成 ✓'
+  }
+  const targetStr = String(ex.targetReps || '')
+  const isTimed = /秒/.test(targetStr)
+  const targetMatch = targetStr.match(/\d+/)
+  const defaultReps = targetMatch ? Math.min(30, Math.max(1, Number(targetMatch[0]))) : 10
+  const defaultSeconds = isTimed && targetMatch ? Math.min(180, Math.max(5, Number(targetMatch[0]))) : 30
+  const repsRange = weightLimits.repsRangeFor(ex.targetReps, row.reps)
+  const sliderMaxReps = repsRange.sliderMax
+  const secRange = weightLimits.secondsRangeFor(ex.targetReps, row.seconds)
+  const sliderMaxSeconds = secRange.sliderMax
+  const weightPercent = row.weight > 0 ? Math.min(100, Math.round((row.weight / sliderMaxWeight) * 1000) / 10) : 0
+  const repsPercent = row.reps > 0 ? Math.min(100, Math.round((row.reps / sliderMaxReps) * 1000) / 10) : 0
+  const secondsPercent = row.seconds > 0 ? Math.min(100, Math.round((row.seconds / sliderMaxSeconds) * 1000) / 10) : 0
+  const hideWeightByDefault = Boolean((kind === 'cooldown' || (isTimed && ex.weightMeaning === 'bodyweight_added')) && (row.weight === null || row.weight === 0))
+  const allSettled = Boolean(summary && summary.total > 0 && summary.done + summary.skipped >= summary.total && summary.done > 0)
+  return {
+    entryId: ex.id, rowId: row.id, exerciseId: ex.exerciseId, exerciseName: ex.name, swappedFrom: ex.swappedFrom || '',
+    exerciseIndex, exerciseCount: displayWorkout.exercises.length,
+    group: ex.group || '', targetReps: ex.targetReps || '按计划',
+    weightMeaning: ex.weightMeaning, repsLabel: ex.repsLabel,
+    repsHint: ex.repsMeaning === 'per_side' ? '（每侧）' : '',
+    weightMeaningLabel: { per_dumbbell: '每只哑铃 kg', assistance: '助力 kg（越大越省力）', bodyweight_added: '额外负重 kg' }[ex.weightMeaning] || '显示／总重量 kg',
+    cue: ex.cue || '', mediaId: ex.mediaId || '',
+    setIndex, setTotal: ex.rows.length, setKindLabel: row.kindLabel,
+    weight: row.weight, reps: row.reps, seconds: row.seconds, done: row.done, skipped: !!row.skipped,
+    isTimed, hideWeightByDefault, allSettled,
+    step: prefs.step, sliderWeight: row.weight === null ? 0 : row.weight, sliderMaxWeight, weightPercent,
+    maxWeightCeiling: limit.max, maxWeightSource: limit.source, weightRangeChoices,
+    sliderReps: row.reps === null ? 0 : row.reps, sliderMaxReps, maxRepsCeiling: repsRange.ceiling, repsPercent, defaultReps,
+    sliderSeconds: row.seconds === null ? 0 : row.seconds, sliderMaxSeconds, maxSecondsCeiling: secRange.ceiling, secondsPercent, defaultSeconds,
+    quickWeights, hasSavedWeights: merged.length > 0,
+    canCopyAndComplete, copyCompleteLabel,
+    nextExercise: pickNextExercise(displayWorkout.exercises, exerciseIndex),
+    exerciseTabs: displayWorkout.exercises.map(item => ({
+      id: item.id, name: item.name, active: item.id === ex.id,
+      doneCount: item.rows.filter(r => r.done).length, totalCount: item.rows.length,
+      allDone: item.rows.every(r => r.done || r.skipped)
+    })),
+    setPills: ex.rows.map((r, idx) => ({
+      id: r.id, number: idx + 1, active: r.id === row.id, done: r.done, skipped: !!r.skipped,
+      label: r.done ? (r.weight !== null && r.reps !== null ? r.weight + '×' + r.reps : r.seconds !== null && r.reps === null ? r.seconds + 's' : '✓') : r.skipped ? '跳过' : '组' + (idx + 1)
+    }))
+  }
+}
 Page({
-  data: { workout: null, specTitle: '', mode: 'A', prepared: false, summary: null, editingHistory: false,
+  data: { workout: null, specTitle: '', mode: 'A', prepared: false, readinessAcknowledged: false, reconfirmRequired: false, summary: null, editingHistory: false,
+    focusMode: true, focusEntryId: '', focusRowId: '', focusState: null, percentDone: 0, liveVolume: 0, prBanner: null, draggingCapsule: '', forceShowWeight: false, weightRanges: {},
     reasonOptions: ['未补充原因', '动作或发力不熟悉', '重量或次数不合适', '整场节奏或休息不合适', '今天整体状态不同'], reasonIndex: 0,
-    adjustmentState: null, adjustmentEvents: [], showAdjustmentHistory: false, specChanged: false, editingRecovery: false, recoveryText: '',
+    adjustmentState: null, adjustmentEvents: [], showAdjustmentHistory: false, showSuggestionBasis: false, showFeedbackDetail: false, specChanged: false, editingRecovery: false, recoveryText: '',
     previous: null, suggestion: null, feedbackOptions: [{ id: 'easy', text: '太轻松' }, { id: 'right', text: '刚刚好' }, { id: 'hard', text: '太累了' }, { id: 'discomfort', text: '有不适' }],
     recoveryOptions: [{ id: 'good', text: '恢复不错' }, { id: 'some', text: '有些疲劳' }, { id: 'poor', text: '影响今天训练' }, { id: 'discomfort', text: '有不适' }], feedbackTargets: [], feedbackTargetIndex: 0,
-    weightEntry: '', weightTools: null, weightStepDraft: '', customStep: false, groupProgress: [], showGroupId: '',
+    weightEntry: '', weightTools: null, weightStepDraft: '', customStep: false, showWeightSettings: false, groupProgress: [], showGroupId: '',
     weightStepOptions: [...weightInput.steps.map(value => value + ' kg'), '自定义步进'],
     expanded: '', infoEntry: '', showSessionOptions: false, detailed: false, keepAwake: false, resting: false, restRemaining: 0, saveText: '记录保存在本机', errorText: '', next: null, adjustmentPreview: [], nextName: '', nextNumber: 0 },
   onLoad(options) {
@@ -23,12 +210,14 @@ Page({
     try {
       if (options.id) { this._id = options.id; this.refresh(); return }
       this._spec = options.repeat ? plans.fromHistory(options.repeat) : options.routine ? plans.fromRoutine(options.routine) : plans.fromPlan(Number(options.week || 0), Number(options.session || 0))
-      this.refreshPreparation()
+      const prep = this.refreshPreparation()
       const active = journal.active()
-      if (active) { this._id = active.id; this.refresh(); wx.showToast({ title: '先继续尚未结束的训练', icon: 'none' }) }
+      if (active) { this._id = active.id; this.refresh(); wx.showToast({ title: '先继续尚未结束的训练', icon: 'none' }); return }
+      const needsPrep = !prep.acknowledged || (prep.past && !prep.past.recovery) || (prep.suggestion && prep.suggestion.kind === 'stop') || (prep.adjustmentState && (prep.adjustmentState.canDecide || prep.adjustmentState.kind === 'stale')) || prep.specChanged
+      if (!needsPrep) this.onStart()
     } catch (error) { this.setData({ errorText: error.message }) }
   },
-  onReady() { this._ready = true; this.restoreRest() },
+  onReady() { this._ready = true; this.restoreRest(); this.measureCapsuleTracks() },
   onShow() { this.setData({ mode: mode.applyPage(this).mode }); if (journal.owner() !== this._owner) this.fail(Error('账号已切换，请返回重新打开训练。')); else if (this._id) { this.refresh(); if (this._ready) this.restoreRest(); if (this.data.keepAwake) this.setScreenAwake(true) } else if (this._spec) this.refreshPreparation() },
   onHide() { this.setScreenAwake(false) },
   onUnload() { this.setScreenAwake(false) },
@@ -36,11 +225,17 @@ Page({
   onKeepAwake(event) { try { this.guard(); if (!this.data.workout || this.data.workout.status !== 'active') return; this.setData({ keepAwake: event.detail.value === true }); this.setScreenAwake(this.data.keepAwake) } catch (error) { this.fail(error) } },
   refreshPreparation(previous) {
     const past = previous || journal.finished()[0] || null
-    this.setData({ specTitle: this._spec.title, previous: past, suggestion: journal.proposal(past), adjustmentPreview: journal.adjustmentPreview(this._spec, past),
-      adjustmentState: adjustments.state(this._spec, past), specChanged: !plans.isCurrent(this._spec) })
+    const acknowledged = readiness.isAcknowledged()
+    const suggestion = journal.proposal(past)
+    const adjustmentState = adjustments.state(this._spec, past)
+    const specChanged = !plans.isCurrent(this._spec)
+    const prepared = this.data.reconfirmRequired ? this.data.prepared : (acknowledged ? true : this.data.prepared)
+    this.setData({ specTitle: this._spec.title, previous: past, suggestion, adjustmentPreview: journal.adjustmentPreview(this._spec, past),
+      adjustmentState, specChanged, readinessAcknowledged: acknowledged, prepared })
+    return { past, suggestion, adjustmentState, specChanged, acknowledged }
   },
   onReloadSpec() {
-    try { this.guard(); this._spec = plans.refreshSpec(this._spec); this.setData({ prepared: false, errorText: '' }); this.refreshPreparation() } catch (error) { this.fail(error) }
+    try { this.guard(); this._spec = plans.refreshSpec(this._spec); this.setData({ prepared: false, reconfirmRequired: true, errorText: '' }); this.refreshPreparation() } catch (error) { this.fail(error) }
   },
   restoreRest() {
     try {
@@ -52,7 +247,7 @@ Page({
       if (!current.restState) journal.importLegacyRest(this._id, rest.read(this._id))
       rest.clear(this._id)
       const saved = journal.readRest(this._id)
-      if (!saved) { if (timer.data && timer.data.visible) timer.stop(); this._restId = null; this.setData({ resting: false, restRemaining: 0 }); return }
+      if (!saved) { this._restId = null; if (timer.data && timer.data.visible) timer.stop(); this.setData({ resting: false, restRemaining: 0 }); return }
       if (this._restId === saved.id && timer.data && timer.data.visible && timer.deadline === saved.deadline) return
       this._restRow = saved.rowId; this._restId = saved.id
       this._restSavedSignature = JSON.stringify([saved.id, true, saved.deadline, saved.totalSeconds])
@@ -65,7 +260,7 @@ Page({
       this.setScreenAwake(false); this.setData({ keepAwake: false })
       const timer = this.selectComponent && this.selectComponent('#rest-timer')
       if (timer) timer.stop()
-      this.setData({ workout: null, previous: null, specTitle: '', suggestion: null, next: null, summary: null, resting: false, restRemaining: 0, adjustmentState: null, adjustmentEvents: [], adjustmentPreview: [], specChanged: true, weightEntry: '', weightTools: null, weightStepDraft: '', customStep: false, groupProgress: [] })
+      this.setData({ workout: null, previous: null, specTitle: '', suggestion: null, next: null, summary: null, resting: false, restRemaining: 0, adjustmentState: null, adjustmentEvents: [], adjustmentPreview: [], specChanged: true, weightEntry: '', weightTools: null, weightStepDraft: '', customStep: false, groupProgress: [], showWeightSettings: false, showSuggestionBasis: false, showFeedbackDetail: false, reconfirmRequired: false, focusEntryId: '', focusRowId: '', focusState: null, percentDone: 0, weightRanges: {} })
     }
     this.setData({ errorText: error.message || '记录未保存，请重试。' })
   },
@@ -78,8 +273,26 @@ Page({
       const targets = [{ id: 'all', name: '整次训练' }, ...workout.exercises.map(ex => ({ id: ex.id, name: ex.name }))]
       const next = journal.nextRow(workout), nextExercise = next && workout.exercises.find(ex => ex.id === next.entryId)
       const displayWorkout = { ...workout, exercises: workout.exercises.map(ex => ({ ...ex, repsLabel: units.repsLabel(ex), loadText: insights.loadStats(ex).text,
-        rows: ex.rows.map(row => ({ ...row, done: setTypes.done(row), kindLabel: setTypes.label(setTypes.kind(ex, row)) })) })) }
-      this.setData({ workout: displayWorkout, summary: journal.summary(workout), next, groupProgress: flow.groups(workout),
+        rows: ex.rows.map((row, index) => {
+          const prev = index > 0 ? ex.rows[index - 1] : null
+          const prevHasData = Boolean(prev && (prev.weight !== null || prev.reps !== null || prev.seconds !== null))
+          const differsFromPrev = Boolean(prevHasData && (row.weight !== prev.weight || row.reps !== prev.reps || row.seconds !== prev.seconds))
+          const done = setTypes.done(row)
+          const canCopyPrev = index > 0 && !done && row.skipped !== true && differsFromPrev
+          let copyHint = '沿用上一组'
+          if (canCopyPrev) {
+            if (prev.weight !== null && prev.reps !== null) copyHint = '沿用上一组（' + prev.weight + 'kg × ' + prev.reps + '次）'
+            else if (prev.weight !== null) copyHint = '沿用上一组（' + prev.weight + 'kg）'
+            else if (prev.reps !== null) copyHint = '沿用上一组（' + prev.reps + '次）'
+          }
+          return { ...row, done, kindLabel: setTypes.label(setTypes.kind(ex, row)), canCopyPrev, copyHint }
+        }) })) }
+      const summary = journal.summary(workout)
+      const focusState = buildFocusState(displayWorkout, next, this.data.focusEntryId, this.data.focusRowId, summary, this.data.weightRanges)
+      const percentDone = summary.total ? Math.round((summary.done / summary.total) * 100) : 0
+      const liveVolume = computeLiveVolume(workout)
+      this.setData({ workout: displayWorkout, summary, next, groupProgress: flow.groups(workout),
+        focusState, focusEntryId: focusState ? focusState.entryId : '', focusRowId: focusState ? focusState.rowId : '', percentDone, liveVolume,
         recoveryText: workout.recovery ? adjustments.basis(workout).recovery : '',
         reasonIndex: Math.max(0, this.data.reasonOptions.indexOf(workout.feedback && workout.feedback.reason)),
         adjustmentEvents: (workout.adjustmentHistory || []).map((event, index) => ({ key: 'event_' + index, label: { apply: '选择较轻安排', keep: '保留原安排', undo: '撤销选择', invalidate: '原选择失效', consume: '已用于训练' }[event.type] || '调整记录',
@@ -88,7 +301,7 @@ Page({
           changesText: (event.changes || []).map(change => change.name + '：' + change.before + ' → ' + change.after + ' 组').join('；') })),
         nextName: nextExercise ? nextExercise.name : '', nextNumber: nextExercise ? nextExercise.rows.findIndex(row => row.id === next.rowId) + 1 : 0,
         feedbackTargets: targets, feedbackTargetIndex: workout.feedback ? Math.max(0, targets.findIndex(target => target.id === workout.feedback.target)) : this.data.feedbackTargetIndex,
-        saveText: workout.pending ? '已保存在本机 · 尚未完成云端备份' : '已备份到云端' })
+        saveText: workout.pending ? '已保存在本机 · 尚未完成云端备份' : '已备份到云端' }, () => this.measureCapsuleTracks())
       if (this.data.weightEntry) this.refreshWeightTools(workout)
     } catch (error) { this.fail(error) }
   },
@@ -97,6 +310,7 @@ Page({
   onStart() {
     try {
       this.guard()
+      if (this._id && this.data.workout && this.data.workout.status === 'active') return
       if (!this.data.prepared) throw Error('请先确认热身与当前训练状态。')
       if (!this._spec) throw Error('课表不可用，请返回重新选择。')
       if (!plans.isCurrent(this._spec)) throw Error('课表已变化，请返回重新打开并确认当前安排。')
@@ -104,7 +318,8 @@ Page({
       if (journal.proposal(previous)?.kind === 'stop') throw Error('你记录了不适，请先确认是否适合继续，暂不直接开启本次课表。')
       if (previous && previous.adjustment && previous.adjustment.choice === 'apply' && adjustments.state(this._spec, previous).kind === 'stale') throw Error('建议依据已变化，请重新应用、保留原安排或撤销旧选择。')
       const result = journal.start(journal.adjustedSpec(this._spec, previous))
-      this._id = result.session.id; this.refresh(); this.setData({ errorText: '' })
+      readiness.acknowledge()
+      this._id = result.session.id; this.refresh(); this.setData({ readinessAcknowledged: true, reconfirmRequired: false, errorText: '' })
       sync.syncNow()
     } catch (error) {
       if (journal.owner() !== this._owner) this.setData({ workout: null, previous: null, specTitle: '', suggestion: null, next: null })
@@ -123,6 +338,16 @@ Page({
       this.refresh(); this.setData({ errorText: '' })
     } catch (error) { this._invalidFields[fieldKey] = true; this.fail(error); this.refresh() }
   },
+  onCopyPrev(event) {
+    try {
+      this.guard()
+      if (this.data.workout.status !== 'active' && !this.data.editingHistory) return
+      const { entry, row } = event.currentTarget.dataset
+      journal.copyPreviousRow(this._id, entry, row, false)
+      for (const field of ['weight', 'reps', 'seconds', 'rir']) delete (this._invalidFields || {})[JSON.stringify({ entry, row, field })]
+      this.refresh(); this.setData({ errorText: '' }); sync.syncNow()
+    } catch (error) { this.fail(error) }
+  },
   onToggle(event) {
     try {
       this.guard()
@@ -130,11 +355,348 @@ Page({
       const { entry, row } = event.currentTarget.dataset, item = journal.session(this._id), ex = item.exercises.find(ex => ex.id === entry), set = ex.rows.find(set => set.id === row)
       if (item.status !== 'active' && !this.data.editingHistory) return
       if (set.skipped) { this.skipRow(entry, row, false); return }
-      if (this.data.resting && !setTypes.done(set)) throw Error('请完成或跳过当前休息后再记录下一组。')
       journal.editRow(this._id, entry, row, 'done', !setTypes.done(set))
       this.refresh(); this.setData({ errorText: '' })
       if (item.status === 'active') this.restoreRest()
       sync.syncNow()
+    } catch (error) { this.fail(error) }
+  },
+  onFocusModeToggle() { this.setData({ focusMode: !this.data.focusMode }, () => this.measureCapsuleTracks()) },
+  onShowFocusWeight() { this.setData({ forceShowWeight: true }, () => this.measureCapsuleTracks()) },
+  setWeightRange(entryId, maxWeight) {
+    if (!entryId || !Number.isFinite(Number(maxWeight))) return
+    this.setData({ ['weightRanges.' + entryId]: Number(maxWeight) })
+    this.triggerHaptic()
+    this.refresh()
+  },
+  onChooseWeightRange() {
+    const fs = this.data.focusState
+    if (!fs || typeof wx === 'undefined' || !wx.showActionSheet) return
+    const choices = fs.weightRangeChoices || [40, 60]
+    const labels = choices.map((val, idx) => idx === choices.length - 1 ? val + ' kg（' + fs.maxWeightSource + '）' : val + ' kg')
+    wx.showActionSheet({
+      itemList: labels,
+      success: res => {
+        const picked = choices[res.tapIndex]
+        if (picked) this.setWeightRange(fs.entryId, picked)
+      }
+    })
+  },
+  onFocusExercise(event) {
+    try {
+      this.guard()
+      const workout = this.data.workout
+      if (!workout) return
+      const ex = workout.exercises.find(item => item.id === event.currentTarget.dataset.entry)
+      if (!ex || !ex.rows.length) return
+      const targetRow = ex.rows.find(r => !r.done && !r.skipped) || ex.rows[0]
+      this.setData({ focusEntryId: ex.id, focusRowId: targetRow.id, forceShowWeight: false }); this.refresh()
+    } catch (error) { this.fail(error) }
+  },
+  onFocusRow(event) {
+    try {
+      this.guard()
+      const rowId = event.currentTarget.dataset.row
+      if (rowId) { this.setData({ focusRowId: rowId, forceShowWeight: false }); this.refresh() }
+    } catch (error) { this.fail(error) }
+  },
+  onFocusWeightStep(event) {
+    try {
+      this.guard()
+      if (!this.data.focusState) return
+      const { entryId, rowId, weight, step, maxWeightCeiling } = this.data.focusState
+      const dir = Number(event.currentTarget.dataset.direction)
+      if (![1, -1].includes(dir)) return
+      const ceiling = Number(maxWeightCeiling) || 2000
+      const nextVal = weight === null ? (dir > 0 ? Math.min(ceiling, step) : 0) : Math.max(0, Math.min(ceiling, 2000, Math.round((weight + dir * step) * 100) / 100))
+      journal.editRow(this._id, entryId, rowId, 'weight', nextVal)
+      delete (this._invalidFields || {})[JSON.stringify({ entry: entryId, row: rowId, field: 'weight' })]
+      this.triggerHaptic()
+      this.refresh(); this.setData({ errorText: '' }); sync.syncNow()
+    } catch (error) { this.fail(error) }
+  },
+  onFocusWeightSliding(event) {
+    if (!this.data.focusState) return
+    const val = Math.round(Number(event.detail.value) * 100) / 100
+    if (Number.isFinite(val)) this.setData({ 'focusState.weight': val, 'focusState.sliderWeight': val })
+  },
+  onFocusWeightSlider(event) {
+    try {
+      this.guard()
+      if (!this.data.focusState) return
+      const { entryId, rowId } = this.data.focusState
+      const val = Math.max(0, Math.min(2000, Math.round(Number(event.detail.value) * 100) / 100))
+      journal.editRow(this._id, entryId, rowId, 'weight', val)
+      delete (this._invalidFields || {})[JSON.stringify({ entry: entryId, row: rowId, field: 'weight' })]
+      this.refresh(); this.setData({ errorText: '' }); sync.syncNow()
+    } catch (error) { this.fail(error) }
+  },
+  onFocusQuickWeight(event) {
+    try {
+      this.guard()
+      if (!this.data.focusState) return
+      const { entryId, rowId } = this.data.focusState
+      const val = Number(event.currentTarget.dataset.weight)
+      journal.editRow(this._id, entryId, rowId, 'weight', val)
+      delete (this._invalidFields || {})[JSON.stringify({ entry: entryId, row: rowId, field: 'weight' })]
+      this.triggerHaptic()
+      this.refresh(); this.setData({ errorText: '' }); sync.syncNow()
+    } catch (error) { this.fail(error) }
+  },
+  onFocusRepsStep(event) {
+    try {
+      this.guard()
+      if (!this.data.focusState) return
+      const { entryId, rowId, reps, defaultReps, maxRepsCeiling } = this.data.focusState
+      const dir = Number(event.currentTarget.dataset.direction)
+      if (![1, -1].includes(dir)) return
+      const ceiling = Number(maxRepsCeiling) || 30
+      const nextVal = reps === null ? (dir > 0 ? Math.min(ceiling, defaultReps) : 0) : Math.max(0, Math.min(ceiling, 1000, reps + dir))
+      journal.editRow(this._id, entryId, rowId, 'reps', nextVal)
+      delete (this._invalidFields || {})[JSON.stringify({ entry: entryId, row: rowId, field: 'reps' })]
+      this.triggerHaptic()
+      this.refresh(); this.setData({ errorText: '' }); sync.syncNow()
+    } catch (error) { this.fail(error) }
+  },
+  onFocusSecondsStep(event) {
+    try {
+      this.guard()
+      if (!this.data.focusState) return
+      const { entryId, rowId, seconds, defaultSeconds, maxSecondsCeiling } = this.data.focusState
+      const dir = Number(event.currentTarget.dataset.direction)
+      if (![1, -1].includes(dir)) return
+      const ceiling = Number(maxSecondsCeiling) || 180
+      const nextVal = seconds === null ? (dir > 0 ? Math.min(ceiling, defaultSeconds) : 0) : Math.max(0, Math.min(ceiling, 86400, seconds + dir * 5))
+      journal.editRow(this._id, entryId, rowId, 'seconds', nextVal)
+      delete (this._invalidFields || {})[JSON.stringify({ entry: entryId, row: rowId, field: 'seconds' })]
+      this.triggerHaptic()
+      this.refresh(); this.setData({ errorText: '' }); sync.syncNow()
+    } catch (error) { this.fail(error) }
+  },
+  onFocusRepsSliding(event) {
+    if (!this.data.focusState) return
+    const val = Math.round(Number(event.detail.value))
+    if (Number.isFinite(val)) this.setData({ 'focusState.reps': val, 'focusState.sliderReps': val })
+  },
+  onFocusRepsSlider(event) {
+    try {
+      this.guard()
+      if (!this.data.focusState) return
+      const { entryId, rowId } = this.data.focusState
+      const val = Math.max(0, Math.min(1000, Math.round(Number(event.detail.value))))
+      journal.editRow(this._id, entryId, rowId, 'reps', val)
+      delete (this._invalidFields || {})[JSON.stringify({ entry: entryId, row: rowId, field: 'reps' })]
+      this.refresh(); this.setData({ errorText: '' }); sync.syncNow()
+    } catch (error) { this.fail(error) }
+  },
+  onSkipRest() {
+    const timer = this.selectComponent && this.selectComponent('#rest-timer')
+    if (timer) timer.stop()
+  },
+  triggerHaptic() {
+    const now = Date.now()
+    if (now - (this._lastHapticAt || 0) < 35) return
+    this._lastHapticAt = now
+    try { if (typeof wx !== 'undefined' && wx.vibrateShort) wx.vibrateShort({ type: 'light', fail() {} }) } catch (_) {}
+  },
+  measureCapsuleTracks() {
+    if (typeof wx === 'undefined' || typeof wx.createSelectorQuery !== 'function') return
+    this._capsuleRects = this._capsuleRects || {}
+    const kinds = ['weight', 'reps', 'seconds']
+    const query = wx.createSelectorQuery()
+    for (const kind of kinds) query.select('#focus-' + kind + '-track').boundingClientRect()
+    query.exec(res => {
+      if (!Array.isArray(res)) return
+      kinds.forEach((kind, idx) => {
+        const rect = res[idx]
+        if (rect && rect.width > 0) {
+          this._capsuleRects[kind] = rect
+          const pendingX = this._pendingTouch && this._pendingTouch[kind]
+          if (Number.isFinite(pendingX)) {
+            delete this._pendingTouch[kind]
+            const ratio = (pendingX - rect.left) / rect.width
+            this._capsuleLastRatio = this._capsuleLastRatio || {}
+            this._capsuleLastRatio[kind] = ratio
+            this.applyCapsuleRatio(kind, ratio, false)
+          }
+        }
+      })
+    })
+  },
+  applyCapsuleRatio(kind, ratio, commit) {
+    try {
+      const focusState = this.data.focusState
+      if (!focusState || !['weight', 'reps', 'seconds'].includes(kind)) return
+      const val = snapCapsuleValue(kind, ratio, focusState)
+      this._capsuleLastVal = this._capsuleLastVal || {}
+      const prevVal = this._capsuleLastVal[kind]
+      if (!commit && prevVal === val) return
+      if (!commit && prevVal !== val) this.triggerHaptic()
+      this._capsuleLastVal[kind] = val
+      if (kind === 'weight') {
+        const pct = val > 0 ? Math.min(100, Math.round((val / focusState.sliderMaxWeight) * 1000) / 10) : 0
+        this.setData({ 'focusState.weight': val, 'focusState.sliderWeight': val, 'focusState.weightPercent': pct })
+      } else if (kind === 'seconds') {
+        const pct = val > 0 ? Math.min(100, Math.round((val / focusState.sliderMaxSeconds) * 1000) / 10) : 0
+        this.setData({ 'focusState.seconds': val, 'focusState.sliderSeconds': val, 'focusState.secondsPercent': pct })
+      } else {
+        const pct = val > 0 ? Math.min(100, Math.round((val / focusState.sliderMaxReps) * 1000) / 10) : 0
+        this.setData({ 'focusState.reps': val, 'focusState.sliderReps': val, 'focusState.repsPercent': pct })
+      }
+      if (commit) {
+        this.guard()
+        const { entryId, rowId } = focusState
+        journal.editRow(this._id, entryId, rowId, kind, val)
+        delete (this._invalidFields || {})[JSON.stringify({ entry: entryId, row: rowId, field: kind })]
+        this.refresh(); this.setData({ errorText: '' }); sync.syncNow()
+      }
+    } catch (error) { this.fail(error) }
+  },
+  onCapsuleTouchStart(event) {
+    const kind = event.currentTarget.dataset.kind
+    const touch = (event.touches && event.touches[0]) || (event.changedTouches && event.changedTouches[0])
+    if (!kind || !this.data.focusState) return
+    this._capsuleRects = this._capsuleRects || {}
+    this._capsuleLastVal = this._capsuleLastVal || {}
+    this._pendingTouch = this._pendingTouch || {}
+    this._capsuleLastVal[kind] = this.data.focusState[kind]
+    this.setData({ draggingCapsule: kind })
+    const rect = this._capsuleRects[kind]
+    if (rect && rect.width > 0 && touch && Number.isFinite(touch.clientX)) {
+      const ratio = (touch.clientX - rect.left) / rect.width
+      this._capsuleLastRatio = this._capsuleLastRatio || {}
+      this._capsuleLastRatio[kind] = ratio
+      this.applyCapsuleRatio(kind, ratio, false)
+    } else if (touch && Number.isFinite(touch.clientX)) {
+      this._pendingTouch[kind] = touch.clientX
+    }
+    this.measureCapsuleTracks()
+  },
+  onCapsuleTouchMove(event) {
+    const kind = event.currentTarget.dataset.kind
+    const touch = (event.touches && event.touches[0]) || (event.changedTouches && event.changedTouches[0])
+    if (!kind || !touch || !Number.isFinite(touch.clientX)) return
+    const rect = this._capsuleRects && this._capsuleRects[kind]
+    if (rect && rect.width > 0) {
+      const ratio = (touch.clientX - rect.left) / rect.width
+      this._capsuleLastRatio = this._capsuleLastRatio || {}
+      this._capsuleLastRatio[kind] = ratio
+      this.applyCapsuleRatio(kind, ratio, false)
+    } else {
+      this._pendingTouch = this._pendingTouch || {}
+      this._pendingTouch[kind] = touch.clientX
+    }
+  },
+  onCapsuleTouchEnd(event) {
+    const kind = event.currentTarget.dataset.kind
+    if (!kind) return
+    if (this._pendingTouch) delete this._pendingTouch[kind]
+    const rect = this._capsuleRects && this._capsuleRects[kind]
+    const touch = (event.changedTouches && event.changedTouches[0]) || (event.touches && event.touches[0])
+    let ratio = this._capsuleLastRatio && this._capsuleLastRatio[kind]
+    if (rect && rect.width > 0 && touch && Number.isFinite(touch.clientX)) {
+      ratio = (touch.clientX - rect.left) / rect.width
+    }
+    this.setData({ draggingCapsule: '' })
+    if (Number.isFinite(ratio)) this.applyCapsuleRatio(kind, ratio, true)
+  },
+  onFocusComplete() {
+    try {
+      this.guard()
+      if (!this.data.focusState) return
+      const { entryId, rowId, done, skipped } = this.data.focusState
+      if (Object.keys(this._invalidFields || {}).length) throw Error('请先修正输入错误，再记录完成。')
+      const item = journal.session(this._id)
+      if (!item || item.status !== 'active') return
+      if (skipped) { this.skipRow(entryId, rowId, false); return }
+      const willComplete = !done
+      journal.editRow(this._id, entryId, rowId, 'done', willComplete)
+      let prBanner = this.data.prBanner
+      if (willComplete) {
+        const updatedSession = journal.session(this._id)
+        const pr = detectFocusPr(updatedSession, entryId, rowId, journal.finished())
+        if (pr) {
+          prBanner = pr
+          try { if (typeof wx !== 'undefined' && wx.vibrateShort) wx.vibrateShort({ type: 'medium', fail() {} }) } catch (_) {}
+        }
+        const nextAfter = journal.nextRow(updatedSession)
+        if (nextAfter) this.setData({ focusEntryId: nextAfter.entryId, focusRowId: nextAfter.rowId })
+        try { if (typeof wx !== 'undefined' && wx.vibrateShort) wx.vibrateShort({ type: 'light', fail() {} }) } catch (_) {}
+      }
+      this.setData({ prBanner })
+      this.refresh(); this.setData({ errorText: '' })
+      this.restoreRest()
+      sync.syncNow()
+    } catch (error) { this.fail(error) }
+  },
+  onFocusCopyAndComplete() {
+    try {
+      this.guard()
+      if (!this.data.focusState) return
+      const { entryId, rowId } = this.data.focusState
+      if (Object.keys(this._invalidFields || {}).length) throw Error('请先修正输入错误，再记录完成。')
+      const item = journal.session(this._id)
+      if (!item || item.status !== 'active') return
+      journal.copyPreviousRow(this._id, entryId, rowId, false)
+      journal.editRow(this._id, entryId, rowId, 'done', true)
+      for (const field of ['weight', 'reps', 'seconds', 'rir']) delete (this._invalidFields || {})[JSON.stringify({ entry: entryId, row: rowId, field })]
+      const updatedSession = journal.session(this._id)
+      const pr = detectFocusPr(updatedSession, entryId, rowId, journal.finished())
+      if (pr) this.setData({ prBanner: pr })
+      const nextAfter = journal.nextRow(updatedSession)
+      if (nextAfter) this.setData({ focusEntryId: nextAfter.entryId, focusRowId: nextAfter.rowId })
+      try { if (typeof wx !== 'undefined' && wx.vibrateShort) wx.vibrateShort({ type: pr ? 'medium' : 'light', fail() {} }) } catch (_) {}
+      this.refresh(); this.setData({ errorText: '' })
+      this.restoreRest()
+      sync.syncNow()
+    } catch (error) { this.fail(error) }
+  },
+  onDismissPr() { this.setData({ prBanner: null }) },
+  swapCurrentExercise(replacementId) {
+    this.guard()
+    if (!this.data.focusState) throw Error('当前没有可替换的动作。')
+    const { entryId } = this.data.focusState
+    const candidate = taxonomy.getExerciseById(replacementId)
+    if (!candidate) throw Error('未找到指定的替代动作。')
+    const teaching = media.teaching(candidate.id)
+    const weightMeaning = plans.meaning(candidate)
+    const repsMeaning = /single_arm|single_leg|bulgarian/.test(candidate.id) ? 'per_side' : 'total'
+    journal.swapExercise(this._id, entryId, {
+      id: candidate.id,
+      name: candidate.name,
+      equipment: candidate.equipment,
+      weightMeaning,
+      repsMeaning,
+      mediaId: teaching ? teaching.id : '',
+      cue: candidate.cues && candidate.cues[0] ? candidate.cues[0] : ''
+    })
+    for (const key of Object.keys(this._invalidFields || {})) {
+      if (key.includes(entryId)) delete this._invalidFields[key]
+    }
+    this.setData({ ['weightRanges.' + entryId]: null, prBanner: null })
+    this.refresh()
+    this.setData({ errorText: '' })
+    sync.syncNow()
+    return candidate
+  },
+  onSwapExercise() {
+    try {
+      this.guard()
+      const fs = this.data.focusState
+      if (!fs || typeof wx === 'undefined' || !wx.showActionSheet) return
+      const candidates = findSwapCandidates(fs.exerciseId, 6)
+      if (!candidates.length) { wx.showToast({ title: '暂无可选同类替代动作', icon: 'none' }); return }
+      wx.showActionSheet({
+        itemList: candidates.map(c => c.name + ' · ' + (EQUIPMENT_LABELS[c.equipment] || c.equipment)),
+        success: res => {
+          const picked = candidates[res.tapIndex]
+          if (!picked) return
+          try {
+            const done = this.swapCurrentExercise(picked.id)
+            if (typeof wx.showToast === 'function') wx.showToast({ title: '已临时换为 ' + done.name, icon: 'none' })
+          } catch (error) { this.fail(error) }
+        }
+      })
     } catch (error) { this.fail(error) }
   },
   onRest(event) {
@@ -158,9 +720,17 @@ Page({
       if (Object.keys(this._invalidFields || {}).length) throw Error('请先修正输入错误，再结束训练。')
       const item = journal.session(this._id), stats = journal.summary(item)
       if (!stats.done) throw Error('至少记录一组后再结束，或选择放弃本次训练。')
-      wx.showModal({ title: stats.done < stats.total ? '结束这次训练？' : '保存训练小结？', content: '实际完成 ' + stats.done + ' / ' + stats.total + ' 组，已跳过 ' + stats.skipped + ' 组。跳过和待记录不会计为完成。', confirmText: '结束并保存', success: result => {
+      if (stats.done + stats.skipped >= stats.total) {
+        journal.finish(this._id)
+        const timer = this.selectComponent && this.selectComponent('#rest-timer')
+        if (timer) timer.stop()
+        this.refresh(); sync.syncNow()
+        wx.showToast({ title: '训练已保存', icon: 'none' })
+        return
+      }
+      wx.showModal({ title: '结束这次训练？', content: '实际完成 ' + stats.done + ' / ' + stats.total + ' 组，已跳过 ' + stats.skipped + ' 组。跳过和待记录不会计为完成。', confirmText: '结束并保存', success: result => {
         if (!result.confirm) return
-        try { this.guard(); journal.finish(this._id); this.selectComponent('#rest-timer').stop(); this.refresh(); sync.syncNow() } catch (error) { this.fail(error) }
+        try { this.guard(); journal.finish(this._id); const timer = this.selectComponent && this.selectComponent('#rest-timer'); if (timer) timer.stop(); this.refresh(); sync.syncNow() } catch (error) { this.fail(error) }
       } })
     } catch (error) { this.fail(error) }
   },
@@ -201,6 +771,9 @@ Page({
       const previous = journal.decision(this.data.previous.id, choice, this._spec); this.refreshPreparation(previous); this.setData({ errorText: '' }); sync.syncNow() } catch (error) { this.fail(error) }
   },
   onAdjustmentHistory() { this.setData({ showAdjustmentHistory: !this.data.showAdjustmentHistory }) },
+  onToggleSuggestionBasis() { this.setData({ showSuggestionBasis: !this.data.showSuggestionBasis }) },
+  onToggleFeedbackDetail() { this.setData({ showFeedbackDetail: !this.data.showFeedbackDetail }) },
+  onWeightSettings() { this.setData({ showWeightSettings: !this.data.showWeightSettings }) },
   onEditRecovery() { this.setData({ editingRecovery: !this.data.editingRecovery }) },
   onCorrectRecovery(event) {
     try { this.guard(); journal.recovery(this._id, event.currentTarget.dataset.value); this.refresh(); this.setData({ editingRecovery: false, errorText: '' }); sync.syncNow() } catch (error) { this.fail(error) }
@@ -222,7 +795,7 @@ Page({
   refreshWeightTools(item) {
     const ex = item.exercises.find(entry => entry.id === this.data.weightEntry)
     if (!ex) { this.setData({ weightEntry: '', weightTools: null }); return }
-    const rows = ex.rows.map((row, index) => ({ id: row.id, name: '第 ' + (index + 1) + ' 组 · ' + setTypes.label(setTypes.kind(ex, row)) + (row.done ? ' · 已完成' : ' · 未完成') }))
+    const rows = ex.rows.map((row, index) => ({ id: row.id, shortName: '第 ' + (index + 1) + ' 组', name: '第 ' + (index + 1) + ' 组 · ' + setTypes.label(setTypes.kind(ex, row)) + (row.done ? ' · 已完成' : ' · 未完成') }))
     let index = ex.rows.findIndex(row => row.id === this.data.weightTools?.rowId)
     if (index < 0) { index = ex.rows.findIndex(row => !row.done); if (index < 0) index = 0 }
     const row = ex.rows[index], kind = setTypes.kind(ex, row), scope = { ...ex, kind }, preferences = weightInput.preferences(scope), last = weightInput.reference(journal.finished(), scope, item.id)
@@ -237,12 +810,12 @@ Page({
     try {
       this.guard()
       const entry = event.currentTarget.dataset.entry
-      if (this.data.weightEntry === entry) { this.setData({ weightEntry: '', weightTools: null, customStep: false }); return }
+      if (this.data.weightEntry === entry) { this.setData({ weightEntry: '', weightTools: null, customStep: false, showWeightSettings: false }); return }
       const item = journal.session(this._id)
       if (!item || item.status !== 'active' && !this.data.editingHistory) throw Error('请先开启历史纠错，再使用快捷录入。')
       const ex = item.exercises.find(ex => ex.id === entry)
       if (!ex) throw Error('动作不存在，请重新打开。')
-      this.setData({ weightEntry: entry, weightTools: null, customStep: false, weightStepDraft: '', errorText: '' }); this.refreshWeightTools(item)
+      this.setData({ weightEntry: entry, weightTools: null, customStep: false, showWeightSettings: false, weightStepDraft: '', errorText: '' }); this.refreshWeightTools(item)
     } catch (error) { this.fail(error) }
   },
   onWeightRow(event) {

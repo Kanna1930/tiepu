@@ -57,8 +57,8 @@
 
 .exercise-heading { display:flex; align-items:center; gap:20rpx; margin-bottom:16rpx; }
 .exercise-heading-copy { flex:1; min-width:0; }
-.exercise-poster { width:124rpx; height:124rpx; flex-shrink:0; background:#FFFFFF; border-radius:24rpx; }
-.exercise-block { padding:28rpx; border-radius:var(--radius-card); background:var(--card-bg); border:0; }
+.exercise-poster { width:124rpx; height:124rpx; flex-shrink:0; background:#FFFFFF; border:1rpx solid var(--line-soft); border-radius:24rpx; }
+.exercise-block { padding:26rpx; border-radius:var(--radius-well); background:var(--well-bg); border:1rpx solid var(--line-soft); box-shadow:var(--shadow-soft); }
 .week-tab--active, .session-tab--active { color:var(--text-accent); }
 .phase-title { margin-top:36rpx; }
 .training-status { padding-top:8rpx; }

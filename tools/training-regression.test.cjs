@@ -670,16 +670,16 @@ test('professional appearance follows theme changes and refreshes navigation and
   const page = { data: {}, setData(value) { Object.assign(this.data, value) }, selectComponent() { return { setData(value) { profileUpdates.push(value) } } } }
   mode.applyPage(page)
   assert.equal(page.data.accentColor, '#2563EB'); assert.equal(navigation.at(-1).frontColor, '#000000')
-  assert.equal(background.at(-1).backgroundColor, '#F3F7FF')
+  assert.equal(background.at(-1).backgroundColor, '#F4F5F7')
   mode.refreshTheme(page, 'dark')
-  assert.equal(page.data.accentColor, '#8CB9FF'); assert.equal(navigation.at(-1).frontColor, '#ffffff')
-  assert.equal(background.at(-1).backgroundColor, '#132238'); assert.equal(profileUpdates.at(-1).accentColor, '#8CB9FF')
+  assert.equal(page.data.accentColor, '#C4F82A'); assert.equal(navigation.at(-1).frontColor, '#ffffff')
+  assert.equal(background.at(-1).backgroundColor, '#09090B'); assert.equal(profileUpdates.at(-1).accentColor, '#C4F82A')
   mode.refreshTheme(page, 'light')
   assert.equal(page.data.accentColor, '#2563EB'); assert.equal(navigation.at(-1).frontColor, '#000000')
   const count = navigation.length
   mode.refreshTheme({ data: {} }, 'dark'); assert.equal(navigation.length, count)
   page.data.experienceMode = 'A'; mode.refreshTheme(page, 'dark')
-  assert.equal(background.at(-1).backgroundColor, '#17191C'); assert.equal(page.data.accentColor, '#FFB087')
+  assert.equal(background.at(-1).backgroundColor, '#09090B'); assert.equal(page.data.accentColor, '#F06A35')
 })
 
 test('weight entry steps preserve decimals and reject blanks, out-of-range values and implicit clamping', () => {
@@ -1169,12 +1169,14 @@ test('invalid schedule drafts never partially overwrite a schedule', () => {
   assert.equal(JSON.stringify(j.read()), before)
 })
 
-test('all four programme packs are editable, idempotent, load-free and atomically preserved on storage failure', () => {
+test('all eighteen programme packs are editable, idempotent, load-free and atomically preserved on storage failure', () => {
   const h = harness(), j = h.load('miniprogram/utils/training-store.js'), programmes = h.load('miniprogram/utils/training-programmes.js')
-  assert.equal(programmes.list().length, 4)
+  assert.equal(programmes.list().length, 18)
   for (const p of programmes.list()) { programmes.install(p.id); programmes.install(p.id) }
-  assert.equal(j.read().routines.length, 9); assert.equal(programmes.list().every(p => p.installed), true)
+  assert.equal(j.read().routines.length, 47); assert.equal(programmes.list().every(p => p.installed), true)
   const routine = j.read().routines.find(r => r.programmeId === 'five-by-five'); assert.equal(routine.exercises[0].sets, 5)
+  const gvt = j.read().routines.find(r => r.programmeId === 'ten-sets-of-ten'); assert.equal(gvt.exercises[0].sets, 10)
+  assert.ok(j.read().routines.some(r => r.programmeId === 'bands') && j.read().routines.some(r => r.programmeId === 'home-bw'))
   const active = j.start({ title: routine.title, source: { type: 'routine', id: routine.id }, exercises: routine.exercises }).session
   assert.equal(active.exercises.every(ex => ex.rows.every(row => row.weight === null && !row.done)), true)
   const f = harness(), fj = f.load('miniprogram/utils/training-store.js'), packs = f.load('miniprogram/utils/training-programmes.js')
@@ -1245,4 +1247,396 @@ test('mixed schedule revisions are explicitly marked and unknown formats remain 
   assert.equal(calendar.read(routines, []).incomplete, true)
   routines[0].schedule.schemaVersion = 99; const before = JSON.stringify(routines)
   assert.throws(() => calendar.read(routines, []), /已保留/); assert.equal(JSON.stringify(routines), before)
+})
+
+function mountWorkout(h) {
+  h.wx.showToast = () => {}
+  h.wx.showModal = opts => { h.modalCalls = (h.modalCalls || 0) + 1; if (opts.success) opts.success({ confirm: true }) }
+  h.load('miniprogram/pages/workout/workout.js')
+  const definition = h.pages.get('miniprogram/pages/workout/workout.js')
+  const timer = { data: { visible: false }, calls: [], restore(saved) { this.deadline = saved.deadline; this.data.visible = true; this.calls.push(saved) }, stop() { this.data.visible = false; this.calls.push('stop') } }
+  const page = { ...definition, data: clone(definition.data), selectComponent() { return timer }, setData(patch) {
+    for (const [key, value] of Object.entries(clone(patch))) {
+      const parts = key.split('.'); let target = this.data
+      for (const part of parts.slice(0, -1)) target = target[part]
+      target[parts.at(-1)] = value
+    }
+  } }
+  return { page, timer }
+}
+
+test('readiness acknowledgement is per-account, auto-starts normal sessions, and still pauses for recovery, discomfort, adjustments or reload', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), readiness = h.load('miniprogram/utils/training-readiness.js')
+  const routine = j.saveRoutine({ title: '上肢', exercises: [exercise()] })
+  const first = mountWorkout(h).page
+  first.onLoad({ routine: routine.id })
+  assert.equal(first.data.workout, null); assert.equal(first.data.prepared, false)
+  first.onPrepared({ detail: { value: ['ready'] } }); first.onStart()
+  assert.equal(readiness.isAcknowledged(), true)
+  const firstSession = j.active()
+  j.editRow(firstSession.id, firstSession.exercises[0].id, firstSession.exercises[0].rows[0].id, 'done', true)
+  j.finish(firstSession.id); j.recovery(firstSession.id, 'good')
+
+  h.setOwner('user-b')
+  assert.equal(readiness.isAcknowledged(), false)
+  const other = mountWorkout(h).page, otherRoutine = j.saveRoutine({ title: 'B课表', exercises: [exercise()] })
+  other.onLoad({ routine: otherRoutine.id })
+  assert.equal(other.data.workout, null); assert.equal(other.data.readinessAcknowledged, false)
+
+  h.setOwner('user-a')
+  const second = mountWorkout(h).page
+  second.onLoad({ routine: routine.id })
+  assert.ok(second.data.workout); assert.equal(second.data.workout.status, 'active')
+  const secondSession = j.active()
+  j.editRow(secondSession.id, secondSession.exercises[0].id, secondSession.exercises[0].rows[0].id, 'done', true)
+  j.finish(secondSession.id)
+
+  // Missing recovery pauses on prep page even when acknowledged.
+  const needsRecovery = mountWorkout(h).page
+  needsRecovery.onLoad({ routine: routine.id })
+  assert.equal(needsRecovery.data.workout, null)
+
+  // Unresolved discomfort blocks start even when acknowledged.
+  j.feedback(secondSession.id, 'discomfort'); j.recovery(secondSession.id, 'poor')
+  const blocked = mountWorkout(h).page
+  blocked.onLoad({ routine: routine.id })
+  assert.equal(blocked.data.workout, null)
+  blocked.onStart()
+  assert.match(blocked.data.errorText, /不适/)
+  assert.equal(j.active(), null)
+})
+
+test('resting never blocks logging the next set, updates deadline, and clears stale countdown on 0-second rest', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js')
+  const routine = j.saveRoutine({ title: '混合休息', exercises: [exercise('press', { sets: 2, restSeconds: 90 }), exercise('abs', { sets: 1, restSeconds: 0 })] })
+  const item = j.start(spec(routine.exercises)).session, [a, b] = item.exercises
+  const { page, timer } = mountWorkout(h)
+  page._owner = 'user-a'; page._id = item.id; page.refresh(); page.restoreRest()
+
+  page.onToggle({ currentTarget: { dataset: { entry: a.id, row: a.rows[0].id } } })
+  page.setData({ resting: true, restRemaining: 90 })
+  const firstDeadline = timer.deadline
+  assert.ok(firstDeadline > Date.now())
+
+  // Directly complete next set while resting: should succeed and issue a fresh rest deadline.
+  page.onToggle({ currentTarget: { dataset: { entry: a.id, row: a.rows[1].id } } })
+  assert.equal(j.session(item.id).exercises[0].rows[1].done, true)
+  assert.ok(timer.deadline >= firstDeadline)
+
+  // Directly complete a 0-second rest exercise while resting: should succeed and stop the timer.
+  page.setData({ resting: true, restRemaining: 80 })
+  page.onToggle({ currentTarget: { dataset: { entry: b.id, row: b.rows[0].id } } })
+  assert.equal(j.session(item.id).exercises[1].rows[0].done, true)
+  assert.equal(j.readRest(item.id), null)
+  assert.equal(timer.data.visible, false)
+})
+
+test('onCopyPrev copies previous set values without marking done or copying RIR and updates canCopyPrev', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js')
+  const item = j.start(spec([exercise('press', { sets: 3 })])).session, ex = item.exercises[0]
+  j.editRow(item.id, ex.id, ex.rows[0].id, 'weight', 40)
+  j.editRow(item.id, ex.id, ex.rows[0].id, 'reps', 10)
+  j.editRow(item.id, ex.id, ex.rows[0].id, 'rir', 2)
+  j.editRow(item.id, ex.id, ex.rows[0].id, 'done', true)
+
+  const { page } = mountWorkout(h)
+  page._owner = 'user-a'; page._id = item.id; page.refresh()
+  assert.equal(page.data.workout.exercises[0].rows[1].canCopyPrev, true)
+  assert.match(page.data.workout.exercises[0].rows[1].copyHint, /40kg × 10次/)
+
+  page.onCopyPrev({ currentTarget: { dataset: { entry: ex.id, row: ex.rows[1].id } } })
+  const updated = j.session(item.id).exercises[0].rows[1]
+  assert.equal(updated.weight, 40); assert.equal(updated.reps, 10)
+  assert.equal(updated.done, false); assert.equal(updated.rir, null)
+  assert.equal(page.data.workout.exercises[0].rows[1].canCopyPrev, false)
+})
+
+test('onFinish skips modal when all sets are handled and keeps modal confirmation when sets remain', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js')
+  const item1 = j.start(spec([exercise('press', { sets: 2 })])).session, ex1 = item1.exercises[0]
+  j.editRow(item1.id, ex1.id, ex1.rows[0].id, 'done', true)
+  const p1 = mountWorkout(h).page
+  p1._owner = 'user-a'; p1._id = item1.id; p1.refresh()
+  p1.onFinish()
+  assert.equal(h.modalCalls, 1)
+  assert.equal(j.session(item1.id).status, 'finished')
+
+  const item2 = j.start(spec([exercise('press', { sets: 2 })])).session, ex2 = item2.exercises[0]
+  j.editRow(item2.id, ex2.id, ex2.rows[0].id, 'done', true)
+  j.setSkipped(item2.id, ex2.id, ex2.rows[1].id, true)
+  const p2 = mountWorkout(h).page
+  p2._owner = 'user-a'; p2._id = item2.id; p2.refresh()
+  p2.onFinish()
+  assert.equal(h.modalCalls, 1)
+  assert.equal(j.session(item2.id).status, 'finished')
+})
+
+test('follow remembers readiness per account, keeps safety checks, and allows logging during rest', () => {
+  const h = harness(), readiness = h.load('miniprogram/utils/training-readiness.js')
+  h.wx.showToast = () => {}
+  h.wx.getStorageSync = key => h.storage.safeGet(key, '')
+  h.wx.setStorageSync = (key, value) => h.storage.safeSet(key, value)
+  h.load('miniprogram/pages/follow/follow.js')
+  const def = h.pages.get('miniprogram/pages/follow/follow.js')
+  const timer = { start() {}, stop() {} }
+  const mountFollow = () => ({ ...def, data: clone(def.data), selectComponent() { return timer }, setData(patch) { Object.assign(this.data, clone(patch)) } })
+
+  const p1 = mountFollow()
+  p1.onLoad({})
+  assert.equal(p1.data.trainingStarted, false)
+  p1.onReadiness({ detail: { value: ['ready'] } }); p1.onStartTraining()
+  assert.equal(p1.data.trainingStarted, true); assert.equal(readiness.isAcknowledged(), true)
+
+  // Reopen as same user: automatically ready and started.
+  const p2 = mountFollow()
+  p2.onLoad({})
+  assert.equal(p2.data.trainingStarted, true)
+
+  // Resting does not block toggling the next set or switching lessons/days.
+  p2.setData({ resting: true, restRemaining: 60 })
+  const firstLesson = p2.data.activeLesson
+  p2.onCompleteSet({ currentTarget: { dataset: { lessonId: firstLesson.id } } })
+  assert.equal(p2.data.activeLesson.completedSets, 1)
+  p2.onDay({ currentTarget: { dataset: { id: 'pull' } } })
+  assert.equal(p2.data.activeDay, 'pull')
+
+  // Safety restriction still prevents auto-start and logging even when acknowledged.
+  h.storage.safeSet('USER_PROFILE', { medicalRestriction: true })
+  const p3 = mountFollow()
+  p3.onLoad({})
+  assert.equal(p3.data.trainingStarted, false)
+  p3.onReadiness({ detail: { value: ['ready'] } }); p3.onStartTraining()
+  assert.equal(p3.data.trainingStarted, false)
+  assert.match(p3.data.readinessError, /限制/)
+})
+
+test('focus mode defaults on, writes weight and reps via sliders/steppers without marking done, and switches exercises/rows', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js')
+  const item = j.start(spec([exercise('press', { sets: 2, targetReps: '8-12' }), exercise('row', { sets: 2 })])).session
+  const [ex1, ex2] = item.exercises
+  const { page } = mountWorkout(h)
+  page._owner = 'user-a'; page._id = item.id; page.refresh()
+
+  assert.equal(page.data.focusMode, true)
+  assert.equal(page.data.focusState.entryId, ex1.id)
+  assert.equal(page.data.focusState.rowId, ex1.rows[0].id)
+
+  page.onFocusWeightStep({ currentTarget: { dataset: { direction: 1 } } })
+  assert.equal(j.session(item.id).exercises[0].rows[0].weight, 2.5)
+  assert.equal(j.session(item.id).exercises[0].rows[0].done, false)
+
+  page.onFocusRepsStep({ currentTarget: { dataset: { direction: 1 } } })
+  assert.equal(j.session(item.id).exercises[0].rows[0].reps, 8)
+  assert.equal(j.session(item.id).exercises[0].rows[0].done, false)
+
+  page.onFocusQuickWeight({ currentTarget: { dataset: { weight: 30 } } })
+  page.onFocusWeightSlider({ detail: { value: 32.5 } })
+  page.onFocusRepsSlider({ detail: { value: 10 } })
+  const updatedRow = j.session(item.id).exercises[0].rows[0]
+  assert.equal(updatedRow.weight, 32.5); assert.equal(updatedRow.reps, 10); assert.equal(updatedRow.done, false)
+
+  page.onFocusExercise({ currentTarget: { dataset: { entry: ex2.id } } })
+  assert.equal(page.data.focusState.entryId, ex2.id)
+  page.onFocusRow({ currentTarget: { dataset: { row: ex2.rows[1].id } } })
+  assert.equal(page.data.focusState.rowId, ex2.rows[1].id)
+  page.onFocusModeToggle()
+  assert.equal(page.data.focusMode, false)
+})
+
+test('onFocusCopyAndComplete copies previous set, completes, advances focus, preserves RIR, and clears on owner change', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js')
+  const item = j.start(spec([exercise('press', { sets: 3 })])).session, ex = item.exercises[0]
+  j.editRow(item.id, ex.id, ex.rows[0].id, 'weight', 40)
+  j.editRow(item.id, ex.id, ex.rows[0].id, 'reps', 10)
+  j.editRow(item.id, ex.id, ex.rows[0].id, 'rir', 2)
+
+  const { page } = mountWorkout(h)
+  page._owner = 'user-a'; page._id = item.id; page.refresh()
+  page.onFocusComplete()
+  assert.equal(j.session(item.id).exercises[0].rows[0].done, true)
+  assert.equal(page.data.focusState.rowId, ex.rows[1].id)
+  assert.equal(page.data.focusState.canCopyAndComplete, true)
+  assert.match(page.data.focusState.copyCompleteLabel, /40kg × 10次/)
+
+  page.onFocusCopyAndComplete()
+  const second = j.session(item.id).exercises[0].rows[1]
+  assert.equal(second.weight, 40); assert.equal(second.reps, 10); assert.equal(second.done, true); assert.equal(second.rir, null)
+  assert.equal(page.data.focusState.rowId, ex.rows[2].id)
+
+  h.setOwner('user-b'); page.onShow()
+  assert.equal(page.data.focusState, null); assert.equal(page.data.focusEntryId, '')
+})
+
+test('custom capsule slider snaps ratios cleanly with haptics, respects per-exercise researched limits without runaway ratcheting, supports timed exercises & all-settled state', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js')
+  const timedSpec = spec([
+    exercise('seated_row_machine', { sets: 1 }),
+    exercise('dumbbell_reverse_fly', { sets: 1, weightMeaning: 'per_dumbbell', targetReps: '5' }),
+    exercise('leg_press_machine', { sets: 1 }),
+    exercise('barbell_bench_press', { sets: 1 }),
+    exercise('child_pose_lat_stretch', { sets: 1, kind: 'cooldown', targetReps: '30 秒', weightMeaning: 'bodyweight_added' })
+  ])
+  const item = j.start(timedSpec).session
+  let vibrated = 0
+  h.wx.vibrateShort = () => { vibrated += 1 }
+  const { page, timer } = mountWorkout(h)
+  let timerStopped = 0
+  timer.stop = () => { timerStopped += 1 }
+  page._owner = 'user-a'; page._id = item.id; page.refresh()
+
+  assert.equal(page.data.focusState.nextExercise.id, item.exercises[1].id)
+  assert.equal(page.data.focusState.sliderMaxWeight, 60)
+  assert.equal(page.data.focusState.maxWeightCeiling, 135)
+  assert.equal(page.data.focusState.sliderMaxReps, 15)
+  assert.equal(page.data.focusState.maxRepsCeiling, 30)
+  assert.equal(page.data.focusState.isTimed, false)
+  assert.equal(page.data.focusState.allSettled, false)
+  page.applyCapsuleRatio('weight', 0.5, false)
+  page.applyCapsuleRatio('weight', 1.0, true)
+  page.applyCapsuleRatio('reps', 1.0, true)
+  const firstRow = j.session(item.id).exercises[0].rows[0]
+  assert.equal(firstRow.weight, 60)
+  assert.equal(firstRow.reps, 15)
+  assert.equal(firstRow.done, false)
+  assert.equal(page.data.focusState.sliderMaxWeight, 60)
+  assert.equal(page.data.focusState.sliderMaxReps, 15)
+  assert.ok(vibrated >= 1)
+
+  page.setWeightRange(item.exercises[0].id, 200)
+  assert.equal(page.data.focusState.sliderMaxWeight, 135)
+  page.applyCapsuleRatio('weight', 1.0, true)
+  assert.equal(j.session(item.id).exercises[0].rows[0].weight, 135)
+  page.onFocusWeightStep({ currentTarget: { dataset: { direction: 1 } } })
+  assert.equal(j.session(item.id).exercises[0].rows[0].weight, 135)
+
+  page.onFocusComplete()
+  assert.equal(page.data.focusState.entryId, item.exercises[1].id)
+  assert.equal(page.data.focusState.sliderMaxWeight, 15)
+  assert.equal(page.data.focusState.maxWeightCeiling, 35)
+  assert.equal(page.data.focusState.sliderMaxReps, 10)
+  assert.deepEqual(page.data.focusState.quickWeights, [2.5, 5, 10, 15])
+  page.onFocusComplete()
+
+  assert.equal(page.data.focusState.entryId, item.exercises[2].id)
+  assert.equal(page.data.focusState.sliderMaxWeight, 120)
+  assert.equal(page.data.focusState.maxWeightCeiling, 430)
+  page.onFocusComplete()
+
+  assert.equal(page.data.focusState.entryId, item.exercises[3].id)
+  assert.equal(page.data.focusState.sliderMaxWeight, 100)
+  assert.equal(page.data.focusState.maxWeightCeiling, 355)
+  page.onFocusComplete()
+
+  assert.equal(page.data.focusState.entryId, item.exercises[4].id)
+  assert.equal(page.data.focusState.isTimed, true)
+  assert.equal(page.data.focusState.hideWeightByDefault, true)
+  assert.equal(page.data.focusState.sliderMaxSeconds, 45)
+  assert.equal(page.data.focusState.nextExercise, null)
+  page.applyCapsuleRatio('seconds', 0.67, true)
+  const fifthRow = j.session(item.id).exercises[4].rows[0]
+  assert.equal(fifthRow.seconds, 30)
+  assert.equal(fifthRow.done, false)
+
+  page.onFocusComplete()
+  assert.equal(page.data.focusState.allSettled, true)
+
+  page.onSkipRest()
+  assert.equal(timerStopped, 1)
+})
+
+test('profile sync preserves real cloud error reasons on syncNow and verifyBackup failures', async () => {
+  const h = harness()
+  const p = h.load('miniprogram/utils/profile-sync.js')
+  const plan = { weeklySchedule: [{ week: 1, sessions: [{}, {}, {}] }, { week: 2, sessions: [{}, {}, {}] }, { week: 3, sessions: [{}, {}, {}] }, { week: 4, sessions: [{}, {}, {}] }] }
+  const profile = { height: 175, weight: 70, fitness_level: 'beginner', primary_goal: 'general_fitness', duration_minutes: 45, days_per_week: 3, posture_issues: [] }
+  p.bindAccount('user-a')
+  p.saveLocal(profile, plan)
+  h.wx.cloud = {
+    callFunction: async () => { const err = new Error('PROFILE_TIMEOUT'); err.errCode = -501000; throw err }
+  }
+  const syncRes = await p.syncNow()
+  assert.equal(syncRes.success, false)
+  assert.equal(syncRes.offline, true)
+  assert.equal(syncRes.reason, '-501000')
+
+  const verifyRes = await p.verifyBackup()
+  assert.equal(verifyRes.success, false)
+  assert.equal(verifyRes.reason, '-501000')
+})
+
+test('body weight store isolates accounts, deduplicates daily logs, and computes weekly delta and chart points', () => {
+  const h = harness(), bw = h.load('miniprogram/utils/body-weight.js')
+  const t0 = new Date(2026, 10, 1, 9).getTime()
+  const t7 = new Date(2026, 10, 8, 9).getTime()
+  assert.throws(() => bw.log(10, t0))
+  assert.throws(() => bw.setGoal('invalid', 70))
+  bw.setGoal('cut', 68.5)
+  bw.log(72.4, t0)
+  bw.log(72.0, t0 + 3600000)
+  bw.log(70.8, t7)
+  const sum = bw.summary(t7)
+  assert.equal(sum.count, 2)
+  assert.equal(sum.goal, 'cut')
+  assert.equal(sum.targetKg, 68.5)
+  assert.equal(sum.latest.kg, 70.8)
+  assert.equal(sum.weeklyDelta, -1.2)
+  assert.equal(sum.points.length, 2)
+  h.setOwner('other-user')
+  assert.equal(bw.read().entries.length, 0)
+})
+
+test('analytics e1rm excludes assistance and computes muscleStatus recovering and untrained windows', () => {
+  const h = harness(), analytics = h.load('miniprogram/utils/training-analytics.js')
+  const now = new Date(2026, 10, 10, 12).getTime()
+  const chestEx = { exerciseId: 'chest_press_machine', name: '坐姿推胸机', equipment: 'pin_loaded_machine', weightMeaning: 'external', repsMeaning: 'total', kind: 'work', rows: [
+    { kind: 'work', done: true, weight: 60, reps: 10, seconds: null }
+  ] }
+  const assistEx = { exerciseId: 'lat_pulldown_machine', name: '助力高位下拉', equipment: 'assisted_machine', weightMeaning: 'assistance', repsMeaning: 'total', kind: 'work', rows: [
+    { kind: 'work', done: true, weight: 30, reps: 10, seconds: null }
+  ] }
+  const oldRowEx = { exerciseId: 'leg_curl_machine', name: '俯卧腿弯举机', equipment: 'pin_loaded_machine', weightMeaning: 'external', repsMeaning: 'total', kind: 'work', rows: [
+    { kind: 'work', done: true, weight: 40, reps: 10, seconds: null }
+  ] }
+  const sessions = [
+    { id: 's1', status: 'finished', startedAt: now - 10 * 3600000, finishedAt: now - 9 * 3600000, exercises: [chestEx, assistEx] },
+    { id: 's2', status: 'finished', startedAt: now - 10 * 86400000, finishedAt: now - 10 * 86400000 + 1800000, exercises: [oldRowEx] }
+  ]
+  const chestTrend = analytics.trend(sessions, analytics.scope(chestEx), 'e1rm', now)
+  assert.equal(chestTrend.points.length, 1)
+  assert.equal(chestTrend.points[0].value, 80)
+  const assistTrend = analytics.trend(sessions, analytics.scope(assistEx), 'e1rm', now)
+  assert.equal(assistTrend.points.length, 0)
+  const ov = analytics.overview(sessions, now)
+  assert.equal(ov.muscleStatus.recovering.some(m => m.id === 'chest'), true)
+  assert.equal(ov.muscleStatus.untrained.some(m => m.id === 'hamstrings'), true)
+})
+
+test('workout swaps active exercise without touching routine and detects live volume and PRs', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js')
+  const routine = j.saveRoutine({ title: '推日', exercises: [
+    exercise('chest_press_machine', { name: '坐姿推胸机', equipment: 'pin_loaded_machine', weightMeaning: 'external', repsMeaning: 'total', sets: 2, targetReps: '10' })
+  ] })
+  const past = j.start({ title: '推日', source: { type: 'routine', id: routine.id }, exercises: routine.exercises }).session
+  j.editRow(past.id, past.exercises[0].id, past.exercises[0].rows[0].id, 'weight', 60)
+  j.editRow(past.id, past.exercises[0].id, past.exercises[0].rows[0].id, 'reps', 10)
+  j.editRow(past.id, past.exercises[0].id, past.exercises[0].rows[0].id, 'done', true)
+  j.finish(past.id)
+
+  const cur = j.start({ title: '推日', source: { type: 'routine', id: routine.id }, exercises: routine.exercises }).session
+  const { page } = mountWorkout(h)
+  page._owner = 'user-a'; page._id = cur.id; page.refresh()
+  const eId = cur.exercises[0].id, r0Id = cur.exercises[0].rows[0].id
+  j.editRow(cur.id, eId, r0Id, 'weight', 65)
+  j.editRow(cur.id, eId, r0Id, 'reps', 10)
+  page.refresh()
+  page.onFocusComplete()
+  assert.equal(page.data.liveVolume, 650)
+  assert.ok(page.data.prBanner && page.data.prBanner.kind === 'weight')
+
+  page.swapCurrentExercise('barbell_bench_press')
+  const updated = j.session(cur.id)
+  assert.equal(updated.exercises[0].exerciseId, 'barbell_bench_press')
+  assert.equal(updated.exercises[0].swappedFrom, '坐姿推胸机')
+  assert.equal(page.data.focusState.swappedFrom, '坐姿推胸机')
+  assert.equal(j.read().routines[0].exercises[0].id, 'chest_press_machine')
 })

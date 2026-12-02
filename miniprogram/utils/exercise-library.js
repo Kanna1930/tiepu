@@ -4,6 +4,7 @@ var storage = require('./storage')
 var deadline = require('./request-timeout')
 var env = require('../config/env').cloudEnvId
 var purchased = require('./purchased-media')
+var supplement = require('./opengym-library')
 var index = null, byId = null
 function prepareIndex() {
   if (index) return
@@ -16,12 +17,12 @@ var details = null, running = {}, KEY = 'PUBLIC_ATLAS_DETAILS_ZH_V3'
 function canonical(id) {
   if (typeof id !== 'string') return ''
   prepareIndex()
-  if (Object.prototype.hasOwnProperty.call(byId, id)) return id
+  if (Object.prototype.hasOwnProperty.call(byId, id) || supplement.find(id)) return id
   var alias = Object.prototype.hasOwnProperty.call(aliases, id) ? aliases[id] : ''
   return typeof alias === 'string' && Object.prototype.hasOwnProperty.call(byId, alias) ? alias : ''
 }
-function list() { prepareIndex(); return index.slice() }
-function find(id) { var key = canonical(id); return key ? byId[key] : null }
+function list() { prepareIndex(); return index.concat(supplement.list()) }
+function find(id) { var key = canonical(id); return key ? byId[key] || supplement.find(key) : null }
 function cache() { if (!details) details = storage.safeGet(KEY, {}); if (!details || typeof details !== 'object' || Array.isArray(details)) details = {}; return details }
 function valid(record, id) {
   var base = find(id)
@@ -39,6 +40,7 @@ function valid(record, id) {
 }
 function cached(id) { var key = canonical(id); return key ? valid(cache()[key], key) : null }
 function detail(id) {
+  if (supplement.idPattern.test(id)) return supplement.detail(id)
   var key = canonical(id)
   if (!key) return Promise.resolve({ success: false, reason: 'REMOVED_EXERCISE' })
   var previous = cached(key)

@@ -8,9 +8,8 @@
   <view class="follow-progress" role="status"><text>今日 · {{today}}</text><text>{{dayComplete ? '本日课表已记录完成' : '已记录 ' + completedDaySets + ' / ' + totalDaySets + ' 组'}}</text></view>
   <view wx:if="{{courseError}}" class="follow-error" role="alert">{{courseError}}</view>
   <view wx:if="{{!trainingStarted && !courseError}}" class="follow-start">
-    <view class="section-title">套用{{dayTitle}}课表</view><view class="follow-start-copy">5 个动作 · 共 {{totalDaySets}} 组。组数、次数与休息是本项目的保守适配，不是作者原版力竭处方。</view>
-    <checkbox-group bindchange="onReadiness"><label class="follow-readiness"><checkbox value="ready" checked="{{readyToTrain}}" color="#B74310" /><text>我已热身，并确认符合本课表的训练范围</text></label></checkbox-group>
-    <view class="follow-scope">适用于 18–55 岁普通成人；急性伤痛、妊娠产后、近期手术或有医疗运动限制时，不直接套用，请先寻求专业评估。</view>
+    <view class="section-title">套用{{dayTitle}}课表</view><view class="follow-start-copy">5 个动作 · 共 {{totalDaySets}} 组</view>
+    <checkbox-group bindchange="onReadiness"><label class="follow-readiness"><checkbox value="ready" checked="{{readyToTrain}}" color="#E05219" /><text>我已热身，开始今日跟练</text></label></checkbox-group>
     <view wx:if="{{readinessError}}" class="follow-error" role="alert">{{readinessError}}</view>
     <button class="button-primary follow-start-button" bindtap="onStartTraining">{{completedDaySets ? '继续' : '开始'}}{{dayTitle}}跟练</button>
   </view>
@@ -21,7 +20,7 @@
     <view wx:if="{{activeLesson.guidance.sideNote}}" class="follow-side-note">{{activeLesson.guidance.sideNote}}</view>
     <block wx:if="{{trainingStarted}}">
       <set-checkin id="course-checkin" total-sets="{{activeLesson.totalSets}}" completed-sets="{{activeLesson.completedSets}}" checked-sets="{{activeLesson.checkedSets}}" set-description="{{activeLesson.setDescription}}" resting="{{resting}}" active-rest="{{restExerciseKey === activeLesson.exerciseKey}}" remaining="{{restRemaining}}" total-seconds="{{restTotal}}" data-lesson-id="{{activeLesson.id}}" bind:complete="onCompleteSet" bind:toggle="onToggleSet" />
-      <button wx:if="{{activeLesson.completed && !dayComplete}}" class="follow-next {{resting ? 'follow-next--disabled' : ''}}" disabled="{{resting}}" bindtap="onNextLesson">{{resting ? '休息结束后进入下一动作' : '进入下一个未完成动作'}}</button>
+      <button wx:if="{{activeLesson.completed && !dayComplete}}" class="follow-next" bindtap="onNextLesson">进入下一个未完成动作</button>
       <view wx:if="{{dayComplete}}" class="follow-completed" role="status">今日{{dayTitle}}已记录完成，可以结束训练并安排恢复。</view>
     </block>
     <button class="follow-teaching-toggle" bindtap="onToggleTeaching" aria-expanded="{{teachingExpanded}}">{{teachingExpanded ? '收起动作教学 −' : '查看动图与动作要点 +'}}</button>
@@ -32,12 +31,12 @@
     <view wx:else class="follow-media-state">暂未找到同变式插画，请先阅读要点；不会用其他器械图片顶替。</view>
     <view class="follow-copy">{{activeLesson.teaching}}</view>
     </block>
-    <view class="follow-copy follow-effort">{{activeLesson.guidance.effortNote}} 不按作者或他人的重量硬练。</view>
+    <view class="follow-copy follow-effort">{{activeLesson.guidance.effortNote}}</view>
   </view>
   <view class="section-title follow-list-title">本日动作顺序</view>
   <button wx:for="{{lessons}}" wx:key="id" class="follow-lesson {{activeLesson.id === item.id ? 'follow-lesson--active' : ''}}" data-id="{{item.id}}" bindtap="onLesson" aria-pressed="{{activeLesson.id === item.id}}"><text class="follow-lesson-number">{{item.number}}</text><view class="follow-lesson-name"><view>{{item.title}}</view><view class="follow-list-meta">{{item.totalSets}} 组 · {{item.setDescription}} · 休息 {{item.prescription.restSeconds}} 秒</view></view><text class="follow-lesson-state">{{item.completed ? '已完成' : item.completedSets + '/' + item.totalSets + ' 组'}}</text></button>
   <button class="follow-plan" bindtap="onOpenPlan">打开我的个性化计划</button>
   <button class="follow-assessment" bindtap="onAssessment">想按个人情况编排？完成体态评估</button>
-  <view class="muted follow-safety">课表来源：已授权谭成义知识库及凯圣王 × 谭成义三分化手册；这是本项目整理适配，不是本人实时带练或背书。热身准备组不计入正式组；单侧动作左右完成后才记一组。观看不计入打卡，只有主动勾选才保存。本机记录按账号、日期和专栏隔离，休息倒计时仅在本次页面内保留。出现疼痛、麻木、胸部不适或异常气短时停止并寻求评估。</view>
+  <view class="muted follow-safety">课表来源：谭成义三分化教学整理</view>
   <rest-timer id="rest-timer" bottom-inset="{{16}}" bindstatechange="onRestState" bindfinish="onRestFinish" />
 </view>

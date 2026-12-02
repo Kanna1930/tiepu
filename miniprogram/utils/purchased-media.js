@@ -1,6 +1,7 @@
 var manifest = null
 function catalog() { if (!manifest) manifest = require('../data/purchased-media'); return manifest }
 var deadline = require('./request-timeout')
+var supplement = require('./opengym-library')
 var env = require('../config/env').cloudEnvId
 var running = {}, urls = {}
 var animationByKey, animationById, assetById
@@ -17,6 +18,7 @@ function prepareIndex() {
 }
 function animation(id) {
   if (!catalog().enabled || typeof id !== 'string') return null
+  if (supplement.idPattern.test(id)) return supplement.asset(id)
   prepareIndex()
   return Object.prototype.hasOwnProperty.call(animationByKey, id) ? animationByKey[id] : null
 }
@@ -25,6 +27,7 @@ function video(id) { return videos().filter(function (item) { return item.id ===
 function examples() { return catalog().enabled ? catalog().animations.filter(function (item) { return (item.exerciseIds || []).length > 0 }).slice(0, 6) : [] }
 function videoForTutorial(id) { return videos().filter(function (item) { return item.equipmentId === id || (item.exerciseIds || []).indexOf(id) !== -1 })[0] || null }
 function known(asset) {
+  if (asset && asset.source === 'opengym') return supplement.known(asset)
   prepareIndex()
   var entry = asset && assetById[asset.id]
   return asset && catalog().enabled && entry && entry.fileID === asset.fileID && entry.sha256 === asset.sha256 &&
@@ -42,6 +45,7 @@ function poster(asset) {
     new RegExp('^cloud://[^/]+/library/purchased-atlas-v1/' + entry.sha256 + '\\.jpg$').test(entry.fileID || '') ? entry : null
 }
 function resolve(asset, variant) {
+  if (asset && asset.source === 'opengym') return supplement.resolve(asset, variant || 'media')
   if (!known(asset) || typeof wx === 'undefined' || !wx.cloud || !wx.cloud.callFunction) return Promise.resolve('')
   var selected = variant === 'poster' ? poster(asset) : asset
   if (!selected) return Promise.resolve('')
@@ -67,6 +71,6 @@ function resolve(asset, variant) {
   }).catch(function () { return '' }).then(function (url) { delete running[key]; return url })
   return running[key]
 }
-function invalidate(asset) { if (asset && known(asset)) { delete urls[asset.id]; delete urls[asset.id + ':poster'] } }
+function invalidate(asset) { if (asset && asset.source === 'opengym') return supplement.invalidate(asset); if (asset && known(asset)) { delete urls[asset.id]; delete urls[asset.id + ':poster'] } }
 module.exports = { animation: animation, examples: examples, videos: videos, video: video, videoForTutorial: videoForTutorial,
   resolve: resolve, resolvePoster: function (asset) { return resolve(asset, 'poster') }, known: known, invalidate: invalidate }

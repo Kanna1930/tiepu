@@ -1,11 +1,11 @@
-.dock { --dock-surface: rgba(255,255,255,.98); --dock-lens-color: #FFF0E6; --dock-muted: #655D57; --dock-accent: #B74310; position: fixed; z-index: 999; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); padding: 4px; border-radius: 36px; overflow: hidden; background: var(--dock-surface); box-shadow: 0 6px 20px rgba(73,55,42,.10); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; transition: transform 120ms ease-out; }
-.dock--dark { --dock-surface: rgba(43,45,50,.98); --dock-lens-color: #41302A; --dock-muted: #C4BCB4; --dock-accent: #FFB087; box-shadow: 0 6px 20px rgba(0,0,0,.22); }
-.dock--professional { --dock-surface: #FFFFFF; --dock-lens-color: #DCE9FF; --dock-muted: #506580; --dock-accent: #1D4ED8; box-shadow: 0 6px 20px rgba(29,78,140,.12); }
-.dock--professional.dock--dark { --dock-surface: #1B304D; --dock-lens-color: #254873; --dock-muted: #AEC2DF; --dock-accent: #9CC5FF; box-shadow: 0 6px 20px rgba(0,0,0,.22); }
+.dock { --dock-surface: rgba(255,255,255,.92); --dock-border: #DFE3EA; --dock-lens-color: #EEF1F6; --dock-muted: #646E82; --dock-accent: #E05219; position: fixed; z-index: 999; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); padding: 4px; border: 1px solid var(--dock-border); border-radius: 36px; overflow: hidden; background: var(--dock-surface); box-shadow: 0 12px 32px rgba(11,14,20,.12); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; transition: transform 120ms ease-out; }
+.dock--dark { --dock-surface: rgba(19,19,23,.94); --dock-border: rgba(255,255,255,.10); --dock-lens-color: #24242D; --dock-muted: #848494; --dock-accent: #F06A35; box-shadow: 0 14px 36px rgba(0,0,0,.55); }
+.dock--professional { --dock-surface: rgba(255,255,255,.92); --dock-border: #DFE3EA; --dock-lens-color: #EEF1F6; --dock-muted: #646E82; --dock-accent: #2563EB; box-shadow: 0 12px 32px rgba(11,14,20,.12); }
+.dock--professional.dock--dark { --dock-surface: rgba(19,19,23,.94); --dock-border: rgba(255,255,255,.10); --dock-lens-color: #24242D; --dock-muted: #848494; --dock-accent: #C4F82A; box-shadow: 0 14px 36px rgba(0,0,0,.55); }
 .dock--pressed { transform: scale(1.012); }
 .dock-track { position: relative; height: 60px; width: 100%; }
 .dock-motion-preference { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
-.dock-lens { position: absolute; left: 0; top: 0; bottom: 0; width: 25%; background: var(--dock-lens-color); border-radius: 30px; transform: none; transform-origin: 50% 50%; pointer-events: none; }
+.dock-lens { position: absolute; left: 0; top: 0; bottom: 0; width: 25%; background: var(--dock-lens-color); border: 1px solid var(--dock-border); box-sizing: border-box; border-radius: 30px; transform: none; transform-origin: 50% 50%; pointer-events: none; }
 .dock-buttons, .dock-tint-row { position: absolute; inset: 0; display: flex; width: 100%; height: 100%; }
 .dock-buttons { z-index: 1; }
 .dock-item, .dock-paint-item { box-sizing: border-box; display: flex; flex: 1; width: 25% !important; min-width: 0; height: 60px; margin: 0; padding: 6px 0; align-items: center; justify-content: center; flex-direction: column; border: 0; border-radius: 30px; background: transparent; color: var(--dock-muted); line-height: 1.3; }

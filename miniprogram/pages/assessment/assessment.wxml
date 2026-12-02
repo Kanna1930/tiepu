@@ -16,13 +16,12 @@
       <button class="choice {{screeningAge === 'outside' ? 'choice--selected' : ''}}" data-field="screeningAge" data-value="outside" bindtap="onSafetySelect" aria-pressed="{{screeningAge === 'outside'}}">不在此范围</button>
     </view>
     <view class="field-label section-gap">是否存在需要先评估的情况？</view>
-    <view class="hint">胸痛、异常气短、晕厥、异常心悸伴不适、进行性麻木无力、急性外伤、近期手术、医生要求的活动限制，或妊娠／产后及重大疾病专项训练需求。</view>
+    <view class="hint">如存在急性外伤、近期手术、心血管不适、妊娠产后或医嘱活动限制</view>
     <view class="choice-row">
       <button class="choice {{screeningRisk === 'clear' ? 'choice--selected' : ''}}" data-field="screeningRisk" data-value="clear" bindtap="onSafetySelect" aria-pressed="{{screeningRisk === 'clear'}}">以上情况均没有</button>
       <button class="choice {{screeningRisk === 'restricted' ? 'choice--selected' : ''}}" data-field="screeningRisk" data-value="restricted" bindtap="onSafetySelect" aria-pressed="{{screeningRisk === 'restricted'}}">有其中一种情况</button>
     </view>
     <view wx:if="{{screeningError}}" class="screening-error" role="alert">{{screeningError}}</view>
-    <view class="hint">这不是医学诊断；未确认时不生成计划。两项回答仅用于本页判断，不保存或上传，重新评估需再次确认。</view>
   </view>
   <view class="card form-card">
     <view class="section-title">身体数据</view>
@@ -69,7 +68,6 @@
     <view class="choice-row">
       <button wx:for="{{dailyActivities}}" wx:key="value" class="choice choice--compact {{form.dailyActivity == item.value ? 'choice--selected' : ''}}" data-field="dailyActivity" data-value="{{item.value}}" bindtap="onSelectOption" aria-pressed="{{form.dailyActivity == item.value}}">{{item.label}}</button>
     </view>
-    <view class="hint">请选择你通常能使用的器材。用于动作替换和热身提示；不需要提供工作单位或健康诊断。</view>
   </view>
   </scroll-view>
   </swiper-item>
@@ -92,11 +90,11 @@
     <view class="section-title">需要关注的体态</view>
     <checkbox-group bindchange="onPostureChange">
       <label wx:for="{{postureOptions}}" wx:key="value" class="check-row">
-        <checkbox value="{{item.value}}" checked="{{item.checked}}" color="#FF5722" />
+        <checkbox value="{{item.value}}" checked="{{item.checked}}" color="#E05219" />
         <text>{{item.label}}</text>
       </label>
     </checkbox-group>
-    <view class="hint">可多选或不选。这些是你的主观关注项，只用于选择动作与提示，不代表体态诊断。</view>
+    <view class="hint">可多选或不选，用于优化动作安排。</view>
   </view>
   </scroll-view>
   </swiper-item>
@@ -139,7 +137,7 @@
         bindtap="onSelectOption"
        aria-pressed="{{form.trainingMode == item.value}}">{{item.label}}</button>
     </view>
-    <view class="hint">推拉腿固定每周 3 练；有基础者参考凯圣王与谭成义课表，新手使用基础变式。所有计划融合健康训练的热身、余力、进阶和复盘规则，按时间调整组数；不安排力竭追加组。内容来源在计划说明中注明。</view>
+    <view class="hint">推拉腿固定每周 3 练，系统将按所选时长自动分配组数。</view>
   </view>
   </scroll-view>
   </swiper-item>

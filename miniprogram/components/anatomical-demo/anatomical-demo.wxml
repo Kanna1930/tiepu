@@ -1,10 +1,11 @@
 <view wx:if="{{asset}}" class="{{embedded ? 'anatomy-embedded' : 'card anatomy-card'}}">
-  <view class="anatomy-heading"><text>肌肉插画动图</text><text class="anatomy-tag">云端素材</text></view>
+  <view class="anatomy-heading"><text>{{asset.mime === 'video/mp4' ? '动作演示' : asset.mime === 'image/webp' ? '静态动作图' : '肌肉插画动图'}}</text><text class="anatomy-tag">云端素材</text></view>
   <view class="anatomy-stage">
-    <image wx:if="{{src && !stopped}}" src="{{src}}" data-src="{{src}}" mode="aspectFit" class="anatomy-image" aria-label="动作肌肉插画演示" binderror="onError" />
-    <view wx:else class="anatomy-placeholder">{{loading ? '按需加载云端动图…' : stopped ? '已停止演示' : error}}</view>
+    <video wx:if="{{src && !stopped && asset.mime === 'video/mp4'}}" src="{{src}}" data-src="{{src}}" class="anatomy-image" object-fit="contain" autoplay="{{false}}" loop="{{true}}" muted="{{true}}" binderror="onError" />
+    <image wx:elif="{{src && !stopped}}" src="{{src}}" data-src="{{src}}" mode="aspectFit" class="anatomy-image" aria-label="动作肌肉插画演示" binderror="onError" />
+    <view wx:else class="anatomy-placeholder">{{loading ? '正在加载素材…' : stopped ? '已停止演示' : error}}</view>
   </view>
-  <view class="anatomy-note">红色表示图中标注的肌群，不表示疼痛或训练效果。原图 {{asset.width || 180}} × {{asset.height || 180}}，{{asset.width > 180 ? '只按需加载当前动作。' : '放大清晰度有限。'}}</view>
-  <button wx:if="{{error}}" class="anatomy-control" bindtap="onRetry">重新加载动图</button>
-  <button wx:else class="anatomy-control {{loading ? 'is-disabled' : ''}}" disabled="{{loading}}" bindtap="onToggle">{{stopped ? '播放动作动图' : '停止动图演示'}}</button>
+  <view wx:if="{{asset.source === 'opengym'}}" class="anatomy-note">© Aliaksandr Makatserchyk · Gym Visual</view>
+  <button wx:if="{{error}}" class="anatomy-control" bindtap="onRetry">重新加载素材</button>
+  <button wx:elif="{{asset.mime === 'image/gif'}}" class="anatomy-control {{loading ? 'is-disabled' : ''}}" disabled="{{loading}}" bindtap="onToggle">{{stopped ? '播放动作动图' : '停止动图演示'}}</button>
 </view>

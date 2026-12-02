@@ -97,7 +97,7 @@ require('../../utils/tab-panel-definition').register('home', typeof Page === 'fu
           content: result.tapIndex === 0 ?
             '器械照片需联网上传云端并发送智谱进行识别。只有你核对并确认器械后，压缩照片及标签才会保存为训练样本，供后续评估改善；取消或未确认不加入训练集。保存样本不会自动训练模型。请只拍器械，避开人脸。' :
             '本小程序提供一般训练教学，不提供医疗诊断或治疗，也不替代医生或教练的评估。首次训练从轻重量开始；出现锐痛、胸闷或麻木时立即停止。',
-          showCancel: false, confirmText: '我知道了', confirmColor: '#FF5E1E'
+          showCancel: false, confirmText: '我知道了', confirmColor: '#E05219'
         })
       }
     })

@@ -49,7 +49,6 @@
   <view wx:if="{{matchedCount}}" class="pagination"><button class="pagination-button {{catalogLoading || pageIndex === 0 ? 'is-disabled' : ''}}" disabled="{{catalogLoading || pageIndex === 0}}" bindtap="onPrevious">上一页</button><button class="pagination-button {{catalogLoading || pageIndex + 1 >= pageCount ? 'is-disabled' : ''}}" disabled="{{catalogLoading || pageIndex + 1 >= pageCount}}" bindtap="onNext">下一页</button></view>
   </block>
   <navigator class="beginner-entry" url="/pages/beginner/beginner"><view><view class="section-title">第一次进健身房？</view><view class="muted">按部位查看新手教学视频</view></view><view class="row-chevron" aria-hidden="true"></view></navigator>
-  <view class="muted safety-note">插画仅供动作参考，收录不代表适合你的训练计划。</view>
   </view>
 </view>
 <feed-skeleton id="feed-skeleton" />

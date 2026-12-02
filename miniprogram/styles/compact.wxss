@@ -1,15 +1,30 @@
-/* Shared, scoped density for the existing themes; controls keep their touch targets. */
-.simple-page .page-title { font-size: 44rpx; line-height: 1.3; margin-bottom: 24rpx; }
-.simple-page .section-title { font-size: 30rpx; }
-.simple-page .body-text { font-size: 26rpx; }
-.simple-page .card { padding: 28rpx; border-radius: var(--radius-control); box-shadow: none; }
+/* Shared density with concentric radii, 1rpx structural rules, and pill actions. */
+.simple-page .page-title { font-size: 44rpx; line-height: 1.26; letter-spacing: -0.015em; margin-bottom: 20rpx; }
+.simple-page .section-title { font-size: 30rpx; line-height: 1.35; }
+.simple-page .body-text { font-size: 26rpx; line-height: 1.55; }
+.simple-page .card { padding: 26rpx; border-radius: var(--radius-well); border: 1rpx solid var(--line-soft); box-shadow: var(--shadow-soft); }
 .simple-page .training-heading { margin-top: 28rpx; }
-.compact-disclosure { display: flex; align-items: center; justify-content: space-between; gap: 20rpx; width: 100%; min-height: 44px; padding: 18rpx 0; margin: 0; background: transparent; color: var(--text-body); text-align: left; font-size: 26rpx; line-height: 1.5; }
-.compact-disclosure text:last-child { flex-shrink: 0; color: var(--text-accent); font-size: 24rpx; }
-.compact-help { padding: 8rpx 0 16rpx; color: var(--text-muted); font-size: 24rpx; line-height: 1.7; }
-.compact-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8rpx 20rpx; }
-.compact-actions .training-link { padding-left: 0; padding-right: 0; }
-.compact-divider { margin-top: 24rpx; border-top: 1rpx solid var(--line-soft); }
-.settings-row { display: flex; justify-content: space-between; align-items: center; gap: 24rpx; width: 100%; min-height: 52px; margin: 0; padding: 20rpx 0; text-align: left; color: var(--text-primary); background: transparent; border-bottom: 1rpx solid var(--line-soft); font-size: 28rpx; line-height: 1.5; }
+.compact-disclosure {
+  display: flex; align-items: center; justify-content: space-between; gap: 20rpx;
+  width: 100% !important; min-height: 44px; padding: 18rpx 22rpx; margin: 12rpx 0 0; margin-left: 0 !important; margin-right: 0 !important;
+  background: var(--well-bg); border: 1rpx solid var(--line-soft); border-radius: var(--radius-control);
+  color: var(--text-body); text-align: left; font-size: 26rpx; line-height: 1.45;
+}
+.compact-disclosure text:last-child { flex-shrink: 0; color: var(--text-accent); font-size: 24rpx; font-weight: 600; }
+.compact-help { padding: 12rpx 8rpx 16rpx; color: var(--text-muted); font-size: 24rpx; line-height: 1.65; }
+.compact-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12rpx; margin: 12rpx 0; }
+.compact-actions .training-link {
+  padding: 0 22rpx; min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--well-bg); border: 1rpx solid var(--line-soft); border-radius: 999rpx;
+  color: var(--text-body); font-size: 24rpx; font-weight: 600;
+}
+.compact-divider { margin-top: 24rpx; }
+.settings-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 24rpx;
+  width: 100% !important; min-height: 52px; margin: 0 0 12rpx; margin-left: 0 !important; margin-right: 0 !important; padding: 20rpx 24rpx;
+  text-align: left; color: var(--text-primary);
+  background: var(--well-bg); border: 1rpx solid var(--line-soft); border-radius: var(--radius-control);
+  font-size: 28rpx; line-height: 1.45;
+}
 .settings-row .muted { color: var(--text-muted); font-size: 24rpx; text-align: right; }
-.settings-row[disabled] { background: transparent; }
+.settings-row[disabled] { background: var(--disabled-bg); color: var(--disabled-text); }

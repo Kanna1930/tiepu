@@ -1,41 +1,97 @@
-<view class="page simple-page">
-  <view class="tab-content">
-  <view class="page-title" animation="{{tabContentAnimation}}">我的</view>
-  <view wx:if="{{loggedIn || restoring}}" class="card flex-row profile-card">
-    <view class="profile-avatar-frame">
-      <image wx:if="{{avatarPath && !restoring}}" class="avatar-image {{avatarReady ? 'feed-reveal-avatar' : 'feed-media-pending'}}" src="{{avatarPath}}" mode="aspectFill" data-src="{{avatarPath}}" bindload="onAvatarLoad" binderror="onAvatarError" />
-      <view wx:if="{{!restoring && !avatarPath}}" class="avatar-placeholder flex-center {{profileArrival ? 'feed-reveal-avatar' : ''}}">G</view>
-      <view wx:if="{{restoring || avatarPath}}" class="feed-media-placeholder feed-skeleton-region {{!restoring && avatarReady ? 'feed-skeleton-done-avatar' : 'is-loading'}}" data-shape="avatar" aria-hidden="true"></view>
-    </view>
-    <view class="flex-1">
-      <view class="profile-name-frame"><view wx:if="{{!restoring}}" class="section-title {{profileArrival ? 'feed-reveal-title' : ''}}" aria-label="{{nickname}}">{{nickname}}</view><view wx:if="{{restoring || profileArrival}}" class="profile-title-placeholder feed-skeleton-region {{restoring ? 'is-loading' : 'feed-skeleton-done-title'}}" aria-hidden="true"></view></view>
-      <view class="muted">{{loginStatus}}</view>
+<view class="page simple-page {{experienceMode === 'B' ? 'experience-professional' : ''}}">
+  <view class="tab-content" animation="{{tabContentAnimation}}">
+  <view wx:if="{{loggedIn || restoring}}" class="bezel-tray profile-tray">
+    <view class="bezel-well dot-surface flex-row profile-card">
+      <view class="profile-avatar-frame">
+        <image wx:if="{{avatarPath && !restoring}}" class="avatar-image {{avatarReady ? 'feed-reveal-avatar' : 'feed-media-pending'}}" src="{{avatarPath}}" mode="aspectFill" data-src="{{avatarPath}}" bindload="onAvatarLoad" binderror="onAvatarError" />
+        <view wx:if="{{!restoring && !avatarPath}}" class="avatar-placeholder flex-center {{profileArrival ? 'feed-reveal-avatar' : ''}}">铁</view>
+        <view wx:if="{{restoring || avatarPath}}" class="feed-media-placeholder feed-skeleton-region {{!restoring && avatarReady ? 'feed-skeleton-done-avatar' : 'is-loading'}}" data-shape="avatar" aria-hidden="true"></view>
+      </view>
+      <view class="flex-1">
+        <view class="profile-name-frame"><view wx:if="{{!restoring}}" class="section-title {{profileArrival ? 'feed-reveal-title' : ''}}" aria-label="{{nickname}}">{{nickname}}</view><view wx:if="{{restoring || profileArrival}}" class="profile-title-placeholder feed-skeleton-region {{restoring ? 'is-loading' : 'feed-skeleton-done-title'}}" aria-hidden="true"></view></view>
+        <view wx:if="{{loggedIn && !restoring}}" class="profile-status-pill"><view class="profile-status-dot"></view><text>{{loginStatus}}</text></view>
+        <view wx:else class="muted profile-status-copy">{{loginStatus}}</view>
+      </view>
+      <view wx:if="{{loggedIn && !restoring}}" role="button" class="profile-edit-pill {{busy ? 'is-disabled' : ''}}" bindtap="onEditProfile">编辑</view>
     </view>
   </view>
-  <view wx:if="{{!loggedIn}}" class="card">
-    <view class="section-title">{{restoring ? '正在恢复上次登录' : '登录并备份计划'}}</view>
-    <view class="body-text">登录后可备份计划，头像昵称由你主动设置。</view>
-    <checkbox-group wx:if="{{!restoring}}" bindchange="onConsentChange">
-      <label class="login-consent"><checkbox class="consent-check" value="agree" checked="{{consent}}" disabled="{{busy}}" color="{{accentColor}}" /><text class="consent-copy">同意使用微信身份标识（OPENID）绑定账号，并将本机训练档案及计划备份到当前云环境。未登录仍可使用本地教学和评估。</text></label>
-    </checkbox-group>
-    <button wx:if="{{!restoring}}" class="button-primary" bindtap="onLogin" loading="{{busy}}" disabled="{{busy}}">{{busy ? '正在登录…' : '微信登录'}}</button>
-    <view wx:else class="muted login-note">正在安全核对本机保存的登录状态…</view>
-    <view wx:if="{{!restoring}}" class="muted login-note">退出登录会清除本机登录状态；关闭小程序不会退出。</view>
-  </view>
-  <view wx:if="{{loggedIn}}">
-    <button class="compact-disclosure" bindtap="onAccountDetails" aria-expanded="{{accountDetails}}"><text>账号与个人资料</text><text>{{accountDetails ? '收起' : '管理'}}</text></button><block wx:if="{{accountDetails}}">
-    <view class="muted login-note">{{syncText || '登录后可备份与恢复个人训练计划'}}</view>
-    <view class="body-text">头像和昵称由你选择、填写，仅保存在本机，不上传云端；不会影响训练档案。</view>
-    <button class="button-secondary {{busy ? 'is-disabled' : ''}}" bindtap="onEditProfile" disabled="{{busy}}">设置头像与昵称</button>
-    <button class="logout-button" bindtap="onLogout" disabled="{{busy || saving}}">退出登录</button>
-    </block>
+  <view wx:if="{{!loggedIn}}" class="bezel-tray">
+    <view class="bezel-well">
+      <view class="section-title">{{restoring ? '正在恢复上次登录' : '登录并备份计划'}}</view>
+      <view class="body-text">登录后可备份计划，头像昵称由你主动设置。</view>
+      <checkbox-group wx:if="{{!restoring}}" bindchange="onConsentChange">
+        <label class="login-consent"><checkbox class="consent-check" value="agree" checked="{{consent}}" disabled="{{busy}}" color="{{accentColor}}" /><text class="consent-copy">同意使用微信身份标识（OPENID）绑定账号，并将本机训练档案及计划备份到当前云环境。未登录仍可使用本地教学和评估。</text></label>
+      </checkbox-group>
+      <button wx:if="{{!restoring}}" class="button-primary" bindtap="onLogin" loading="{{busy}}" disabled="{{busy}}">{{busy ? '正在登录…' : '微信登录'}}</button>
+      <view wx:else class="muted login-note">正在安全核对本机保存的登录状态…</view>
+      <view wx:if="{{!restoring}}" class="muted login-note">退出登录会清除本机登录状态；关闭小程序不会退出。</view>
+    </view>
   </view>
   <view wx:if="{{errorText && !editing}}" class="login-error">{{errorText}}</view>
-  <button class="settings-row" bindtap="onSwitchMode"><text>训练模式</text><text class="muted">{{experienceMode === 'B' ? '进阶训练' : '新手引导'}} · 切换</text></button>
-  <button class="settings-row" bindtap="onTrainingHistory"><text>训练记录与备份</text><text class="muted">查看</text></button>
-  <block wx:if="{{loggedIn}}"><button class="settings-row" bindtap="onVerifyBackup" loading="{{verifyingBackup}}" disabled="{{verifyingBackup || busy}}"><text>备份并核验计划</text><text class="muted">云端</text></button><view class="muted login-note" role="status">{{backupText}}</view></block>
-  <button class="settings-row" bindtap="onOpenPrivacy"><text>隐私保护指引</text><text class="muted">查看</text></button>
-  <button class="compact-disclosure" bindtap="onServiceDetails" aria-expanded="{{serviceDetails}}"><text>服务与备份说明</text><text>{{serviceDetails ? '收起' : '展开'}}</text></button><view wx:if="{{serviceDetails}}" class="compact-help">提供一般健身器械教学与训练计划参考，不提供医疗诊疗服务。微信身份用于账号隔离，头像昵称仅存本机。切换模式保留计划与记录。登录只代表身份验证成功；核验计划会保存后重新从云端读取，训练场次与反馈需单独同意备份。首次登录由你确认，之后恢复已授权的登录状态，不读取手机号。</view>
+
+  <view class="mine-group-label">训练与数据</view>
+  <view class="bezel-tray">
+    <view class="bezel-well mine-list">
+      <view role="button" class="mine-row" bindtap="onSwitchMode">
+        <view class="mine-row-copy">
+          <view class="mine-row-title">训练模式</view>
+          <view class="mine-row-sub">{{experienceMode === 'B' ? '进阶训练 · 专注记录' : '新手引导 · 边学边练'}}</view>
+        </view>
+        <view class="mine-row-badge is-accent">切换 ›</view>
+      </view>
+      <view role="button" class="mine-row" bindtap="onTrainingHistory">
+        <view class="mine-row-copy">
+          <view class="mine-row-title">训练记录与备份</view>
+          <view class="mine-row-sub">{{trainingSyncText}}</view>
+        </view>
+        <view class="mine-row-action">查看 ›</view>
+      </view>
+      <view wx:if="{{loggedIn}}" role="button" class="mine-row {{verifyingBackup || busy ? 'is-disabled' : ''}}" bindtap="onVerifyBackup">
+        <view class="mine-row-copy">
+          <view class="mine-row-title">备份并核验计划</view>
+          <view class="mine-row-sub" role="status">{{backupText}}</view>
+        </view>
+        <view class="mine-row-badge is-accent">{{verifyingBackup ? '核验中…' : '核验'}}</view>
+      </view>
+      <view wx:if="{{loggedIn && syncText}}" class="mine-sync-banner {{syncError ? 'is-error' : ''}}" role="status">{{syncText}}</view>
+    </view>
+  </view>
+
+  <view class="mine-group-label">账号与说明</view>
+  <view class="bezel-tray">
+    <view class="bezel-well mine-list">
+      <block wx:if="{{loggedIn}}">
+        <view role="button" class="mine-row" bindtap="onAccountDetails" aria-expanded="{{accountDetails}}">
+          <view class="mine-row-copy">
+            <view class="mine-row-title">账号与个人资料</view>
+            <view class="mine-row-sub">本机头像昵称与退出登录</view>
+          </view>
+          <view class="mine-row-action is-accent">{{accountDetails ? '收起' : '管理 ›'}}</view>
+        </view>
+        <view wx:if="{{accountDetails}}" class="mine-drawer">
+          <view class="muted login-note">{{syncText || '登录后可备份与恢复个人训练计划'}}</view>
+          <view class="body-text">头像和昵称由你选择、填写，仅保存在本机，不上传云端；不会影响训练档案。</view>
+          <button class="button-secondary {{busy ? 'is-disabled' : ''}}" bindtap="onEditProfile" disabled="{{busy}}">设置头像与昵称</button>
+          <button class="logout-button" bindtap="onLogout" disabled="{{busy || saving}}">退出登录</button>
+        </view>
+      </block>
+      <view role="button" class="mine-row" bindtap="onOpenPrivacy">
+        <view class="mine-row-copy">
+          <view class="mine-row-title">隐私保护指引</view>
+        </view>
+        <view class="mine-row-action">查看 ›</view>
+      </view>
+      <view role="button" class="mine-row" bindtap="onServiceDetails" aria-expanded="{{serviceDetails}}">
+        <view class="mine-row-copy">
+          <view class="mine-row-title">服务与备份说明</view>
+        </view>
+        <view class="mine-row-action is-accent">{{serviceDetails ? '收起' : '展开 ›'}}</view>
+      </view>
+      <view wx:if="{{serviceDetails}}" class="mine-drawer">
+        <view class="compact-help">提供一般健身器械教学与训练计划参考，不提供医疗诊疗服务。微信身份用于账号隔离，头像昵称仅存本机。切换模式保留计划与记录。登录只代表身份验证成功；核验计划会保存后重新从云端读取，训练场次与反馈需单独同意备份。首次登录由你确认，之后恢复已授权的登录状态，不读取手机号。</view>
+      </view>
+    </view>
+  </view>
   </view>
 </view>
 <feed-skeleton id="feed-skeleton" />
@@ -46,7 +102,7 @@
   <view class="profile-sheet" style="bottom: {{keyboardHeight}}px;" catchtap="noop" role="dialog" aria-modal="true" aria-label="填写头像昵称">
     <scroll-view scroll-y class="sheet-scroll" style="max-height: calc(85vh - {{keyboardHeight}}px);">
       <view class="sheet-header">
-        <view class="section-title">GymGuide · 个人资料</view>
+        <view class="section-title">铁谱 · 个人资料</view>
         <button class="sheet-close" bindtap="onCancelEdit" disabled="{{saving}}" aria-label="关闭">×</button>
       </view>
       <view class="section-title">填写你的头像、昵称</view>

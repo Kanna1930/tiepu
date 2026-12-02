@@ -1,90 +1,283 @@
 <view class="page training-page simple-page {{experienceMode === 'B' ? 'experience-professional' : ''}}">
-  <view class="page-title">{{workout ? workout.title : specTitle || '准备训练'}}</view>
+  <view wx:if="{{!(workout && focusMode && workout.status === 'active' && focusState)}}" class="page-title">{{workout ? workout.title : specTitle || '准备训练'}}</view>
   <view wx:if="{{errorText}}" class="training-error" role="alert">{{errorText}}</view>
   <block wx:if="{{!workout}}">
-    <view wx:if="{{previous && !previous.recovery}}" class="training-feedback"><view class="section-title">上次练完，恢复得怎么样？</view><view class="training-caption">{{previous.title}} · 这次回答关联上次训练，可跳过。</view><view class="training-options"><button wx:for="{{recoveryOptions}}" wx:key="id" class="training-option" data-value="{{item.id}}" bindtap="onRecovery">{{item.text}}</button></view><button class="training-link" data-value="skipped" bindtap="onRecovery">这次跳过</button></view>
-    <view wx:if="{{suggestion}}" class="training-feedback">
-      <view class="section-title">下一次安排建议</view><view class="body-text">{{suggestion.text}}</view>
-      <view class="training-caption">来源：{{suggestion.basis.title}}；{{suggestion.basis.scope}} · {{suggestion.basis.difficulty}}；恢复：{{suggestion.basis.recovery}}。</view>
-      <view wx:if="{{suggestion.basis.reason}}" class="training-caption">你补充的原因：{{suggestion.basis.reason}}</view>
-      <view class="training-caption">完成 {{suggestion.basis.completedSets}} 个正式组，其中 {{suggestion.basis.numericSets}} 组填写了实际数值。{{suggestion.basis.numericSets ? '这些记录不单独代表进阶条件。' : '目前主要依据主观回答，不据此判断力量或自动加重。'}}</view>
-      <view class="training-caption">目标：{{specTitle}}。只作用于即将开始的一场，不改写课表或历史；超级组一并保持轮数一致。</view>
+    <view wx:if="{{previous && !previous.recovery}}" class="training-feedback">
+      <view class="section-title">上次练完，恢复得怎么样？</view>
+      <view class="training-caption">{{previous.title}} · 可直接跳过</view>
+      <view class="training-options training-options-inline"><button wx:for="{{recoveryOptions}}" wx:key="id" class="training-option" data-value="{{item.id}}" bindtap="onRecovery">{{item.text}}</button></view>
+      <button class="training-link" data-value="skipped" bindtap="onRecovery">跳过</button>
+    </view>
+    <view wx:if="{{suggestion && (suggestion.kind === 'lighter' || adjustmentState.kind === 'stale' || adjustmentState.canUndo)}}" class="training-feedback">
+      <view class="section-title">下一次安排建议</view>
+      <view class="body-text">{{suggestion.text}}</view>
       <view wx:for="{{adjustmentPreview}}" wx:key="key" class="training-note">{{item.name}}：{{item.before}} 组 → {{item.after}} 组{{item.linked ? ' · 超级组保持同轮数' : ''}}</view>
       <view wx:if="{{suggestion.kind === 'lighter' && !adjustmentPreview.length}}" class="training-note">当前课表没有可减少的对应正式组，将保留原安排。</view>
       <view wx:if="{{adjustmentState.text}}" class="training-note" role="status">{{adjustmentState.text}}</view>
       <view wx:if="{{adjustmentState.canDecide}}" class="training-actions"><button class="training-secondary" data-value="apply" bindtap="onDecision" disabled="{{specChanged}}">{{adjustmentState.kind === 'applied' ? '已选择较轻安排' : '本场使用较轻安排'}}</button><button class="training-link" data-value="keep" bindtap="onDecision" disabled="{{specChanged}}">{{adjustmentState.kind === 'kept' ? '已保留原安排' : '保留原安排'}}</button></view>
       <button wx:if="{{adjustmentState.canUndo || adjustmentState.kind === 'stale'}}" class="training-link" data-value="undo" bindtap="onDecision">撤销选择</button>
+      <button class="compact-disclosure" bindtap="onToggleSuggestionBasis" aria-expanded="{{showSuggestionBasis}}"><text>查看调整依据</text><text>{{showSuggestionBasis ? '收起' : '展开'}}</text></button>
+      <block wx:if="{{showSuggestionBasis}}">
+        <view class="training-caption">来源：{{suggestion.basis.title}}；{{suggestion.basis.scope}} · {{suggestion.basis.difficulty}}；恢复：{{suggestion.basis.recovery}}。</view>
+        <view wx:if="{{suggestion.basis.reason}}" class="training-caption">你补充的原因：{{suggestion.basis.reason}}</view>
+        <view class="training-caption">完成 {{suggestion.basis.completedSets}} 个正式组，其中 {{suggestion.basis.numericSets}} 组填写了实际数值。{{suggestion.basis.numericSets ? '这些记录不单独代表进阶条件。' : '目前主要依据主观回答，不据此判断力量或自动加重。'}}</view>
+        <view class="training-caption">目标：{{specTitle}}。只作用于即将开始的一场，不改写课表或历史；超级组一并保持轮数一致。</view>
+      </block>
     </view>
     <view wx:if="{{specChanged}}" class="training-error" role="alert">课表已更新，原选择不会自动套用。<button class="training-link" bindtap="onReloadSpec">读取最新课表并重新确认</button></view>
-    <view wx:if="{{suggestion.kind === 'stop'}}" class="training-feedback"><view class="training-note">如果上次的不适尚未处理，请不要直接开始。处理后可重新确认当前状态；我们保留原不适记录。</view><button class="training-secondary" data-value="cleared" bindtap="onRecovery">已处理上次不适，确认当前适合训练</button></view><checkbox-group bindchange="onPrepared"><label class="training-consent"><checkbox value="ready" checked="{{prepared}}" color="{{accentColor || '#B74310'}}" /><text>我已热身，确认当前适合进行这份训练；有伤痛或医疗运动限制时先获得专业评估。</text></label></checkbox-group><button class="button-primary" bindtap="onStart">开始并记录训练</button>
+    <view wx:if="{{suggestion.kind === 'stop'}}" class="training-feedback"><view class="training-note">上次训练记录了不适，确认已恢复后再开始。</view><button class="training-secondary" data-value="cleared" bindtap="onRecovery">已处理上次不适，确认当前适合训练</button></view>
+    <checkbox-group wx:if="{{!readinessAcknowledged || reconfirmRequired}}" bindchange="onPrepared"><label class="training-consent"><checkbox value="ready" checked="{{prepared}}" color="{{accentColor || '#E05219'}}" /><text>我已热身，确认当前状态适合训练</text></label></checkbox-group>
+    <button class="button-primary" bindtap="onStart">开始训练</button>
   </block>
   <block wx:else>
-    <view class="training-status" role="status">{{saveText}}</view>
-    <view wx:if="{{workout.appliedAdjustment}}" class="training-note">本场已使用较轻安排，依据来自「{{workout.appliedAdjustment.basis.title}}」。应用记录随本场保留，之后修改反馈不会重写本场。<button class="training-link" data-id="{{workout.appliedAdjustment.sourceSessionId}}" bindtap="onAdjustmentSource">查看来源与调整记录</button></view>
-    <view class="body-text">已记录 {{summary.done}} / {{summary.total}} 组 · 正式 {{summary.work}} 组{{workout.status === 'finished' ? ' · 已结束' : workout.status === 'abandoned' ? ' · 已放弃' : ''}}</view>
-    <view wx:if="{{mode === 'B'}}" class="compact-actions"><button class="training-link" bindtap="onDetails">{{detailed ? '快速记录' : '时长与余力'}}</button><button class="training-link" bindtap="onSessionOptions" aria-expanded="{{showSessionOptions}}">{{showSessionOptions ? '收起详情' : '详情与设置'}}</button></view>
-    <block wx:if="{{mode !== 'B' || showSessionOptions}}">
-    <view class="training-caption">热身组 {{summary.warmup}} · 整理活动 {{summary.cooldown}}{{summary.unknown ? ' · 类型未注明 ' + summary.unknown : ''}}。只统计勾选完成的组；热身、整理和未注明类型不计入正式组纪录。</view>
-    <view class="training-caption">已跳过 {{summary.skipped}} 组；跳过的填写值会保留，不计入完成、训练量或纪录。{{workout.status === 'active' && !next ? '全部组已处理，请选择结束保存；若尚无完成组，可选择放弃。' : ''}}</view>
-    <view wx:for="{{groupProgress}}" wx:key="id" wx:for-item="group" class="training-feedback" id="group-progress-{{group.id}}"><view class="section-title">{{group.names}}</view><view class="training-caption">完整完成 {{group.complete}} / {{group.total}} 轮 · 已处理 {{group.settled}} 轮 · 跳过 {{group.skipped}} 组。动作间 {{group.between}} 秒／轮间 {{group.roundRest}} 秒。</view><button class="training-link" data-id="{{group.id}}" bindtap="onGroupProgress" aria-expanded="{{showGroupId === group.id}}">{{showGroupId === group.id ? '收起各轮进度' : '查看各轮进度'}}</button><block wx:if="{{showGroupId === group.id}}"><view wx:for="{{group.rounds}}" wx:key="index" class="training-caption">第 {{item.index + 1}} 轮：完成 {{item.done}} / {{item.total}} 组，跳过 {{item.skipped}} 组{{item.settled ? ' · 已处理' : ' · 还有待记录'}}</view></block></view>
-    <view class="training-caption">重量均以 kg 记录；空白表示未记录。带入的上次数据需要你确认，不代表本次已经完成。</view>
-    <label wx:if="{{mode === 'B' && workout.status === 'active'}}" class="training-consent"><switch checked="{{keepAwake}}" bindchange="onKeepAwake" color="{{accentColor || '#2563EB'}}" /><text>训练时保持屏幕常亮；离开页面后恢复。</text></label>
+    <!-- Top Chrome: Fluid Notch during active Focus Mode, full bar otherwise -->
+    <view wx:if="{{focusMode && workout.status === 'active' && focusState}}" class="focus-top-bar">
+      <view class="fluid-notch {{resting ? 'is-resting' : ''}}" role="status">
+        <view class="notch-dot"></view>
+        <text class="notch-copy">{{resting ? restRemaining + 's · 休息中 · 可记下组' : workout.title + ' · ' + summary.done + '/' + summary.total + ' 组' + (liveVolume > 0 ? ' · ' + liveVolume + 'kg' : '')}}</text>
+        <view wx:if="{{resting}}" role="button" class="notch-skip" bindtap="onSkipRest">跳过</view>
+      </view>
+      <view class="focus-top-actions">
+        <view role="button" class="focus-top-btn" bindtap="onFocusModeToggle">组表</view>
+        <view role="button" class="focus-top-btn" bindtap="onSessionOptions" aria-expanded="{{showSessionOptions}}">{{showSessionOptions ? '收起' : '设置'}}</view>
+      </view>
+    </view>
+    <block wx:else>
+      <view class="workout-head-bar">
+        <view class="workout-head-meta">已记 {{summary.done}} / {{summary.total}} 组 · 正式 {{summary.work}} 组{{workout.status === 'finished' ? ' · 已结束' : workout.status === 'abandoned' ? ' · 已放弃' : ''}}</view>
+        <view class="training-status" role="status">{{workout.pending ? '本机' : '云端'}}</view>
+      </view>
+      <view class="compact-actions">
+        <button wx:if="{{workout.status === 'active'}}" class="micro-pill" bindtap="onFocusModeToggle">专注单组</button>
+        <button wx:if="{{mode === 'B'}}" class="micro-pill" bindtap="onDetails">{{detailed ? '快速记录' : '时长与余力'}}</button>
+        <button class="micro-pill" bindtap="onSessionOptions" aria-expanded="{{showSessionOptions}}">{{showSessionOptions ? '收起详情' : '详情与设置'}}</button>
+      </view>
     </block>
+
+    <view class="workout-progress-track"><view class="workout-progress-fill" style="width:{{percentDone}}%;"></view></view>
+    <view wx:if="{{workout.appliedAdjustment}}" class="training-note">本场已使用较轻安排，依据来自「{{workout.appliedAdjustment.basis.title}}」。<button class="training-link" data-id="{{workout.appliedAdjustment.sourceSessionId}}" bindtap="onAdjustmentSource">查看来源</button></view>
+
+    <block wx:if="{{showSessionOptions}}">
+      <view class="training-caption">热身组 {{summary.warmup}} · 整理活动 {{summary.cooldown}}{{summary.unknown ? ' · 未注明 ' + summary.unknown : ''}}</view>
+      <view class="training-caption">已跳过 {{summary.skipped}} 组；跳过的填写值会保留，不计入完成、训练量或纪录。</view>
+      <view wx:for="{{groupProgress}}" wx:key="id" wx:for-item="group" class="training-feedback" id="group-progress-{{group.id}}"><view class="section-title">{{group.names}}</view><view class="training-caption">完整完成 {{group.complete}} / {{group.total}} 轮 · 已处理 {{group.settled}} 轮 · 跳过 {{group.skipped}} 组。动作间 {{group.between}} 秒／轮间 {{group.roundRest}} 秒。</view><button class="training-link" data-id="{{group.id}}" bindtap="onGroupProgress" aria-expanded="{{showGroupId === group.id}}">{{showGroupId === group.id ? '收起各轮进度' : '查看各轮进度'}}</button><block wx:if="{{showGroupId === group.id}}"><view wx:for="{{group.rounds}}" wx:key="index" class="training-caption">第 {{item.index + 1}} 轮：完成 {{item.done}} / {{item.total}} 组，跳过 {{item.skipped}} 组{{item.settled ? ' · 已处理' : ' · 还有待记录'}}</view></block></view>
+      <label wx:if="{{mode === 'B' && workout.status === 'active'}}" class="training-consent"><switch checked="{{keepAwake}}" bindchange="onKeepAwake" color="{{accentColor || '#2563EB'}}" /><text>训练时保持屏幕常亮；离开页面后恢复。</text></label>
+    </block>
+
+    <!-- Single-Set Zero-Keyboard Focus Mode -->
+    <block wx:if="{{focusMode && workout.status === 'active' && focusState}}">
+      <scroll-view wx:if="{{focusState.exerciseTabs.length > 1}}" scroll-x show-scrollbar="{{false}}" class="focus-exercise-scroll">
+        <view class="focus-exercise-track">
+          <view role="button" wx:for="{{focusState.exerciseTabs}}" wx:key="id" class="focus-ex-pill {{item.active ? 'is-active' : ''}} {{item.allDone ? 'is-done' : ''}}" data-entry="{{item.id}}" bindtap="onFocusExercise">
+            <text>{{item.name}}</text>
+            <text class="focus-ex-count">{{item.doneCount}}/{{item.totalCount}}</text>
+          </view>
+        </view>
+      </scroll-view>
+
+      <view class="bezel-tray">
+        <view class="bezel-well dot-surface focus-well">
+          <view class="focus-card-head">
+            <view class="flex-1">
+              <view class="focus-kicker">动作 {{focusState.exerciseIndex + 1}} / {{focusState.exerciseCount}}{{focusState.group ? ' · 超级组' : ''}}</view>
+              <view class="focus-title">{{focusState.exerciseName}}</view>
+              <view class="focus-meta">目标 {{focusState.targetReps}} · {{focusState.weightMeaningLabel}}{{focusState.swappedFrom ? ' · 替换自 ' + focusState.swappedFrom : ''}}</view>
+            </view>
+            <view class="focus-head-actions">
+              <view role="button" class="micro-pill focus-teach-pill" data-id="{{focusState.entryId}}" bindtap="onSwapExercise">换动作</view>
+              <view role="button" class="micro-pill focus-teach-pill" data-id="{{focusState.entryId}}" bindtap="onTeaching" aria-expanded="{{expanded === focusState.entryId}}">{{expanded === focusState.entryId ? '收起' : '动作要领'}}</view>
+            </view>
+          </view>
+
+          <view wx:if="{{prBanner}}" role="button" class="focus-pr-banner" bindtap="onDismissPr">
+            <text class="focus-pr-copy">{{prBanner.label}}</text>
+            <text class="focus-pr-close">知道了</text>
+          </view>
+
+          <view wx:if="{{expanded === focusState.entryId || (mode === 'A' && focusState.cue)}}" class="training-caption">
+            <view wx:if="{{focusState.cue}}" class="training-note">{{focusState.cue}}</view>
+            <anatomical-demo wx:if="{{expanded === focusState.entryId && focusState.mediaId}}" exercise-id="{{focusState.mediaId}}" embedded="{{true}}" />
+          </view>
+
+          <!-- Single-Row Set Progress Pills -->
+          <view class="focus-set-pills">
+            <view role="button" wx:for="{{focusState.setPills}}" wx:key="id" class="focus-set-pill {{item.active ? 'is-active' : ''}} {{item.done ? 'is-done' : ''}} {{item.skipped ? 'is-skipped' : ''}}" data-row="{{item.id}}" bindtap="onFocusRow">{{item.label}}</view>
+          </view>
+
+          <!-- Weight Recessed Capsule Tick-Slider -->
+          <view wx:if="{{!focusState.hideWeightByDefault || forceShowWeight}}" class="focus-control-block">
+            <view class="focus-control-head">
+              <view class="focus-control-meta">
+                <text class="focus-control-label">第 {{focusState.setIndex + 1}} 组 · {{focusState.setKindLabel}}</text>
+                <view role="button" class="focus-range-pill" bindtap="onChooseWeightRange">量程 {{focusState.sliderMaxWeight}}kg ▾</view>
+              </view>
+              <view class="focus-control-readout">{{focusState.weight === null ? '未记' : focusState.weight}}<text wx:if="{{focusState.weight !== null}}" class="focus-control-unit">kg</text></view>
+            </view>
+            <view class="focus-slider-row">
+              <view role="button" class="focus-paddle" data-direction="-1" bindtap="onFocusWeightStep" aria-label="重量减少{{focusState.step}}千克">−</view>
+              <view id="focus-weight-track" class="capsule-slider {{draggingCapsule === 'weight' ? 'is-stretching' : ''}}" data-kind="weight" catchtouchstart="onCapsuleTouchStart" catchtouchmove="onCapsuleTouchMove" catchtouchend="onCapsuleTouchEnd" catchtouchcancel="onCapsuleTouchEnd" aria-label="滑动调整重量">
+                <view class="capsule-ticks"></view>
+                <view class="capsule-fill capsule-fill--weight {{focusState.weight > 0 ? 'has-value' : ''}}" style="width:{{focusState.weightPercent}}%;">
+                  <view wx:if="{{focusState.weight > 0}}" class="capsule-thumb {{experienceMode === 'B' ? 'capsule-thumb--auto' : ''}}"></view>
+                </view>
+              </view>
+              <view role="button" class="focus-paddle" data-direction="1" bindtap="onFocusWeightStep" aria-label="重量增加{{focusState.step}}千克">+</view>
+            </view>
+            <view class="focus-quick-bar">
+              <view class="focus-quick-row">
+                <view role="button" wx:for="{{focusState.quickWeights}}" wx:key="*this" class="focus-quick-chip {{focusState.weight === item ? 'is-selected' : ''}}" data-weight="{{item}}" bindtap="onFocusQuickWeight">{{item}} kg</view>
+              </view>
+              <view role="button" class="focus-inline-add" data-entry="{{focusState.entryId}}" bindtap="onAppendSet">{{focusState.group ? '+ 加一轮' : '+ 加一组'}}</view>
+            </view>
+          </view>
+          <view wx:else class="focus-optional-row" role="button" bindtap="onShowFocusWeight">
+            <text class="focus-optional-copy">徒手 / 拉伸动作（无需配重）</text>
+            <view class="focus-optional-actions">
+              <text class="focus-optional-link">+ 记录负重</text>
+            </view>
+          </view>
+
+          <!-- Timed Seconds OR Reps Recessed Capsule Tick-Slider -->
+          <view wx:if="{{focusState.isTimed}}" class="focus-control-block">
+            <view class="focus-control-head">
+              <text class="focus-control-label">第 {{focusState.setIndex + 1}} 组 · 保持时长</text>
+              <view class="focus-control-readout">{{focusState.seconds === null ? '未记' : focusState.seconds}}<text wx:if="{{focusState.seconds !== null}}" class="focus-control-unit">秒</text></view>
+            </view>
+            <view class="focus-slider-row">
+              <view role="button" class="focus-paddle" data-direction="-1" bindtap="onFocusSecondsStep" aria-label="时长减少 5 秒">−</view>
+              <view id="focus-seconds-track" class="capsule-slider {{draggingCapsule === 'seconds' ? 'is-stretching' : ''}}" data-kind="seconds" catchtouchstart="onCapsuleTouchStart" catchtouchmove="onCapsuleTouchMove" catchtouchend="onCapsuleTouchEnd" catchtouchcancel="onCapsuleTouchEnd" aria-label="滑动调整保持时长">
+                <view class="capsule-ticks"></view>
+                <view class="capsule-fill capsule-fill--reps {{focusState.seconds > 0 ? 'has-value' : ''}}" style="width:{{focusState.secondsPercent}}%;">
+                  <view wx:if="{{focusState.seconds > 0}}" class="capsule-thumb capsule-thumb--dark"></view>
+                </view>
+              </view>
+              <view role="button" class="focus-paddle" data-direction="1" bindtap="onFocusSecondsStep" aria-label="时长增加 5 秒">+</view>
+            </view>
+          </view>
+          <view wx:else class="focus-control-block">
+            <view class="focus-control-head">
+              <text class="focus-control-label">实际次数{{focusState.repsHint}}</text>
+              <view class="focus-control-readout">{{focusState.reps === null ? '未记' : focusState.reps}}<text wx:if="{{focusState.reps !== null}}" class="focus-control-unit">次</text></view>
+            </view>
+            <view class="focus-slider-row">
+              <view role="button" class="focus-paddle" data-direction="-1" bindtap="onFocusRepsStep" aria-label="次数减 1">−</view>
+              <view id="focus-reps-track" class="capsule-slider {{draggingCapsule === 'reps' ? 'is-stretching' : ''}}" data-kind="reps" catchtouchstart="onCapsuleTouchStart" catchtouchmove="onCapsuleTouchMove" catchtouchend="onCapsuleTouchEnd" catchtouchcancel="onCapsuleTouchEnd" aria-label="滑动调整次数">
+                <view class="capsule-ticks"></view>
+                <view class="capsule-fill capsule-fill--reps {{focusState.reps > 0 ? 'has-value' : ''}}" style="width:{{focusState.repsPercent}}%;">
+                  <view wx:if="{{focusState.reps > 0}}" class="capsule-thumb capsule-thumb--dark"></view>
+                </view>
+              </view>
+              <view role="button" class="focus-paddle" data-direction="1" bindtap="onFocusRepsStep" aria-label="次数加 1">+</view>
+            </view>
+          </view>
+
+          <!-- Primary Blind-Tap Actions -->
+          <view class="focus-actions-footer">
+            <button wx:if="{{focusState.allSettled}}" class="button-primary" bindtap="onFinish">全部完成！结束并保存 ✓</button>
+            <button wx:elif="{{focusState.canCopyAndComplete}}" class="button-primary" bindtap="onFocusCopyAndComplete">{{focusState.copyCompleteLabel}}</button>
+            <button wx:else class="button-primary" bindtap="onFocusComplete">{{focusState.skipped ? '恢复并继续' : focusState.done ? '已完成第 ' + (focusState.setIndex + 1) + ' 组 ✓（再点取消）' : '完成第 ' + (focusState.setIndex + 1) + ' 组 ✓'}}</button>
+            <view class="focus-alt-row">
+              <view wx:if="{{focusState.canCopyAndComplete && !focusState.allSettled}}" role="button" class="focus-alt-link" bindtap="onFocusComplete">直接标完成</view>
+              <view wx:if="{{focusState.allSettled && focusState.done}}" role="button" class="focus-alt-link" bindtap="onFocusComplete">取消本组完成</view>
+              <view role="button" class="focus-alt-link" data-entry="{{focusState.entryId}}" data-row="{{focusState.rowId}}" bindtap="onSetMenu">更多操作</view>
+              <view wx:if="{{!focusState.allSettled}}" role="button" class="focus-alt-link is-accent" bindtap="onFinish">结束并保存</view>
+              <view role="button" class="focus-alt-link" bindtap="onAbandon">放弃</view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- Next Exercise Double-Bezel Preview Card -->
+      <view wx:if="{{focusState.nextExercise}}" class="bezel-tray">
+        <view class="bezel-well focus-next-card" data-entry="{{focusState.nextExercise.id}}" bindtap="onFocusExercise" role="button">
+          <view class="flex-1">
+            <view class="focus-next-kicker">接下来</view>
+            <view class="focus-next-title">{{focusState.nextExercise.name}} · {{focusState.nextExercise.doneCount}}/{{focusState.nextExercise.totalCount}} 组</view>
+          </view>
+          <view class="focus-next-pill">切到下个 →</view>
+        </view>
+      </view>
+    </block>
+
+    <!-- Full List Mode (or Finished / History Edit Mode) -->
+    <block wx:else>
     <view wx:for="{{workout.exercises}}" wx:key="id" wx:for-item="exercise" class="training-exercise">
       <view class="training-exercise-title">{{exercise.name}}</view><view wx:if="{{exercise.group}}" class="training-group">超级组 · 交替记录</view>
       <view wx:if="{{mode === 'B'}}" class="training-caption">{{exercise.targetReps || '按计划'}} · {{exercise.weightMeaning === 'per_dumbbell' ? '每只哑铃 kg' : exercise.weightMeaning === 'assistance' ? '助力 kg，越大越省力' : exercise.weightMeaning === 'bodyweight_added' ? '额外负重 kg' : '显示／总重量 kg'}} · {{exercise.repsLabel}}</view>
       <view wx:if="{{mode === 'B'}}" class="compact-actions"><button wx:if="{{workout.status === 'active' || editingHistory}}" class="training-link" data-entry="{{exercise.id}}" bindtap="onWeightTools" aria-expanded="{{weightEntry === exercise.id}}">调重量</button><button class="training-link" data-entry="{{exercise.id}}" bindtap="onExerciseInfo" aria-expanded="{{infoEntry === exercise.id}}">{{infoEntry === exercise.id ? '收起详情' : '历史与教学'}}</button><button wx:if="{{workout.status === 'active'}}" class="training-link" data-entry="{{exercise.id}}" bindtap="onAppendSet">{{exercise.group ? '加一轮' : '加一组'}}</button></view>
-      <block wx:if="{{mode !== 'B' || infoEntry === exercise.id}}">
-      <view class="training-caption">类型见逐组标记 · 目标：{{exercise.targetReps || '按计划'}} · {{exercise.weightMeaning === 'per_dumbbell' ? '每只哑铃重量' : exercise.weightMeaning === 'assistance' ? '助力重量，越大越省力' : exercise.weightMeaning === 'bodyweight_added' ? '额外负重，纯徒手填 0' : exercise.weightMeaning === 'external' ? '器械显示重量／杠铃总重' : '重量口径未注明'}}</view>
-      <view wx:if="{{mode === 'B'}}" class="training-caption">{{exercise.loadText}}</view>
-      <view wx:if="{{exercise.lastText}}" class="training-caption">上次：{{exercise.lastText}}</view>
-      <view class="training-caption">{{exercise.repsLabel}}。{{exercise.repsMeaning === 'per_side' ? '一行表示左右各完成该次数；仅完成一侧或两侧次数不同，请暂不将这组记为完整完成。' : !exercise.repsMeaning || exercise.repsMeaning === 'unspecified' ? '旧记录不猜测口径；需要明确时，在课表中设置以后训练的次数口径。' : ''}}</view>
-      <button wx:if="{{mode === 'B'}}" class="training-link" data-id="{{exercise.exerciseId}}" bindtap="onExerciseHistory">查看这个动作的历史表现</button>
+      <block wx:if="{{infoEntry === exercise.id}}">
+        <view class="training-caption">类型见逐组标记 · 目标：{{exercise.targetReps || '按计划'}} · {{exercise.weightMeaning === 'per_dumbbell' ? '每只哑铃重量' : exercise.weightMeaning === 'assistance' ? '助力重量，越大越省力' : exercise.weightMeaning === 'bodyweight_added' ? '额外负重，纯徒手填 0' : exercise.weightMeaning === 'external' ? '器械显示重量／杠铃总重' : '重量口径未注明'}}</view>
+        <view wx:if="{{mode === 'B'}}" class="training-caption">{{exercise.loadText}}</view>
+        <view wx:if="{{exercise.lastText}}" class="training-caption">上次：{{exercise.lastText}}</view>
+        <view class="training-caption">{{exercise.repsLabel}}。{{exercise.repsMeaning === 'per_side' ? '一行表示左右各完成该次数；仅完成一侧或两侧次数不同，请暂不将这组记为完整完成。' : !exercise.repsMeaning || exercise.repsMeaning === 'unspecified' ? '旧记录不猜测口径；需要明确时，在课表中设置以后训练的次数口径。' : ''}}</view>
+        <button wx:if="{{mode === 'B'}}" class="training-link" data-id="{{exercise.exerciseId}}" bindtap="onExerciseHistory">查看这个动作的历史表现</button>
       </block>
       <view wx:if="{{mode === 'B' && weightEntry === exercise.id && weightTools && (workout.status === 'active' || editingHistory)}}" id="weight-tools-{{exercise.id}}" class="weight-tools">
-        <picker range="{{weightTools.rows}}" range-key="name" value="{{weightTools.rowIndex}}" bindchange="onWeightRow"><view class="weight-target">写入{{weightTools.rows[weightTools.rowIndex].name}} · 点此换组</view></picker>
-        <view class="weight-caption">{{weightTools.direction}}</view>
+        <view class="weight-header">
+          <picker range="{{weightTools.rows}}" range-key="name" value="{{weightTools.rowIndex}}" bindchange="onWeightRow"><view class="weight-target">{{weightTools.rows[weightTools.rowIndex].shortName}} ▾</view></picker>
+          <button class="training-link" bindtap="onWeightRemember" disabled="{{weightTools.weight === null}}">{{weightTools.isCommon ? '已存常用' : '存为常用'}}</button>
+          <button class="training-link" bindtap="onWeightSettings" aria-expanded="{{showWeightSettings}}">步进 {{weightTools.step}}kg</button>
+        </view>
         <view class="weight-stepper"><button class="weight-button" data-direction="-1" bindtap="onWeightStep" disabled="{{!weightTools.canMinus}}" aria-label="重量数字减少{{weightTools.step}}千克">− {{weightTools.step}}</button><text class="weight-value" role="status">{{weightTools.weight === null ? '未记录' : weightTools.weight + ' kg'}}</text><button class="weight-button" data-direction="1" bindtap="onWeightStep" disabled="{{!weightTools.canPlus}}" aria-label="重量数字增加{{weightTools.step}}千克">+ {{weightTools.step}}</button></view>
-        <view wx:if="{{weightTools.weight === null}}" class="weight-caption">先在下方填写重量，或选常用／历史值；不会把空白当成 0。</view>
-        <view class="weight-settings"><picker range="{{weightStepOptions}}" value="{{weightTools.stepIndex}}" bindchange="onWeightStepChoice"><view class="weight-target">录入步进 {{weightTools.step}} kg · 修改</view></picker><button class="training-link" bindtap="onWeightRemember" disabled="{{weightTools.weight === null}}">{{weightTools.isCommon ? '移出常用重量' : '将本组重量记为常用'}}</button></view>
-        <view wx:if="{{customStep}}" class="weight-custom"><input class="training-input" type="digit" value="{{weightStepDraft}}" bindinput="onWeightStepDraft" placeholder-class="training-placeholder" placeholder="0.01–100 kg" aria-label="自定义重量录入步进，千克" /><button class="weight-button" bindtap="onWeightStepSave">保存步进</button></view>
-        <view class="weight-label">常用重量</view><view wx:if="{{!weightTools.common.length}}" class="weight-caption">暂未设置；可将本组重量记为常用，最多 8 个。</view>
-        <view class="weight-options"><button wx:for="{{weightTools.common}}" wx:key="*this" class="weight-button" data-weight="{{item}}" bindtap="onWeightCommon" aria-label="仅填入重量{{item}}千克">{{item}} kg</button></view>
-        <view class="weight-label">同口径历史参考</view><view class="weight-caption">{{weightTools.historyTitle || '没有其他已结束场次的同口径记录。'}}{{weightTools.historyTitle ? '；仅取已完成的同类型组，不代表本次已完成。' : ''}}</view>
-        <view class="weight-options"><button wx:for="{{weightTools.history}}" wx:key="id" class="weight-button" data-row="{{item.id}}" bindtap="onWeightHistory">填 {{item.weight}} kg · 上次第 {{item.number}} 组</button></view>
-        <view wx:if="{{weightTools.historyTitle && !weightTools.history.length}}" class="weight-caption">上次同口径已完成组未填写可用重量，不从更早记录推测。</view>
-        <view class="weight-caption">快捷操作只修改所选组的重量，不改次数、完成状态或课表。步进与常用重量仅保存在本设备当前账号下，不随训练历史备份。</view>
+        <view wx:if="{{exercise.weightMeaning === 'assistance'}}" class="weight-caption">{{weightTools.direction}}</view>
+        <view wx:if="{{weightTools.common.length || weightTools.history.length}}" class="weight-options">
+          <button wx:for="{{weightTools.common}}" wx:key="*this" class="weight-chip" data-weight="{{item}}" bindtap="onWeightCommon" aria-label="仅填入重量{{item}}千克">{{item}} kg</button>
+          <button wx:for="{{weightTools.history}}" wx:key="id" class="weight-chip" data-row="{{item.id}}" bindtap="onWeightHistory">上次 {{item.weight}}kg</button>
+        </view>
+        <view wx:if="{{showWeightSettings}}" class="weight-settings-panel">
+          <view class="weight-settings"><picker range="{{weightStepOptions}}" value="{{weightTools.stepIndex}}" bindchange="onWeightStepChoice"><view class="weight-target">修改步进 {{weightTools.step}} kg · 点此选择</view></picker></view>
+          <view wx:if="{{customStep}}" class="weight-custom"><input class="training-input" type="digit" value="{{weightStepDraft}}" bindinput="onWeightStepDraft" placeholder-class="training-placeholder" placeholder="0.01–100 kg" aria-label="自定义重量录入步进，千克" /><button class="weight-button" bindtap="onWeightStepSave">保存步进</button></view>
+          <view class="weight-caption">{{weightTools.direction}}</view>
+          <view wx:if="{{weightTools.historyTitle}}" class="weight-caption">历史参考来源：{{weightTools.historyTitle}}（仅取已完成同类型组）。</view>
+          <view class="weight-caption">快捷操作只改所选组重量，步进与常用重量仅保存在本机当前账号下。</view>
+        </view>
       </view>
-      <block wx:if="{{mode !== 'B' || infoEntry === exercise.id}}"><button class="training-link" data-id="{{exercise.id}}" bindtap="onTeaching" aria-expanded="{{expanded === exercise.id}}">{{expanded === exercise.id ? '收起动作教学' : '查看动作教学与要点'}}</button>
-      <view wx:if="{{expanded === exercise.id || mode === 'A'}}"><view wx:if="{{exercise.cue}}" class="training-note">{{exercise.cue}}</view><anatomical-demo wx:if="{{expanded === exercise.id && exercise.mediaId}}" exercise-id="{{exercise.mediaId}}" embedded="{{true}}" /><view wx:if="{{expanded === exercise.id && !exercise.mediaId}}" class="training-note">暂无核对过的对应动图，请从器械库查看完整教学。</view></view>
-      </block><view wx:if="{{mode === 'B' && !detailed}}" class="training-compact-head"><text>组 · 操作</text><text>重量 kg</text><text>次数</text><text>完成</text></view>
-      <view wx:for="{{exercise.rows}}" wx:key="id" wx:for-item="set" wx:for-index="setIndex" id="set-{{set.id}}" class="training-set {{mode === 'B' && !detailed ? 'training-set-compact' : ''}} {{set.done ? 'training-set-done' : ''}} {{next.rowId === set.id && workout.status === 'active' ? 'training-set-next' : ''}}">
-        <block wx:if="{{mode === 'B' && !detailed}}">
-          <button class="training-set-menu" data-entry="{{exercise.id}}" data-row="{{set.id}}" bindtap="onSetMenu" disabled="{{workout.status !== 'active' && !editingHistory}}" aria-label="第{{setIndex + 1}}组，{{set.kindLabel}}，{{set.skipped ? '已跳过' : '组操作'}}"><view>{{setIndex + 1}} ···<view class="training-kind">{{set.skipped ? '已跳过' : set.kindLabel}}</view></view></button>
-          <input class="training-input" type="digit" value="{{set.weight === null ? '' : set.weight}}" placeholder-class="training-placeholder" placeholder="未记" data-entry="{{exercise.id}}" data-row="{{set.id}}" data-field="weight" bindblur="onField" disabled="{{workout.status !== 'active' && !editingHistory}}" aria-label="第{{setIndex + 1}}组重量千克" />
-          <input class="training-input" type="number" value="{{set.reps === null ? '' : set.reps}}" placeholder-class="training-placeholder" placeholder="未记" data-entry="{{exercise.id}}" data-row="{{set.id}}" data-field="reps" bindblur="onField" disabled="{{workout.status !== 'active' && !editingHistory}}" aria-label="第{{setIndex + 1}}组次数" />
-          <button class="training-set-check {{set.done ? 'is-done' : ''}}" data-entry="{{exercise.id}}" data-row="{{set.id}}" bindtap="onToggle" disabled="{{(workout.status !== 'active' && !editingHistory) || (resting && !set.done && !set.skipped)}}" aria-label="第{{setIndex + 1}}组{{set.skipped ? '已跳过，点此恢复待记录' : set.done ? '已完成，再点取消' : resting ? '休息中' : '记录完成'}}" aria-pressed="{{set.done}}">{{set.skipped ? '恢复' : set.done ? '✓' : resting ? '稍后' : '记录'}}</button>
-        </block>
-        <block wx:else>
-        <view class="training-set-title"><text>第 {{setIndex + 1}} 组 · {{set.kindLabel}}</text><text wx:if="{{next.rowId === set.id && workout.status === 'active'}}">下一组</text></view>
-        <view wx:if="{{set.skipped}}" class="training-caption">这组已跳过，已保存数值仍保留，不计入完成。点击下方按钮可恢复待记录。</view>
-        <view class="training-fields"><view class="training-field"><text>重量 kg</text><input class="training-input" type="digit" value="{{set.weight === null ? '' : set.weight}}" placeholder-class="training-placeholder" placeholder="未记录" data-entry="{{exercise.id}}" data-row="{{set.id}}" data-field="weight" bindblur="onField" disabled="{{workout.status !== 'active' && !editingHistory}}" aria-label="第{{setIndex + 1}}组重量" /></view><view class="training-field"><text>实际次数</text><input class="training-input" type="number" value="{{set.reps === null ? '' : set.reps}}" placeholder-class="training-placeholder" placeholder="未记录" data-entry="{{exercise.id}}" data-row="{{set.id}}" data-field="reps" bindblur="onField" disabled="{{workout.status !== 'active' && !editingHistory}}" aria-label="第{{setIndex + 1}}组次数" /></view><view class="training-field"><text>时长 秒（选填）</text><input class="training-input" type="number" value="{{set.seconds === null ? '' : set.seconds}}" placeholder-class="training-placeholder" placeholder="未记录" data-entry="{{exercise.id}}" data-row="{{set.id}}" data-field="seconds" bindblur="onField" disabled="{{workout.status !== 'active' && !editingHistory}}" aria-label="第{{setIndex + 1}}组时长" /></view></view>
-        <view wx:if="{{mode === 'B'}}" class="training-field"><text>还能做几次（选填，0–10）</text><input class="training-input" type="number" value="{{set.rir === null ? '' : set.rir}}" placeholder-class="training-placeholder" placeholder="不确定可留空" data-entry="{{exercise.id}}" data-row="{{set.id}}" data-field="rir" bindblur="onField" disabled="{{workout.status !== 'active' && !editingHistory}}" aria-label="第{{setIndex + 1}}组余力次数" /></view>
-        <button class="training-complete {{set.done ? 'is-done' : ''}}" data-entry="{{exercise.id}}" data-row="{{set.id}}" bindtap="onToggle" disabled="{{(workout.status !== 'active' && !editingHistory) || (resting && !set.done && !set.skipped)}}" aria-pressed="{{set.done}}">{{set.skipped ? '恢复为待记录' : set.done ? '已记录完成 · 再点取消' : resting ? '休息中 · ' + restRemaining + ' 秒' : '完成这一组'}}</button>
-        <button class="training-link" data-entry="{{exercise.id}}" data-row="{{set.id}}" bindtap="onSetMenu" disabled="{{workout.status !== 'active' && !editingHistory}}">组操作：{{mode === 'B' ? '复制／类型／' : ''}}跳过与恢复</button>
-        </block>
-      </view>
+      <block wx:if="{{mode !== 'B' || infoEntry === exercise.id}}">
+        <view wx:if="{{mode !== 'B' && exercise.lastText}}" class="training-caption">上次：{{exercise.lastText}}</view>
+        <button class="training-link" data-id="{{exercise.id}}" bindtap="onTeaching" aria-expanded="{{expanded === exercise.id}}">{{expanded === exercise.id ? '收起动作教学' : '查看动作教学与要点'}}</button>
+        <view wx:if="{{expanded === exercise.id || mode === 'A'}}"><view wx:if="{{exercise.cue}}" class="training-note">{{exercise.cue}}</view><anatomical-demo wx:if="{{expanded === exercise.id && exercise.mediaId}}" exercise-id="{{exercise.mediaId}}" embedded="{{true}}" /><view wx:if="{{expanded === exercise.id && !exercise.mediaId}}" class="training-note">暂无核对过的对应动图，请从器械库查看完整教学。</view></view>
+      </block>
+      <view wx:if="{{mode === 'B' && !detailed}}" class="training-compact-head"><text>组 · 操作</text><text>重量 kg</text><text>次数</text><text>完成</text></view>
+      <block wx:for="{{exercise.rows}}" wx:key="id" wx:for-item="set" wx:for-index="setIndex">
+        <view id="set-{{set.id}}" class="training-set {{mode === 'B' && !detailed ? 'training-set-compact' : ''}} {{set.done ? 'training-set-done' : ''}} {{next.rowId === set.id && workout.status === 'active' ? 'training-set-next' : ''}}">
+          <block wx:if="{{mode === 'B' && !detailed}}">
+            <button class="training-set-menu" data-entry="{{exercise.id}}" data-row="{{set.id}}" bindtap="onSetMenu" disabled="{{workout.status !== 'active' && !editingHistory}}" aria-label="第{{setIndex + 1}}组，{{set.kindLabel}}，{{set.skipped ? '已跳过' : '组操作'}}"><view>{{setIndex + 1}} ···<view class="training-kind">{{set.skipped ? '已跳过' : set.kindLabel}}</view></view></button>
+            <input class="training-input" type="digit" confirm-type="done" value="{{set.weight === null ? '' : set.weight}}" placeholder-class="training-placeholder" placeholder="未记" data-entry="{{exercise.id}}" data-row="{{set.id}}" data-field="weight" bindblur="onField" bindconfirm="onField" disabled="{{workout.status !== 'active' && !editingHistory}}" aria-label="第{{setIndex + 1}}组重量千克" />
+            <input class="training-input" type="number" confirm-type="done" value="{{set.reps === null ? '' : set.reps}}" placeholder-class="training-placeholder" placeholder="未记" data-entry="{{exercise.id}}" data-row="{{set.id}}" data-field="reps" bindblur="onField" bindconfirm="onField" disabled="{{workout.status !== 'active' && !editingHistory}}" aria-label="第{{setIndex + 1}}组次数" />
+            <button class="training-set-check {{set.done ? 'is-done' : ''}}" data-entry="{{exercise.id}}" data-row="{{set.id}}" bindtap="onToggle" disabled="{{workout.status !== 'active' && !editingHistory}}" aria-label="第{{setIndex + 1}}组{{set.skipped ? '已跳过，点此恢复待记录' : set.done ? '已完成，再点取消' : '记录完成'}}" aria-pressed="{{set.done}}">{{set.skipped ? '恢复' : set.done ? '✓' : '记录'}}</button>
+          </block>
+          <block wx:else>
+            <view class="training-set-title"><text>第 {{setIndex + 1}} 组 · {{set.kindLabel}}</text><text wx:if="{{next.rowId === set.id && workout.status === 'active'}}">下一组</text></view>
+            <view wx:if="{{set.skipped}}" class="training-caption">这组已跳过，已保存数值仍保留，不计入完成。点击下方按钮可恢复待记录。</view>
+            <view class="training-fields"><view class="training-field"><text>重量 kg</text><input class="training-input" type="digit" confirm-type="done" value="{{set.weight === null ? '' : set.weight}}" placeholder-class="training-placeholder" placeholder="未记录" data-entry="{{exercise.id}}" data-row="{{set.id}}" data-field="weight" bindblur="onField" bindconfirm="onField" disabled="{{workout.status !== 'active' && !editingHistory}}" aria-label="第{{setIndex + 1}}组重量" /></view><view class="training-field"><text>实际次数</text><input class="training-input" type="number" confirm-type="done" value="{{set.reps === null ? '' : set.reps}}" placeholder-class="training-placeholder" placeholder="未记录" data-entry="{{exercise.id}}" data-row="{{set.id}}" data-field="reps" bindblur="onField" bindconfirm="onField" disabled="{{workout.status !== 'active' && !editingHistory}}" aria-label="第{{setIndex + 1}}组次数" /></view><view class="training-field"><text>时长 秒（选填）</text><input class="training-input" type="number" confirm-type="done" value="{{set.seconds === null ? '' : set.seconds}}" placeholder-class="training-placeholder" placeholder="未记录" data-entry="{{exercise.id}}" data-row="{{set.id}}" data-field="seconds" bindblur="onField" bindconfirm="onField" disabled="{{workout.status !== 'active' && !editingHistory}}" aria-label="第{{setIndex + 1}}组时长" /></view></view>
+            <view wx:if="{{mode === 'B'}}" class="training-field"><text>还能做几次（选填，0–10）</text><input class="training-input" type="number" confirm-type="done" value="{{set.rir === null ? '' : set.rir}}" placeholder-class="training-placeholder" placeholder="不确定可留空" data-entry="{{exercise.id}}" data-row="{{set.id}}" data-field="rir" bindblur="onField" bindconfirm="onField" disabled="{{workout.status !== 'active' && !editingHistory}}" aria-label="第{{setIndex + 1}}组余力次数" /></view>
+            <button class="training-complete {{set.done ? 'is-done' : ''}}" data-entry="{{exercise.id}}" data-row="{{set.id}}" bindtap="onToggle" disabled="{{workout.status !== 'active' && !editingHistory}}" aria-pressed="{{set.done}}">{{set.skipped ? '恢复为待记录' : set.done ? '已记录完成 · 再点取消' : '完成这一组'}}</button>
+            <button class="training-link" data-entry="{{exercise.id}}" data-row="{{set.id}}" bindtap="onSetMenu" disabled="{{workout.status !== 'active' && !editingHistory}}">组操作：{{mode === 'B' ? '复制／类型／' : ''}}跳过与恢复</button>
+          </block>
+        </view>
+        <button wx:if="{{next.rowId === set.id && set.canCopyPrev && (workout.status === 'active' || editingHistory)}}" class="training-copy-prev" data-entry="{{exercise.id}}" data-row="{{set.id}}" bindtap="onCopyPrev">{{set.copyHint}}</button>
+      </block>
     </view>
     <block wx:if="{{workout.status === 'active'}}"><button class="button-primary" bindtap="onFinish">结束训练，查看小结</button><button class="training-link" bindtap="onAbandon">放弃本次训练</button></block>
-    <view wx:if="{{workout.status === 'finished'}}" class="training-feedback"><view class="section-title">今天这次训练感觉怎么样？</view><picker range="{{feedbackTargets}}" range-key="name" value="{{feedbackTargetIndex}}" bindchange="onTarget"><view class="training-secondary">反馈范围：{{feedbackTargets[feedbackTargetIndex].name}}</view></picker><view class="training-options"><button wx:for="{{feedbackOptions}}" wx:key="id" class="training-option {{workout.feedback.value === item.id ? 'is-selected' : ''}}" data-value="{{item.id}}" bindtap="onFeedback">{{item.text}}</button></view>
-      <picker wx:if="{{workout.feedback.value === 'easy' || workout.feedback.value === 'hard'}}" range="{{reasonOptions}}" value="{{reasonIndex}}" bindchange="onFeedbackReason"><view class="training-secondary">补充原因（可选）：{{workout.feedback.reason || '暂不填写'}}</view></picker>
-      <view wx:if="{{workout.feedback.value === 'discomfort'}}" class="training-error">已单独记录不适，不会据此自动增加训练强度。必要时先寻求专业评估。</view><view wx:if="{{workout.feedback.value === 'skipped'}}" class="training-caption">本次已跳过难度反馈，不会推测你的感受；也可以重新选择回答。</view><button wx:if="{{workout.feedback.value !== 'skipped'}}" class="training-link" data-value="skipped" bindtap="onFeedback">{{workout.feedback ? '改为跳过反馈' : '暂时跳过'}}</button></view>
+    </block>
+    <view wx:if="{{workout.status === 'finished'}}" class="training-feedback">
+      <view class="section-title">今天这次训练感觉怎么样？</view>
+      <view class="training-options training-options-inline"><button wx:for="{{feedbackOptions}}" wx:key="id" class="training-option {{workout.feedback.value === item.id ? 'is-selected' : ''}}" data-value="{{item.id}}" bindtap="onFeedback">{{item.text}}</button></view>
+      <button class="compact-disclosure" bindtap="onToggleFeedbackDetail" aria-expanded="{{showFeedbackDetail}}"><text>针对单个动作或补充原因</text><text>{{showFeedbackDetail ? '收起' : '展开'}}</text></button>
+      <block wx:if="{{showFeedbackDetail}}">
+        <picker range="{{feedbackTargets}}" range-key="name" value="{{feedbackTargetIndex}}" bindchange="onTarget"><view class="training-secondary">反馈范围：{{feedbackTargets[feedbackTargetIndex].name}}</view></picker>
+        <picker wx:if="{{workout.feedback.value === 'easy' || workout.feedback.value === 'hard'}}" range="{{reasonOptions}}" value="{{reasonIndex}}" bindchange="onFeedbackReason"><view class="training-secondary">补充原因（可选）：{{workout.feedback.reason || '暂不填写'}}</view></picker>
+      </block>
+      <view wx:if="{{workout.feedback.value === 'discomfort'}}" class="training-error">已记录不适，请留意身体状态，必要时先休息或就医。</view>
+      <view wx:if="{{workout.feedback.value === 'skipped'}}" class="training-caption">本次已跳过难度反馈，不会推测你的感受；也可以重新选择回答。</view>
+      <button wx:if="{{workout.feedback.value !== 'skipped'}}" class="training-link" data-value="skipped" bindtap="onFeedback">{{workout.feedback ? '改为跳过反馈' : '暂时跳过'}}</button>
+    </view>
     <view wx:if="{{workout.status === 'finished' && workout.recovery}}" class="training-feedback"><view class="section-title">下次训练前记录的恢复情况</view><view class="training-caption">{{recoveryText}}。这与训练刚结束时的难度反馈分别保存。</view><button class="training-link" bindtap="onEditRecovery">{{editingRecovery ? '暂不修改' : '更正恢复回答'}}</button><view wx:if="{{editingRecovery}}" class="training-options"><button wx:for="{{recoveryOptions}}" wx:key="id" class="training-option" data-value="{{item.id}}" bindtap="onCorrectRecovery">{{item.text}}</button><button class="training-option" data-value="skipped" bindtap="onCorrectRecovery">改为跳过</button></view></view>
     <view wx:if="{{workout.status === 'finished' && adjustmentEvents.length}}" class="training-feedback"><button class="training-link" bindtap="onAdjustmentHistory">{{showAdjustmentHistory ? '收起调整记录' : '查看调整记录'}}</button><block wx:if="{{showAdjustmentHistory}}"><view wx:for="{{adjustmentEvents}}" wx:key="key" class="training-note"><view>{{item.label}} · {{item.at}}</view><view wx:if="{{item.targetTitle}}">{{item.targetTitle}}</view><view>{{item.basisText}}</view><view wx:if="{{item.changesText}}">{{item.changesText}}</view><view wx:if="{{item.reason}}">{{item.reason}}</view><button wx:if="{{item.usedBy}}" class="training-link" data-id="{{item.usedBy}}" bindtap="onAdjustmentSource">查看使用该建议的训练</button></view></block></view>
     <button wx:if="{{workout.status === 'finished' && mode === 'B'}}" class="button-primary" bindtap="onRepeat">再练一次这份安排</button>
     <button wx:if="{{workout.status !== 'active' && mode === 'B'}}" class="training-secondary" bindtap="onCopy">复制训练小结</button>
-    <button wx:if="{{workout.status !== 'active'}}" class="training-secondary" bindtap="onEditHistory">{{editingHistory ? '结束纠错' : '纠正这次训练记录'}}</button><button class="training-secondary" bindtap="onHistory">全部训练记录与备份状态</button>
+    <button wx:if="{{workout.status !== 'active'}}" class="training-secondary" bindtap="onEditHistory">{{editingHistory ? '结束纠错' : '纠正这次训练记录'}}</button><button wx:if="{{workout.status !== 'active'}}" class="training-secondary" bindtap="onHistory">全部训练记录与备份状态</button>
   </block>
-  <view wx:if="{{workout.status === 'active' && next && !resting}}" class="training-next-bar"><view class="training-next-copy">下一组：{{nextName}} · 第 {{nextNumber}} 组</view><button class="training-link" bindtap="onJumpNext">前往记录</button></view>
-  <rest-timer id="rest-timer" bottom-inset="{{16}}" bindstatechange="onRest" bindfinish="onRestFinish" />
+  <view wx:if="{{!focusMode && workout.status === 'active' && next && !resting}}" class="training-next-bar"><view class="training-next-copy">下一组：{{nextName}} · 第 {{nextNumber}} 组</view><button class="training-link" bindtap="onJumpNext">前往记录</button></view>
+  <rest-timer id="rest-timer" bottom-inset="{{16}}" hide-bar="{{focusMode && workout && workout.status === 'active'}}" bindstatechange="onRest" bindfinish="onRestFinish" />
 </view>
