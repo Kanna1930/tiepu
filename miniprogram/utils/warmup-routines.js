@@ -15,11 +15,11 @@ const EQUIPMENT_LABELS = {
 }
 
 const DEFAULT_CUES = {
-  wall_slide: '后背与手背尽量贴墙，沿墙面缓慢上举再向下收回，沉肩不耸肩。',
+  wall_slide: '上斜支撑位保持身体成一条直线，沉肩夹紧肩胛后再推起，唤醒前锯肌与肩胛控制。',
   band_pull_apart: '双臂伸直与肩同高，向两侧平稳拉开弹力带，感受中上背收紧。',
   glute_bridge: '屈膝平躺脚跟踩稳地面，臀部发力向上顶起至肩髋膝成直线。',
   dead_bug: '仰卧屈髋屈膝，下背轻压地面，对侧手脚缓慢伸展并保持呼吸。',
-  half_kneeling_hip_flexor_stretch: '前后弓步半跪，收紧后侧臀肌并骨盆轻后倾，温和拉伸髋前侧。'
+  half_kneeling_hip_flexor_stretch: '四点支撑位小幅前移拉伸髋前侧与股四头肌，配合深呼吸保持温和牵拉。'
 }
 
 const PROTOCOLS = [
@@ -28,8 +28,8 @@ const PROTOCOLS = [
     title: '练胸前专项热身',
     shortTitle: '练胸前',
     durationMinutes: 5,
-    subtitle: '打开肩前侧 · 激活肩袖与胸大肌发力感',
-    why: '卧推或推胸前先润滑肩关节与肩袖外旋肌群，再用弹力带建立胸肌收缩感，能减少肩前侧代偿。',
+    subtitle: '动态扩胸 · 激活肩袖外旋与胸大肌发力感',
+    why: '卧推或推胸前先动态打开胸廓并激活肩袖内外旋肌群，再用弹力带建立胸肌收缩感，能减少肩前侧代偿。',
     exerciseIds: ['warmup_arm_circles', 'warmup_band_external_rotation', 'warmup_band_internal_rotation', 'warmup_band_chest_fly']
   },
   {
@@ -37,8 +37,8 @@ const PROTOCOLS = [
     title: '练背前专项热身',
     shortTitle: '练背前',
     durationMinutes: 5,
-    subtitle: '松动胸椎 · 唤醒中下斜方与背阔肌',
-    why: '久坐容易胸椎僵硬、耸肩代偿。先做猫牛式和弹力带拉背，有助于下拉与划船时更稳地沉肩发力。',
+    subtitle: '舒展胸椎 · 唤醒中下斜方与背阔肌',
+    why: '久坐容易胸椎僵硬、耸肩代偿。先充分伸展胸椎与背阔肌，再用弹力带反向飞鸟与下拉预激活背部，划船时更容易沉肩发力。',
     exerciseIds: ['warmup_cat_cow', 'band_pull_apart', 'warmup_band_straight_arm_pulldown', 'wall_slide']
   },
   {
