@@ -24,9 +24,12 @@ test('the supplemental index has unique source IDs, correct media kinds and no r
   assert.equal(new Set(catalog.rows.map(row => row[0])).size, 4308)
   assert.equal(catalog.rows.filter(row => row[7]).length, 4214)
   assert.ok(Buffer.byteLength(JSON.stringify(catalog.rows)) < 850000)
-  for (const [id, name, , , , , , animated] of catalog.rows) {
+  for (const [id, name, , , , , targets, animated] of catalog.rows) {
     assert.equal(existing.has(id.slice(3)), false)
     assert.ok(name && catalog.details[id].instructions.length)
+    assert.equal(targets.every(m => /[\u4e00-\u9fff]/.test(m)), true)
+    assert.equal((catalog.details[id].secondaryMuscles || []).every(m => /[\u4e00-\u9fff]/.test(m)), true)
+    assert.equal(catalog.details[id].instructions.every(step => /[\u4e00-\u9fff]/.test(step)), true)
     const asset = manifest.assets[id]
     assert.match(asset.poster[0], /^still\/[a-f0-9]{64}\.webp$/)
     assert.equal(!!asset.clip, !!animated)

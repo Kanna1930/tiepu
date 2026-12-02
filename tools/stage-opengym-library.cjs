@@ -12,7 +12,7 @@ const prefix = 'library/opengym-8fb98b16'
 const filters = require('../miniprogram/data/atlas-filters')
 const current = require('../cloudfunctions/getPurchasedMedia/manifest.json').animations
 const existing = new Set(current.map(item => item.atlasId))
-const muscleLabels = { abs:'腹肌', core:'核心', lats:'背阔肌', 'upper back':'上背', 'lower back':'下背', glutes:'臀肌', quads:'股四头肌', quadriceps:'股四头肌', hamstrings:'腘绳肌', calves:'小腿', pectorals:'胸肌', delts:'三角肌', biceps:'肱二头肌', triceps:'肱三头肌', forearms:'前臂', traps:'斜方肌', adductors:'内收肌', abductors:'外展肌', 'cardiovascular system':'心肺', 'levator scapulae':'肩胛提肌', serratus:'前锯肌', spine:'脊柱周围肌群' }
+const muscleLabels = { abs:'腹肌', abdominals:'腹肌', ankles:'踝周肌群', brachialis:'肱肌', chest:'胸肌', core:'核心', feet:'足底肌群', 'grip muscles':'握力肌群', groin:'腹股沟内收肌', hands:'手部肌群', 'hip flexors':'髋屈肌', 'inner thighs':'大腿内侧', 'lower abs':'下腹', obliques:'腹斜肌', lats:'背阔肌', 'upper back':'上背', 'lower back':'下背', glutes:'臀肌', quads:'股四头肌', quadriceps:'股四头肌', hamstrings:'腘绳肌', calves:'小腿', pectorals:'胸肌', 'upper chest':'上胸', delts:'三角肌', 'rear deltoids':'三角肌后束', rhomboids:'菱形肌', 'rotator cuff':'肩袖肌群', shoulders:'肩部', soleus:'比目鱼肌', shins:'胫骨前肌', sternocleidomastoid:'胸锁乳突肌', biceps:'肱二头肌', triceps:'肱三头肌', forearms:'前臂', traps:'斜方肌', trapezius:'斜方肌', adductors:'内收肌', abductors:'外展肌', 'cardiovascular system':'心肺', 'levator scapulae':'肩胛提肌', serratus:'前锯肌', 'serratus anterior':'前锯肌', spine:'脊柱周围肌群', 'wrist extensors':'伸腕肌群', 'wrist flexors':'屈腕肌群' }
 const extras = { landmine:'地雷管', 'weight plate':'杠铃片', sandbag:'沙袋', macebell:'训练锤铃', 'suspension trainer':'悬挂训练带', 'massage ball':'按摩球' }
 const chinese = key => muscleLabels[key] || key
 const hash = buffer => crypto.createHash('sha256').update(buffer).digest('hex')
@@ -53,9 +53,10 @@ async function main() {
       assets[id] = animated ? { poster, clip: stage(clip, 'clip', 'mp4') } : { poster }
       const equipment = item.equipment || 'unknown', label = filters.equipmentTypes.find(type => type.id === equipment)?.name || extras[equipment] || equipment
       const name = zh[item.id]?.name
-      if (!name || typeof item.name !== 'string' || !Array.isArray(item.instructions) || item.instructions.length > 30 || item.instructions.some(step => typeof step !== 'string' || step.length > 4000)) throw Error('Invalid exercise ' + item.id)
+      const instructions = Array.isArray(zh[item.id]?.instructions) && zh[item.id].instructions.length ? zh[item.id].instructions : item.instructions
+      if (!name || typeof item.name !== 'string' || !Array.isArray(instructions) || instructions.length > 30 || instructions.some(step => typeof step !== 'string' || step.length > 4000)) throw Error('Invalid exercise ' + item.id)
       rows[index] = [id, name, item.name, item.bodyPart.replace(/ /g, '_'), equipment, label, [chinese(item.target)], animated ? 1 : 0]
-      details[id] = { instructions: item.instructions, secondaryMuscles: (item.secondaryMuscles || []).map(chinese), exerciseType: item.category === 'stretching' ? '拉伸' : item.category === 'cardio' ? '有氧' : '' }
+      details[id] = { instructions, secondaryMuscles: (item.secondaryMuscles || []).map(chinese), exerciseType: item.category === 'stretching' ? '拉伸' : item.category === 'cardio' ? '有氧' : '' }
       motion[index] = { id, animated }
       if (++done % 500 === 0) console.log('Validated', done, '/', candidates.length)
     }
