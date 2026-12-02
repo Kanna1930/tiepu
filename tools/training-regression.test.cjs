@@ -1174,8 +1174,12 @@ test('all eighteen programme packs are editable, idempotent, load-free and atomi
   assert.equal(programmes.list().length, 18)
   for (const p of programmes.list()) { programmes.install(p.id); programmes.install(p.id) }
   assert.equal(j.read().routines.length, 47); assert.equal(programmes.list().every(p => p.installed), true)
-  const routine = j.read().routines.find(r => r.programmeId === 'five-by-five'); assert.equal(routine.exercises[0].sets, 5)
-  const gvt = j.read().routines.find(r => r.programmeId === 'ten-sets-of-ten'); assert.equal(gvt.exercises[0].sets, 10)
+  const routine = j.read().routines.find(r => r.programmeId === 'five-by-five')
+  assert.equal(routine.exercises[0].kind, 'warmup')
+  assert.ok(routine.exercises[0].mediaId)
+  assert.equal(routine.exercises.find(ex => ex.kind === 'work').sets, 5)
+  const gvt = j.read().routines.find(r => r.programmeId === 'ten-sets-of-ten')
+  assert.equal(gvt.exercises.find(ex => ex.kind === 'work').sets, 10)
   assert.ok(j.read().routines.some(r => r.programmeId === 'bands') && j.read().routines.some(r => r.programmeId === 'home-bw'))
   const active = j.start({ title: routine.title, source: { type: 'routine', id: routine.id }, exercises: routine.exercises }).session
   assert.equal(active.exercises.every(ex => ex.rows.every(row => row.weight === null && !row.done)), true)
@@ -1639,4 +1643,24 @@ test('workout swaps active exercise without touching routine and detects live vo
   assert.equal(updated.exercises[0].swappedFrom, '坐姿推胸机')
   assert.equal(page.data.focusState.swappedFrom, '坐姿推胸机')
   assert.equal(j.read().routines[0].exercises[0].id, 'chest_press_machine')
+})
+
+test('warmup zone provides targeted protocols with media and launches warmup-only sessions without inflating formal work sets', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), plans = h.load('miniprogram/utils/training-plan.js'), warmups = h.load('miniprogram/utils/warmup-routines.js')
+  const list = warmups.list()
+  assert.equal(list.length, 7)
+  for (const protocol of list) {
+    assert.ok(protocol.exercises.length >= 3)
+    assert.equal(protocol.exercises.every(ex => /^(ax|og)_/.test(ex.mediaId) && Boolean(ex.cue)), true)
+  }
+  const chestSpec = plans.fromWarmup('chest')
+  assert.equal(plans.isCurrent(chestSpec), true)
+  assert.equal(chestSpec.exercises.every(ex => ex.kind === 'warmup'), true)
+  const started = j.start(chestSpec).session
+  const firstEx = started.exercises[0]
+  j.editRow(started.id, firstEx.id, firstEx.rows[0].id, 'reps', 12)
+  j.editRow(started.id, firstEx.id, firstEx.rows[0].id, 'done', true)
+  const summary = j.summary(j.session(started.id))
+  assert.equal(summary.warmup, 1)
+  assert.equal(summary.work, 0)
 })

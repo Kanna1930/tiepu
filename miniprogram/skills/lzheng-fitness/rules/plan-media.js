@@ -15,7 +15,17 @@ const ATLAS_IDS = Object.freeze({
   dumbbell_pullover: 'ax_0375', resistance_band_overhead_press: 'ax_0997', resistance_band_deadlift: 'ax_1023',
   resistance_band_squat: 'ax_1004', dumbbell_shoulder_press: 'ax_0405', dumbbell_biceps_curl: 'ax_0294',
   dumbbell_triceps_extension: 'ax_0430', dumbbell_romanian_deadlift: 'ax_1459', single_leg_glute_bridge: 'ax_3645',
-  calf_raise: 'ax_1373', hamstring_stretch: 'ax_1511', calf_stretch: 'ax_1377', single_arm_machine_row: 'ax_1313'
+  calf_raise: 'ax_1373', hamstring_stretch: 'ax_1511', calf_stretch: 'ax_1377', single_arm_machine_row: 'ax_1313',
+  band_pull_apart: 'og_1006', wall_slide: 'og_2945', bodyweight_squat: 'og_0783', band_external_rotation: 'og_0921',
+  doorway_chest_stretch: 'ax_1405', child_pose_lat_stretch: 'og_0945', half_kneeling_hip_flexor_stretch: 'og_0560',
+  warmup_arm_circles: 'og_0256', warmup_band_external_rotation: 'og_0921',
+  warmup_band_internal_rotation: 'og_0924', warmup_band_chest_fly: 'og_0913',
+  warmup_cat_cow: 'og_1051', warmup_band_straight_arm_pulldown: 'og_0928',
+  warmup_bird_dog: 'og_1241', warmup_ankle_circles: 'ax_1368',
+  warmup_side_lunge: 'og_0711', warmup_frog_squat: 'og_0461',
+  warmup_wrist_mobility: 'og_0561', warmup_torso_twist: 'og_10566',
+  warmup_jumping_jack: 'og_3094', warmup_mountain_lunge: 'og_0629',
+  warmup_overhead_squat: 'og_0783'
 })
 // New plans only: conservative, explicitly curated swaps within the same
 // apparatus, movement family and target. Never relabel the original image.

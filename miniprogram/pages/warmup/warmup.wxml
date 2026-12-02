@@ -1,0 +1,65 @@
+<view class="page warmup-page simple-page">
+  <view class="warmup-head">
+    <view class="page-title">热身专区</view>
+    <view class="warmup-sub">按今天练的部位选一套，开练前 5 分钟激活关节与目标肌群。</view>
+  </view>
+
+  <scroll-view scroll-x show-scrollbar="{{false}}" class="warmup-tabs-scroll">
+    <view class="warmup-tabs-track" role="tablist" aria-label="热身部位分类">
+      <view
+        role="tab"
+        wx:for="{{protocols}}"
+        wx:key="id"
+        class="warmup-tab {{selectedId === item.id ? 'is-active' : ''}}"
+        data-id="{{item.id}}"
+        bindtap="onSelectCategory"
+        aria-selected="{{selectedId === item.id}}"
+      >{{item.shortTitle}}</view>
+    </view>
+  </scroll-view>
+
+  <view wx:if="{{selected}}" class="bezel-tray">
+    <view class="bezel-well dot-surface warmup-hero">
+      <view class="warmup-badge-row">
+        <view class="warmup-badge">练前专项 · {{selected.durationMinutes}} 分钟</view>
+        <text class="training-caption">{{selected.exerciseCount}} 个动作</text>
+      </view>
+      <view class="warmup-title">{{selected.title}}</view>
+      <view class="warmup-subtitle">{{selected.subtitle}}</view>
+      <view class="warmup-why">{{selected.why}}</view>
+      <view role="button" class="button-primary warmup-start-btn" bindtap="onStartWarmup">开始这套热身</view>
+    </view>
+  </view>
+
+  <block wx:if="{{selected}}">
+    <view class="training-heading">
+      <view class="section-title">动作顺序与示范</view>
+      <text class="training-caption">点“看动图示范”直接看做法</text>
+    </view>
+    <view wx:for="{{selected.exercises}}" wx:key="id" class="bezel-tray warmup-card-tray">
+      <view class="bezel-well warmup-card">
+        <view class="warmup-card-head">
+          <view class="warmup-index">{{index < 9 ? '0' + (index + 1) : index + 1}}</view>
+          <view class="warmup-copy">
+            <view class="warmup-ex-name">{{item.name}}</view>
+            <view class="warmup-ex-meta">{{item.equipmentLabel}} · {{item.targetLabel}}</view>
+          </view>
+        </view>
+        <view wx:if="{{item.cue}}" class="warmup-cue">{{item.cue}}</view>
+        <view wx:if="{{item.mediaId}}" class="warmup-card-actions">
+          <view
+            role="button"
+            class="micro-pill {{expandedId === item.id ? 'is-active' : ''}}"
+            data-id="{{item.id}}"
+            bindtap="onToggleDemo"
+            aria-expanded="{{expandedId === item.id}}"
+          >{{expandedId === item.id ? '收起示范' : '看动图示范'}}</view>
+          <view role="button" class="micro-pill" data-media="{{item.mediaId}}" bindtap="onOpenDetail">动作要领 ›</view>
+        </view>
+        <view wx:if="{{expandedId === item.id && item.mediaId}}" class="warmup-demo-wrap">
+          <anatomical-demo exercise-id="{{item.mediaId}}" embedded="{{true}}" />
+        </view>
+      </view>
+    </view>
+  </block>
+</view>

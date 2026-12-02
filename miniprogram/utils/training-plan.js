@@ -69,9 +69,12 @@ function fromHistory(id) {
     kind: ex.kind, setKinds: ex.rows.map(row => setTypes.kind(ex, row)), group: ex.group, targetReps: ex.targetReps, restSeconds: ex.restSeconds,
     ...(ex.betweenRestSeconds === undefined ? {} : { betweenRestSeconds: ex.betweenRestSeconds }), ...(ex.roundRestSeconds === undefined ? {} : { roundRestSeconds: ex.roundRestSeconds }), mediaId: ex.mediaId, cue: ex.cue })) }
 }
+function fromWarmup(id) {
+  return require('./warmup-routines').toWorkoutSpec(id)
+}
 function refreshSpec(spec) {
   const source = spec.source
-  const fresh = source.type === 'routine' ? fromRoutine(source.id) : source.type === 'plan' ? fromPlan(source.weekIndex, source.sessionIndex) : source.type === 'repeat' ? fromHistory(source.id) : null
+  const fresh = source.type === 'routine' ? fromRoutine(source.id) : source.type === 'plan' ? fromPlan(source.weekIndex, source.sessionIndex) : source.type === 'repeat' ? fromHistory(source.id) : source.type === 'warmup' ? fromWarmup(source.id) : null
   if (!fresh) throw Error('课表不可用，请重新选择。')
   return fresh
 }
@@ -82,4 +85,4 @@ function isCurrent(spec) {
     return source.type === 'repeat' ? spec.title === fresh.title && JSON.stringify(spec.exercises) === JSON.stringify(fresh.exercises) : JSON.stringify(source) === JSON.stringify(fresh.source)
   } catch (_) { return false }
 }
-module.exports = { fromPlan, nextLocation, fromRoutine, fromHistory, meaning, isCurrent, refreshSpec }
+module.exports = { fromPlan, nextLocation, fromRoutine, fromHistory, fromWarmup, meaning, isCurrent, refreshSpec }

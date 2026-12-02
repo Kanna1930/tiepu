@@ -16,7 +16,8 @@
     "pages/routine/routine",
     "pages/workout/workout",
     "pages/history/history",
-    "pages/training-tools/training-tools"
+    "pages/training-tools/training-tools",
+    "pages/warmup/warmup"
   ],
   "window": {
     "backgroundTextStyle": "@backgroundTextStyle",

@@ -1,5 +1,5 @@
 const taxonomy = require('../skills/lzheng-fitness/rules/exercise-taxonomy')
-const plans = require('./training-plan'), media = require('./plan-media'), journal = require('./training-store')
+const plans = require('./training-plan'), media = require('./plan-media'), journal = require('./training-store'), warmupRoutines = require('./warmup-routines')
 const programmes = [
   { id: 'ppl', title: '推／拉／腿', description: '3 份课表 · 按推、拉、下肢分开安排', days: [
     ['推日', ['chest_press_machine', 'shoulder_press_machine', 'cable_triceps_pushdown']],
@@ -86,14 +86,34 @@ const programmes = [
   ] }
 ]
 function list() { const routines = journal.read().routines; return programmes.map(p => ({ id: p.id, title: p.title, description: p.description, installed: p.days.every((_, i) => routines.some(r => r.programmeId === p.id && r.programmeDay === i)) })) }
+function buildEntry(id, options = {}) {
+  const ex = taxonomy.getExerciseById(id), teaching = media.teaching(id)
+  if (!ex) throw Error('模板动作不可用，尚未加入课表。')
+  const kind = options.kind || 'work'
+  const defaultReps = ex.prescription.durationSeconds ? ex.prescription.durationSeconds + ' 秒' : String(ex.prescription.reps || '')
+  return {
+    id,
+    name: ex.name,
+    equipment: ex.equipment,
+    weightMeaning: plans.meaning(ex),
+    repsMeaning: /single_arm|single_leg|bulgarian/.test(id) ? 'per_side' : 'total',
+    sets: options.sets || ex.prescription.sets,
+    targetReps: options.reps || defaultReps,
+    kind,
+    restSeconds: kind === 'warmup' ? 30 : 90,
+    group: '',
+    mediaId: teaching ? teaching.id : '',
+    cue: ex.cue || ''
+  }
+}
 function install(id) {
   const p = programmes.find(p => p.id === id); if (!p) throw Error('这套模板不存在，请重新选择。')
-  const drafts = p.days.map(([title, ids], index) => ({ title, programmeId: p.id, programmeDay: index, exercises: ids.map(id => {
-    const ex = taxonomy.getExerciseById(id), teaching = media.teaching(id)
-    if (!ex) throw Error('模板动作不可用，尚未加入课表。')
-    return { id, name: ex.name, equipment: ex.equipment, weightMeaning: plans.meaning(ex), repsMeaning: /single_arm|single_leg|bulgarian/.test(id) ? 'per_side' : 'total',
-      sets: p.sets || ex.prescription.sets, targetReps: p.reps || String(ex.prescription.reps || ''), kind: 'work', restSeconds: 90, group: '', mediaId: teaching ? teaching.id : '', cue: '' }
-  }) }))
+  const drafts = p.days.map(([title, ids], index) => {
+    const warmupIds = p.id === 'desk-reset' ? [] : warmupRoutines.recommendedWarmupsFor(ids)
+    const warmups = warmupIds.map(wId => buildEntry(wId, { kind: 'warmup' }))
+    const works = ids.map(wId => buildEntry(wId, { kind: p.id === 'desk-reset' ? 'warmup' : 'work', sets: p.sets, reps: p.reps }))
+    return { title, programmeId: p.id, programmeDay: index, exercises: [...warmups, ...works] }
+  })
   return journal.addRoutines(drafts)
 }
 module.exports = { list, install }

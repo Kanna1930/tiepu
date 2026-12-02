@@ -53,6 +53,7 @@ require('../../utils/tab-panel-definition').register('advanced', typeof Page ===
   onOpen(event) { wx.navigateTo({ url: '/pages/workout/workout?id=' + event.currentTarget.dataset.id }) },
   onPlan() { require('../../utils/tab-router').open(1, wx) },
   onTools() { wx.navigateTo({ url: '/pages/training-tools/training-tools' }) },
+  onWarmup() { wx.navigateTo({ url: '/pages/warmup/warmup' }) },
   onDisclosure(event) { const key = event.currentTarget.dataset.key; if (['showCalendar', 'showTemplates', 'showDistribution', 'showBodyWeight', 'showStatsHelp', 'showMore'].includes(key)) this.setData({ [key]: !this.data[key] }) },
   onMuscleMode(event) { const m = event.currentTarget.dataset.mode; const idx = this.data.muscleModeChoices.findIndex(c => c.id === m); if (idx >= 0) { this.setData({ muscleMode: m, muscleModeIndex: idx }); this.refreshTrainingEntry() } },
   onBodyWeightInput(event) { this.setData({ weightDraftKg: event.detail.value }) },

@@ -209,7 +209,7 @@ Page({
     this._owner = journal.owner(); this.setData({ mode: mode.applyPage(this).mode })
     try {
       if (options.id) { this._id = options.id; this.refresh(); return }
-      this._spec = options.repeat ? plans.fromHistory(options.repeat) : options.routine ? plans.fromRoutine(options.routine) : plans.fromPlan(Number(options.week || 0), Number(options.session || 0))
+      this._spec = options.repeat ? plans.fromHistory(options.repeat) : options.warmup ? plans.fromWarmup(options.warmup) : options.routine ? plans.fromRoutine(options.routine) : plans.fromPlan(Number(options.week || 0), Number(options.session || 0))
       const prep = this.refreshPreparation()
       const active = journal.active()
       if (active) { this._id = active.id; this.refresh(); wx.showToast({ title: '先继续尚未结束的训练', icon: 'none' }); return }

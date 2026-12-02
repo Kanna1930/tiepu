@@ -763,6 +763,96 @@ const EXERCISES = Object.freeze([
     id: 'shoulder_flexion_cable_curl', name: '肩屈位绳索弯举', phase: 'main',
     targetMuscles: ['biceps'], movementPattern: 'elbow_flexion',
     equipment: 'cable', postureBenefits: [], prescription: { sets: 2, reps: '10-12' }
+  },
+  {
+    id: 'warmup_arm_circles', name: '肘臂动态绕环', phase: 'activation',
+    targetMuscles: ['shoulders', 'chest'], movementPattern: 'shoulder_mobility',
+    equipment: 'bodyweight', postureBenefits: ['hunchback'], prescription: { sets: 2, reps: 12 },
+    cue: '沉肩放松，双臂以肘带动由小到大画圈，充分润滑肩关节。'
+  },
+  {
+    id: 'warmup_band_external_rotation', name: '弹力带肩外旋激活', phase: 'activation',
+    targetMuscles: ['external_rotators', 'shoulders'], movementPattern: 'shoulder_rotation',
+    equipment: 'resistance_band', postureBenefits: ['hunchback'], prescription: { sets: 2, reps: 12 },
+    cue: '大臂贴紧肋侧屈肘 90°，缓慢向外拉开弹力带，激活肩袖肌群。'
+  },
+  {
+    id: 'warmup_band_internal_rotation', name: '弹力带肩内旋激活', phase: 'activation',
+    targetMuscles: ['shoulders', 'chest'], movementPattern: 'shoulder_rotation',
+    equipment: 'resistance_band', postureBenefits: [], prescription: { sets: 2, reps: 12 },
+    cue: '大臂贴身屈肘 90°，控制速度向腹前内旋并平稳还原。'
+  },
+  {
+    id: 'warmup_band_chest_fly', name: '弹力带中位扩胸激活', phase: 'activation',
+    targetMuscles: ['chest', 'front_deltoid'], movementPattern: 'horizontal_push',
+    equipment: 'resistance_band', postureBenefits: [], prescription: { sets: 2, reps: 12 },
+    cue: '挺胸沉肩，双臂微屈在胸前弧线合拢，建立胸大肌发力感。'
+  },
+  {
+    id: 'warmup_cat_cow', name: '猫牛式胸椎松动', phase: 'activation',
+    targetMuscles: ['upper_back', 'lower_back'], movementPattern: 'thoracic_mobility',
+    equipment: 'bodyweight', postureBenefits: ['hunchback'], prescription: { sets: 2, reps: 10 },
+    cue: '四点支撑配合呼吸，吸气展胸塌腰、呼气拱背推地，逐节活动胸椎。'
+  },
+  {
+    id: 'warmup_band_straight_arm_pulldown', name: '弹力带直臂背阔激活', phase: 'activation',
+    targetMuscles: ['lats', 'upper_back'], movementPattern: 'vertical_pull',
+    equipment: 'resistance_band', postureBenefits: ['hunchback'], prescription: { sets: 2, reps: 12 },
+    cue: '沉肩微屈肘，用背阔肌带动弹力带压向大腿前侧并停顿 1 秒。'
+  },
+  {
+    id: 'warmup_bird_dog', name: '鸟狗式核心与背部激活', phase: 'activation',
+    targetMuscles: ['core', 'lower_back', 'glutes'], movementPattern: 'core_stability',
+    equipment: 'bodyweight', postureBenefits: ['anterior_pelvic_tilt'], prescription: { sets: 2, reps: 10 },
+    cue: '四点支撑缓慢伸直对侧手脚，保持骨盆水平不晃动。'
+  },
+  {
+    id: 'warmup_ankle_circles', name: '踝关节动态绕环', phase: 'activation',
+    targetMuscles: ['quadriceps', 'hamstrings'], movementPattern: 'ankle_mobility',
+    equipment: 'bodyweight', postureBenefits: [], prescription: { sets: 1, durationSeconds: 30 },
+    cue: '脚尖顺逆时针大幅缓慢绕环，提前改善下蹲所需的踝背屈幅度。'
+  },
+  {
+    id: 'warmup_side_lunge', name: '动态侧弓步开髋', phase: 'activation',
+    targetMuscles: ['glutes', 'quadriceps', 'hamstrings'], movementPattern: 'hip_mobility',
+    equipment: 'bodyweight', postureBenefits: [], prescription: { sets: 2, reps: 10 },
+    cue: '宽站距向一侧坐髋屈膝，感受对侧内收肌牵拉并左右流畅交替。'
+  },
+  {
+    id: 'warmup_frog_squat', name: '蛙式深蹲髋踝激活', phase: 'activation',
+    targetMuscles: ['quadriceps', 'glutes'], movementPattern: 'hip_mobility',
+    equipment: 'bodyweight', postureBenefits: [], prescription: { sets: 2, reps: 10 },
+    cue: '宽距深蹲手肘轻抵膝内侧，小幅可控弹动打开髋关节。'
+  },
+  {
+    id: 'warmup_wrist_mobility', name: '跪姿腕屈肌松动', phase: 'activation',
+    targetMuscles: ['biceps', 'triceps'], movementPattern: 'wrist_mobility',
+    equipment: 'bodyweight', postureBenefits: [], prescription: { sets: 1, durationSeconds: 30 },
+    cue: '四点跪姿指尖朝向身体轻柔后移重心，无痛范围内活动腕关节。'
+  },
+  {
+    id: 'warmup_torso_twist', name: '半跪姿胸椎转体', phase: 'activation',
+    targetMuscles: ['core', 'upper_back', 'chest'], movementPattern: 'thoracic_mobility',
+    equipment: 'bodyweight', postureBenefits: ['hunchback'], prescription: { sets: 2, reps: 10 },
+    cue: '半跪姿稳定骨盆，向支撑腿同侧缓慢旋转打开胸廓。'
+  },
+  {
+    id: 'warmup_jumping_jack', name: '开合跳全身升温', phase: 'activation',
+    targetMuscles: ['quadriceps', 'shoulders', 'core'], movementPattern: 'cardio_warmup',
+    equipment: 'bodyweight', postureBenefits: [], prescription: { sets: 2, durationSeconds: 30 },
+    cue: '前脚掌轻落地并保持平稳呼吸，快速提升心率与全身温度。'
+  },
+  {
+    id: 'warmup_mountain_lunge', name: '登山者动态开髋', phase: 'activation',
+    targetMuscles: ['glutes', 'hamstrings', 'core'], movementPattern: 'hip_mobility',
+    equipment: 'bodyweight', postureBenefits: ['anterior_pelvic_tilt'], prescription: { sets: 2, reps: 10 },
+    cue: '支撑位迈出一脚至手掌外侧，主动沉髋激活髋屈肌与臀部。'
+  },
+  {
+    id: 'warmup_overhead_squat', name: '举臂徒手深蹲激活', phase: 'activation',
+    targetMuscles: ['quadriceps', 'glutes', 'upper_back'], movementPattern: 'squat',
+    equipment: 'bodyweight', postureBenefits: ['hunchback'], prescription: { sets: 2, reps: 10 },
+    cue: '双臂上举保持挺胸，缓慢下蹲至舒适深度后再平稳站起。'
   }
 ].map((exercise) => Object.freeze({
   ...exercise,
