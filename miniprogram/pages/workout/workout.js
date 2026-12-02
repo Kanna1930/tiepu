@@ -164,7 +164,11 @@ function buildFocusState(displayWorkout, next, focusEntryId, focusRowId, summary
   const weightPercent = row.weight > 0 ? Math.min(100, Math.round((row.weight / sliderMaxWeight) * 1000) / 10) : 0
   const repsPercent = row.reps > 0 ? Math.min(100, Math.round((row.reps / sliderMaxReps) * 1000) / 10) : 0
   const secondsPercent = row.seconds > 0 ? Math.min(100, Math.round((row.seconds / sliderMaxSeconds) * 1000) / 10) : 0
-  const hideWeightByDefault = Boolean((kind === 'cooldown' || (isTimed && ex.weightMeaning === 'bodyweight_added')) && (row.weight === null || row.weight === 0))
+  const isWarmup = kind === 'warmup'
+  const isSimpleSet = isWarmup || kind === 'cooldown'
+  const hideWeightByDefault = Boolean((isSimpleSet || (isTimed && ex.weightMeaning === 'bodyweight_added')) && (row.weight === null || row.weight === 0))
+  const simpleDefaultLabel = isTimed ? defaultSeconds + ' 秒' : defaultReps + ' 次'
+  const simpleAutoComplete = Boolean(isSimpleSet && !row.done && !row.skipped && row.reps === null && row.seconds === null)
   const allSettled = Boolean(summary && summary.total > 0 && summary.done + summary.skipped >= summary.total && summary.done > 0)
   return {
     entryId: ex.id, rowId: row.id, exerciseId: ex.exerciseId, exerciseName: ex.name, swappedFrom: ex.swappedFrom || '',
@@ -176,7 +180,7 @@ function buildFocusState(displayWorkout, next, focusEntryId, focusRowId, summary
     cue: ex.cue || '', mediaId: ex.mediaId || '',
     setIndex, setTotal: ex.rows.length, setKindLabel: row.kindLabel,
     weight: row.weight, reps: row.reps, seconds: row.seconds, done: row.done, skipped: !!row.skipped,
-    isTimed, hideWeightByDefault, allSettled,
+    isTimed, isWarmup, isSimpleSet, simpleDefaultLabel, simpleAutoComplete, hideWeightByDefault, allSettled,
     step: prefs.step, sliderWeight: row.weight === null ? 0 : row.weight, sliderMaxWeight, weightPercent,
     maxWeightCeiling: limit.max, maxWeightSource: limit.source, weightRangeChoices,
     sliderReps: row.reps === null ? 0 : row.reps, sliderMaxReps, maxRepsCeiling: repsRange.ceiling, repsPercent, defaultReps,
@@ -197,7 +201,7 @@ function buildFocusState(displayWorkout, next, focusEntryId, focusRowId, summary
 }
 Page({
   data: { workout: null, specTitle: '', mode: 'A', prepared: false, readinessAcknowledged: false, reconfirmRequired: false, summary: null, editingHistory: false,
-    focusMode: true, focusEntryId: '', focusRowId: '', focusState: null, percentDone: 0, liveVolume: 0, prBanner: null, draggingCapsule: '', forceShowWeight: false, weightRanges: {},
+    focusMode: true, showFocusDemo: true, showWarmupAdjust: false, focusEntryId: '', focusRowId: '', focusState: null, percentDone: 0, liveVolume: 0, prBanner: null, draggingCapsule: '', forceShowWeight: false, weightRanges: {},
     reasonOptions: ['未补充原因', '动作或发力不熟悉', '重量或次数不合适', '整场节奏或休息不合适', '今天整体状态不同'], reasonIndex: 0,
     adjustmentState: null, adjustmentEvents: [], showAdjustmentHistory: false, showSuggestionBasis: false, showFeedbackDetail: false, specChanged: false, editingRecovery: false, recoveryText: '',
     previous: null, suggestion: null, feedbackOptions: [{ id: 'easy', text: '太轻松' }, { id: 'right', text: '刚刚好' }, { id: 'hard', text: '太累了' }, { id: 'discomfort', text: '有不适' }],
@@ -362,7 +366,9 @@ Page({
     } catch (error) { this.fail(error) }
   },
   onFocusModeToggle() { this.setData({ focusMode: !this.data.focusMode }, () => this.measureCapsuleTracks()) },
-  onShowFocusWeight() { this.setData({ forceShowWeight: true }, () => this.measureCapsuleTracks()) },
+  onToggleFocusDemo() { this.setData({ showFocusDemo: !this.data.showFocusDemo }) },
+  onToggleWarmupAdjust() { this.setData({ showWarmupAdjust: !this.data.showWarmupAdjust }, () => this.measureCapsuleTracks()) },
+  onShowFocusWeight() { this.setData({ forceShowWeight: true, showWarmupAdjust: true }, () => this.measureCapsuleTracks()) },
   setWeightRange(entryId, maxWeight) {
     if (!entryId || !Number.isFinite(Number(maxWeight))) return
     this.setData({ ['weightRanges.' + entryId]: Number(maxWeight) })
@@ -390,14 +396,14 @@ Page({
       const ex = workout.exercises.find(item => item.id === event.currentTarget.dataset.entry)
       if (!ex || !ex.rows.length) return
       const targetRow = ex.rows.find(r => !r.done && !r.skipped) || ex.rows[0]
-      this.setData({ focusEntryId: ex.id, focusRowId: targetRow.id, forceShowWeight: false }); this.refresh()
+      this.setData({ focusEntryId: ex.id, focusRowId: targetRow.id, forceShowWeight: false, showWarmupAdjust: false }); this.refresh()
     } catch (error) { this.fail(error) }
   },
   onFocusRow(event) {
     try {
       this.guard()
       const rowId = event.currentTarget.dataset.row
-      if (rowId) { this.setData({ focusRowId: rowId, forceShowWeight: false }); this.refresh() }
+      if (rowId) { this.setData({ focusRowId: rowId, forceShowWeight: false, showWarmupAdjust: false }); this.refresh() }
     } catch (error) { this.fail(error) }
   },
   onFocusWeightStep(event) {
@@ -604,12 +610,18 @@ Page({
     try {
       this.guard()
       if (!this.data.focusState) return
-      const { entryId, rowId, done, skipped } = this.data.focusState
+      const { entryId, rowId, done, skipped, simpleAutoComplete, isTimed, defaultReps, defaultSeconds } = this.data.focusState
       if (Object.keys(this._invalidFields || {}).length) throw Error('请先修正输入错误，再记录完成。')
       const item = journal.session(this._id)
       if (!item || item.status !== 'active') return
       if (skipped) { this.skipRow(entryId, rowId, false); return }
       const willComplete = !done
+      if (willComplete && simpleAutoComplete) {
+        const field = isTimed ? 'seconds' : 'reps'
+        const val = isTimed ? defaultSeconds : defaultReps
+        journal.editRow(this._id, entryId, rowId, field, val)
+        delete (this._invalidFields || {})[JSON.stringify({ entry: entryId, row: rowId, field })]
+      }
       journal.editRow(this._id, entryId, rowId, 'done', willComplete)
       let prBanner = this.data.prBanner
       if (willComplete) {

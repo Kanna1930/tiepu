@@ -152,6 +152,23 @@
 .focus-optional-row:active { transform: scale(0.985); }
 .focus-optional-copy { font-size: 23rpx; color: var(--text-muted); }
 .focus-optional-link { font-size: 23rpx; font-weight: 700; color: var(--text-accent); }
+.focus-simple-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 14rpx;
+  margin-bottom: 22rpx; padding: 20rpx 22rpx; border-radius: 24rpx;
+  background: var(--slot-bg); border: 1rpx solid var(--line-soft);
+}
+.focus-simple-copy { flex: 1; min-width: 0; }
+.focus-simple-title { font-size: 26rpx; font-weight: 700; color: var(--text-primary); }
+.focus-simple-sub { font-size: 21rpx; color: var(--text-muted); margin-top: 4rpx; }
+.focus-simple-actions { display: flex; align-items: center; gap: 12rpx; flex-shrink: 0; }
+.focus-simple-adjust {
+  min-height: 36px; padding: 0 18rpx; border-radius: 999rpx;
+  background: var(--well-bg); border: 1rpx solid var(--line-soft);
+  color: var(--text-body); font-size: 22rpx; font-weight: 600;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.focus-simple-adjust:active { opacity: 0.72; }
+.focus-simple-footer { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; margin-bottom: 18rpx; }
 
 .focus-actions-footer { margin-top: 24rpx; }
 .focus-actions-footer .button-primary { margin-top: 0; }

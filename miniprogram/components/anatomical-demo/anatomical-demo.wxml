@@ -1,7 +1,7 @@
 <view wx:if="{{asset}}" class="{{embedded ? 'anatomy-embedded' : 'card anatomy-card'}}">
   <view class="anatomy-heading"><text>{{asset.mime === 'video/mp4' ? '动作演示' : asset.mime === 'image/webp' ? '静态动作图' : '肌肉插画动图'}}</text><text class="anatomy-tag">云端素材</text></view>
   <view class="anatomy-stage">
-    <video wx:if="{{src && !stopped && asset.mime === 'video/mp4'}}" src="{{src}}" data-src="{{src}}" class="anatomy-image" object-fit="contain" autoplay="{{false}}" loop="{{true}}" muted="{{true}}" binderror="onError" />
+    <video wx:if="{{src && !stopped && asset.mime === 'video/mp4'}}" src="{{src}}" data-src="{{src}}" class="anatomy-image" object-fit="contain" autoplay="{{true}}" loop="{{true}}" muted="{{true}}" binderror="onError" />
     <image wx:elif="{{src && !stopped}}" src="{{src}}" data-src="{{src}}" mode="aspectFit" class="anatomy-image" aria-label="动作肌肉插画演示" binderror="onError" />
     <view wx:else class="anatomy-placeholder">{{loading ? '正在加载素材…' : stopped ? '已停止演示' : error}}</view>
   </view>

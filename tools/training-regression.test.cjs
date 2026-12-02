@@ -1659,9 +1659,24 @@ test('warmup zone provides targeted protocols with media and launches warmup-onl
   assert.equal(plans.isCurrent(chestSpec), true)
   assert.equal(chestSpec.exercises.every(ex => ex.kind === 'warmup'), true)
   const started = j.start(chestSpec).session
+  const { page } = mountWorkout(h)
+  page._owner = 'user-a'; page._id = started.id; page.refresh()
+  assert.equal(page.data.showFocusDemo, true)
+  assert.equal(page.data.focusState.isSimpleSet, true)
+  assert.equal(page.data.focusState.hideWeightByDefault, true)
+  assert.equal(page.data.focusState.simpleAutoComplete, true)
+
+  page.onToggleFocusDemo()
+  assert.equal(page.data.showFocusDemo, false)
+  page.onToggleWarmupAdjust()
+  assert.equal(page.data.showWarmupAdjust, true)
+
   const firstEx = started.exercises[0]
-  j.editRow(started.id, firstEx.id, firstEx.rows[0].id, 'reps', 12)
-  j.editRow(started.id, firstEx.id, firstEx.rows[0].id, 'done', true)
+  page.onFocusComplete()
+  const updatedFirst = j.session(started.id).exercises[0].rows[0]
+  assert.equal(updatedFirst.done, true)
+  assert.equal(updatedFirst.reps, 12)
+  assert.equal(updatedFirst.weight, null)
   const summary = j.summary(j.session(started.id))
   assert.equal(summary.warmup, 1)
   assert.equal(summary.work, 0)

@@ -81,11 +81,11 @@
             <view class="flex-1">
               <view class="focus-kicker">动作 {{focusState.exerciseIndex + 1}} / {{focusState.exerciseCount}}{{focusState.group ? ' · 超级组' : ''}}</view>
               <view class="focus-title">{{focusState.exerciseName}}</view>
-              <view class="focus-meta">目标 {{focusState.targetReps}} · {{focusState.weightMeaningLabel}}{{focusState.swappedFrom ? ' · 替换自 ' + focusState.swappedFrom : ''}}</view>
+              <view class="focus-meta">目标 {{focusState.targetReps}}{{focusState.isSimpleSet ? (focusState.isWarmup ? ' · 热身无需选重量' : ' · 拉伸放松') : ' · ' + focusState.weightMeaningLabel}}{{focusState.swappedFrom ? ' · 替换自 ' + focusState.swappedFrom : ''}}</view>
             </view>
             <view class="focus-head-actions">
               <view role="button" class="micro-pill focus-teach-pill" data-id="{{focusState.entryId}}" bindtap="onSwapExercise">换动作</view>
-              <view role="button" class="micro-pill focus-teach-pill" data-id="{{focusState.entryId}}" bindtap="onTeaching" aria-expanded="{{expanded === focusState.entryId}}">{{expanded === focusState.entryId ? '收起' : '动作要领'}}</view>
+              <view wx:if="{{focusState.mediaId}}" role="button" class="micro-pill focus-teach-pill" bindtap="onToggleFocusDemo" aria-expanded="{{showFocusDemo}}">{{showFocusDemo ? '收起示范' : '看示范'}}</view>
             </view>
           </view>
 
@@ -94,9 +94,9 @@
             <text class="focus-pr-close">知道了</text>
           </view>
 
-          <view wx:if="{{expanded === focusState.entryId || (mode === 'A' && focusState.cue)}}" class="training-caption">
+          <view wx:if="{{focusState.cue || (showFocusDemo && focusState.mediaId)}}" class="training-caption">
             <view wx:if="{{focusState.cue}}" class="training-note">{{focusState.cue}}</view>
-            <anatomical-demo wx:if="{{expanded === focusState.entryId && focusState.mediaId}}" exercise-id="{{focusState.mediaId}}" embedded="{{true}}" />
+            <anatomical-demo wx:if="{{showFocusDemo && focusState.mediaId}}" exercise-id="{{focusState.mediaId}}" embedded="{{true}}" />
           </view>
 
           <!-- Single-Row Set Progress Pills -->
@@ -104,6 +104,17 @@
             <view role="button" wx:for="{{focusState.setPills}}" wx:key="id" class="focus-set-pill {{item.active ? 'is-active' : ''}} {{item.done ? 'is-done' : ''}} {{item.skipped ? 'is-skipped' : ''}}" data-row="{{item.id}}" bindtap="onFocusRow">{{item.label}}</view>
           </view>
 
+          <view wx:if="{{focusState.isSimpleSet && !showWarmupAdjust && !forceShowWeight}}" class="focus-simple-bar">
+            <view class="focus-simple-copy">
+              <view class="focus-simple-title">第 {{focusState.setIndex + 1}} 组 · 按推荐 {{focusState.simpleDefaultLabel}}</view>
+              <view class="focus-simple-sub">新手免选重量，点下方直接打卡；也可自调</view>
+            </view>
+            <view class="focus-simple-actions">
+              <view role="button" class="focus-inline-add" data-entry="{{focusState.entryId}}" bindtap="onAppendSet">+ 加一组</view>
+              <view role="button" class="focus-simple-adjust" bindtap="onToggleWarmupAdjust">自调 ›</view>
+            </view>
+          </view>
+          <block wx:else>
           <!-- Weight Recessed Capsule Tick-Slider -->
           <view wx:if="{{!focusState.hideWeightByDefault || forceShowWeight}}" class="focus-control-block">
             <view class="focus-control-head">
@@ -131,7 +142,7 @@
             </view>
           </view>
           <view wx:else class="focus-optional-row" role="button" bindtap="onShowFocusWeight">
-            <text class="focus-optional-copy">徒手 / 拉伸动作（无需配重）</text>
+            <text class="focus-optional-copy">{{focusState.isWarmup ? '热身动作（无需配重）' : '徒手 / 拉伸动作（无需配重）'}}</text>
             <view class="focus-optional-actions">
               <text class="focus-optional-link">+ 记录负重</text>
             </view>
@@ -170,11 +181,17 @@
               <view role="button" class="focus-paddle" data-direction="1" bindtap="onFocusRepsStep" aria-label="次数加 1">+</view>
             </view>
           </view>
+          <view wx:if="{{focusState.isSimpleSet}}" class="focus-simple-footer">
+            <view role="button" class="focus-inline-add" data-entry="{{focusState.entryId}}" bindtap="onAppendSet">+ 加一组</view>
+            <view role="button" class="focus-simple-adjust" bindtap="onToggleWarmupAdjust">收起自调</view>
+          </view>
+          </block>
 
           <!-- Primary Blind-Tap Actions -->
           <view class="focus-actions-footer">
             <button wx:if="{{focusState.allSettled}}" class="button-primary" bindtap="onFinish">全部完成！结束并保存 ✓</button>
             <button wx:elif="{{focusState.canCopyAndComplete}}" class="button-primary" bindtap="onFocusCopyAndComplete">{{focusState.copyCompleteLabel}}</button>
+            <button wx:elif="{{focusState.simpleAutoComplete}}" class="button-primary" bindtap="onFocusComplete">按推荐 {{focusState.simpleDefaultLabel}} 完成第 {{focusState.setIndex + 1}} 组 ✓</button>
             <button wx:else class="button-primary" bindtap="onFocusComplete">{{focusState.skipped ? '恢复并继续' : focusState.done ? '已完成第 ' + (focusState.setIndex + 1) + ' 组 ✓（再点取消）' : '完成第 ' + (focusState.setIndex + 1) + ' 组 ✓'}}</button>
             <view class="focus-alt-row">
               <view wx:if="{{focusState.canCopyAndComplete && !focusState.allSettled}}" role="button" class="focus-alt-link" bindtap="onFocusComplete">直接标完成</view>
