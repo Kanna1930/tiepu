@@ -7,6 +7,37 @@ const finite = (value, max, integer = false) => value === null || Number.isFinit
 const text = (value, max) => typeof value === 'string' && value.length <= max
 const kinds = ['work', 'warmup', 'cooldown']
 const PROTOCOL_VERSION = 2
+const rateWindow = new Map()
+function envPositiveInt(name, fallback) {
+  const raw = typeof process !== 'undefined' && process && process.env ? process.env[name] : undefined
+  if (raw === undefined || String(raw).trim() === '') return fallback
+  const value = Number(raw)
+  return Number.isSafeInteger(value) && value >= 1 ? value : fallback
+}
+function maxUserRecords() { return envPositiveInt('SYNC_TRAINING_MAX_RECORDS', 5000) }
+function maxCallsPerMinute() { return envPositiveInt('SYNC_TRAINING_RATE_LIMIT', 120) }
+function allowRequest(openid, now = Date.now()) {
+  const limit = maxCallsPerMinute()
+  const recent = (rateWindow.get(openid) || []).filter(ts => ts > now - 60000)
+  if (recent.length >= limit) {
+    rateWindow.delete(openid); rateWindow.set(openid, recent)
+    return false
+  }
+  recent.push(now)
+  rateWindow.delete(openid); rateWindow.set(openid, recent)
+  if (rateWindow.size > 500) rateWindow.delete(rateWindow.keys().next().value)
+  return true
+}
+async function userAtRecordLimit(collection, openid, limit) {
+  if (limit <= 0) return true
+  const query = collection.where({ _openid: openid })
+  if (typeof query.count === 'function') {
+    const res = await query.count()
+    return Number.isFinite(res && res.total) && res.total >= limit
+  }
+  const probe = await query.orderBy('_id', 'asc').skip(limit - 1).limit(1).get()
+  return Array.isArray(probe && probe.data) && probe.data.length > 0
+}
 function canonical(value) {
   if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']'
   if (value && typeof value === 'object') return '{' + Object.keys(value).filter(key => value[key] !== undefined).sort().map(key => JSON.stringify(key) + ':' + canonical(value[key])).join(',') + '}'
@@ -50,6 +81,7 @@ async function main(event = {}) {
     if (!openid) return { success: false, code: 'LOGIN_REQUIRED' }
     const protocol = event.protocolVersion === undefined ? 1 : event.protocolVersion
     if (![1, PROTOCOL_VERSION].includes(protocol)) return { success: false, code: 'CLIENT_PROTOCOL_UNSUPPORTED' }
+    if (!allowRequest(openid)) return { success: false, code: 'RATE_LIMITED' }
     const db = cloud.database()
     if (!ready) ready = db.createCollection(name).catch(error => {
       ready = null
@@ -59,7 +91,8 @@ async function main(event = {}) {
     const collection = db.collection(name)
     if (event.action === 'list') {
       const offset = event.offset === undefined ? 0 : event.offset
-      if (!Number.isInteger(offset) || offset < 0 || offset > 100000) return { success: false, code: 'INVALID_OFFSET' }
+      const limit = maxUserRecords()
+      if (!Number.isInteger(offset) || offset < 0 || offset > limit) return { success: false, code: 'INVALID_OFFSET' }
       const result = await collection.where({ _openid: openid }).orderBy('_id', 'asc').skip(offset).limit(20).get()
       if (protocol < PROTOCOL_VERSION && result.data.some(row => requiresV2(row.item))) return { success: false, code: 'CLIENT_UPDATE_REQUIRED' }
       return { success: true, items: result.data.map(publicRecord), hasMore: result.data.length === 20 }
@@ -80,6 +113,7 @@ async function main(event = {}) {
       const revision = record ? record.revision : 0
       if (record && revision === (event.baseRevision || 0) + 1 && (record.payloadHash === payloadHash || canonical(record.item) === canonical(event.item))) return { success: true, revision }
       if (record ? event.baseRevision !== revision : event.baseRevision !== null) return { success: false, code: 'RECORD_CONFLICT', record: publicRecord(record) }
+      if (!record && await userAtRecordLimit(collection, openid, maxUserRecords())) return { success: false, code: 'RECORD_LIMIT_EXCEEDED' }
       await doc.set({ data: { _openid: openid, type: event.type, item: event.item, revision: revision + 1, payloadHash } })
       return { success: true, revision: revision + 1 }
     })

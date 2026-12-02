@@ -125,13 +125,13 @@ Page({
     const index = Number(event.currentTarget.dataset.index), list = this.data.exercises.map(ex => ({ ...ex })), ex = list[index], next = list[index + 1]
     if (ex.group) { const group = ex.group; list.forEach(row => { if (row.group === group) { row.group = ''; delete row.betweenRestSeconds; delete row.roundRestSeconds } }) }
     else if (!next || next.group || ex.sets !== next.sets) { this.setData({ errorText: '请让相邻两个动作的组数相同，再组成超级组。' }); return }
-    else { const group = 'pair_' + Date.now(); ex.group = group; next.group = group }
+    else { const group = 'pair_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8); ex.group = group; next.group = group }
     this.setData({ exercises: editList(list), errorText: '' })
   },
   onSave() {
     try {
       this.guard()
-      journal.saveRoutine({ id: this._id || undefined, title: this.data.title.trim(), exercises: this.data.exercises.map(({ advancedOpen, setRows, showSetTypes, mixedKinds, groupLead, groupBetween, groupRound, ...ex }) => ex) })
+      journal.saveRoutine({ id: this._id || undefined, title: this.data.title.trim(), exercises: this.data.exercises.map(({ advancedOpen, setRows, showSetTypes, mixedKinds, groupLead, groupBetween, groupRound, meaningIndex, kindIndex, repsIndex, ...ex }) => ex) })
       require('../../utils/training-sync').syncNow()
       wx.showToast({ title: '课表已保存在本机', icon: 'none' }); wx.navigateBack()
     } catch (error) { this.setData({ errorText: error.message }) }

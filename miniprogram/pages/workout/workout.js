@@ -356,7 +356,10 @@ Page({
     try {
       this.guard()
       if (Object.keys(this._invalidFields || {}).length) throw Error('请先修正输入错误，再记录完成。')
-      const { entry, row } = event.currentTarget.dataset, item = journal.session(this._id), ex = item.exercises.find(ex => ex.id === entry), set = ex.rows.find(set => set.id === row)
+      const { entry, row } = event.currentTarget.dataset, item = journal.session(this._id)
+      if (!item) throw Error('未找到这次训练，请返回重新打开。')
+      const ex = item.exercises.find(ex => ex.id === entry), set = ex && ex.rows.find(set => set.id === row)
+      if (!ex || !set) throw Error('这组记录已变动，请重新打开。')
       if (item.status !== 'active' && !this.data.editingHistory) return
       if (set.skipped) { this.skipRow(entry, row, false); return }
       journal.editRow(this._id, entry, row, 'done', !setTypes.done(set))
@@ -730,7 +733,9 @@ Page({
     try {
       this.guard()
       if (Object.keys(this._invalidFields || {}).length) throw Error('请先修正输入错误，再结束训练。')
-      const item = journal.session(this._id), stats = journal.summary(item)
+      const item = journal.session(this._id)
+      if (!item) throw Error('未找到这次训练，请返回重新打开。')
+      const stats = journal.summary(item)
       if (!stats.done) throw Error('至少记录一组后再结束，或选择放弃本次训练。')
       if (stats.done + stats.skipped >= stats.total) {
         journal.finish(this._id)
@@ -749,7 +754,7 @@ Page({
   onAbandon() {
     wx.showModal({ title: '放弃本次训练？', content: '保留已经填写的记录，标记为已放弃，不计入完成训练。', confirmText: '放弃训练', success: result => {
       if (!result.confirm) return
-      try { this.guard(); journal.abandon(this._id); this.selectComponent('#rest-timer').stop(); this.refresh(); sync.syncNow() } catch (error) { this.fail(error) }
+      try { this.guard(); journal.abandon(this._id); const timer = this.selectComponent && this.selectComponent('#rest-timer'); if (timer) timer.stop(); this.refresh(); sync.syncNow() } catch (error) { this.fail(error) }
     } })
   },
   onTarget(event) {
@@ -774,12 +779,16 @@ Page({
   },
   onRecovery(event) {
     try {
-      this.guard(); const previous = journal.recovery(this.data.previous.id, event.currentTarget.dataset.value)
+      this.guard()
+      if (!this.data.previous || !this.data.previous.id) throw Error('未找到上次训练记录，请返回重新打开。')
+      const previous = journal.recovery(this.data.previous.id, event.currentTarget.dataset.value)
       this.refreshPreparation(previous); this.setData({ errorText: '' }); sync.syncNow()
     } catch (error) { this.fail(error) }
   },
   onDecision(event) {
-    try { this.guard(); const choice = event.currentTarget.dataset.value; if (choice !== 'undo' && !plans.isCurrent(this._spec)) throw Error('课表已变化，请读取最新安排。')
+    try { this.guard()
+      if (!this.data.previous || !this.data.previous.id) throw Error('未找到上次训练记录，请返回重新打开。')
+      const choice = event.currentTarget.dataset.value; if (choice !== 'undo' && !plans.isCurrent(this._spec)) throw Error('课表已变化，请读取最新安排。')
       const previous = journal.decision(this.data.previous.id, choice, this._spec); this.refreshPreparation(previous); this.setData({ errorText: '' }); sync.syncNow() } catch (error) { this.fail(error) }
   },
   onAdjustmentHistory() { this.setData({ showAdjustmentHistory: !this.data.showAdjustmentHistory }) },
@@ -892,8 +901,9 @@ Page({
   onSetMenu(event) {
     try {
       this.guard()
-      if (this.data.workout.status !== 'active' && !this.data.editingHistory) return
-      const { entry, row } = event.currentTarget.dataset, ex = this.data.workout.exercises.find(ex => ex.id === entry), index = ex.rows.findIndex(set => set.id === row)
+      if (!this.data.workout || this.data.workout.status !== 'active' && !this.data.editingHistory) return
+      const { entry, row } = event.currentTarget.dataset, ex = this.data.workout.exercises.find(ex => ex.id === entry), index = ex ? ex.rows.findIndex(set => set.id === row) : -1
+      if (!ex || index < 0) throw Error('这组记录已变动，请重新打开。')
       const choices = this.data.mode === 'B' ? index > 0 ? ['复制上一组的重量、次数与时长', '清空这一组并取消完成'] : ['清空这一组并取消完成'] : []
       const typeIndex = this.data.mode === 'B' ? choices.length : -1; if (typeIndex >= 0) choices.push('更改本组类型（仅本次）')
       const skipIndex = choices.length; choices.push(ex.rows[index].skipped ? '恢复为待记录（不标完成）' : '跳过这一组（保留填写值）')
@@ -937,7 +947,7 @@ Page({
   },
   onExerciseHistory(event) { wx.navigateTo({ url: '/pages/history/history?exercise=' + encodeURIComponent(event.currentTarget.dataset.id) }) },
   onRepeat() { try { this.guard(); wx.navigateTo({ url: '/pages/workout/workout?repeat=' + this._id }) } catch (error) { this.fail(error) } },
-  onCopy() { try { this.guard(); wx.setClipboardData({ data: insights.workoutText(journal.session(this._id)), fail: () => this.fail(Error('复制失败，请重试。')) }) } catch (error) { this.fail(error) } },
+  onCopy() { try { this.guard(); const item = journal.session(this._id); if (!item) throw Error('未找到这次训练，请返回重新打开。'); wx.setClipboardData({ data: insights.workoutText(item), fail: () => this.fail(Error('复制失败，请重试。')) }) } catch (error) { this.fail(error) } },
   onJumpNext() { if (this.data.next) wx.pageScrollTo({ selector: '#set-' + this.data.next.rowId, offsetTop: -20, duration: 200 }) },
   onEditHistory() {
     try {

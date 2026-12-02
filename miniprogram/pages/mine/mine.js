@@ -106,7 +106,7 @@ require('../../utils/tab-panel-definition').register('profile', typeof Page === 
   onLogin: async function () {
     if (this.data.busy || this.data.loggedIn || this.data.restoring) return
     if (!this.data.consent) { this.setData({ errorText: '请先阅读并勾选登录用途说明。' }); return }
-    var turn = this._loginTurn = (this._loginTurn || 0) + 1
+    var page = this, turn = this._loginTurn = (this._loginTurn || 0) + 1
     this.setData({ busy: true, errorText: '' })
     try {
       await privacy.request(this)

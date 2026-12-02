@@ -1681,3 +1681,171 @@ test('warmup zone provides targeted protocols with media and launches warmup-onl
   assert.equal(summary.warmup, 1)
   assert.equal(summary.work, 0)
 })
+
+test('mine.js onLogin triggers consented training sync without ReferenceError', async () => {
+  const h = harness()
+  h.app.globalData.authenticated = false
+  h.app.globalData.sessionRestorePromise = null
+  h.app.isLoginInFlight = () => false
+  h.app.login = async () => {
+    h.app.globalData.authenticated = true
+    return { success: true }
+  }
+  h.load('miniprogram/utils/training-sync.js').setConsent(true)
+  h.load('miniprogram/utils/privacy.js').request = async () => {}
+  h.load('miniprogram/utils/profile-sync.js').verifyBackup = async () => ({ success: false, reason: 'NO_PLAN' })
+  h.load('miniprogram/pages/mine/mine.js')
+  const definition = h.pages.get('miniprogram/pages/mine/mine.js')
+  const page = {
+    ...definition,
+    data: { ...clone(definition.data), consent: true },
+    _visible: true,
+    _unloaded: false,
+    selectComponent() { return null },
+    setData(patch, cb) { Object.assign(this.data, clone(patch)); if (cb) cb() }
+  }
+  await page.onLogin()
+  assert.equal(page.data.loggedIn, true)
+  assert.equal(page.data.errorText, '')
+})
+
+test('analytics translates all taxonomy target muscles and history/filters use 瑞士球 consistently', () => {
+  const h = harness()
+  const analytics = h.load('miniprogram/utils/training-analytics.js')
+  const taxonomy = h.load('miniprogram/skills/lzheng-fitness/rules/exercise-taxonomy.js')
+  const filters = h.load('miniprogram/data/atlas-filters.js')
+  const now = Date.now()
+  const sessions = [{
+    id: 's_muscles',
+    status: 'finished',
+    startedAt: now - 3600000,
+    finishedAt: now,
+    exercises: ['single_leg_balance', 'calf_raise', 'doorway_chest_stretch', 'half_kneeling_hip_flexor_stretch'].map(id => ({
+      exerciseId: id, name: id, equipment: 'bodyweight', weightMeaning: 'bodyweight_added', repsMeaning: 'total', kind: 'work',
+      rows: [{ kind: 'work', done: true, weight: 0, reps: 10, seconds: null }]
+    }))
+  }]
+  const ov = analytics.overview(sessions, now)
+  for (const id of ['calves', 'ankle_stabilizers', 'front_shoulder', 'hip_flexors']) {
+    const found = ov.muscleGroups.find(g => g.id === id)
+    assert.ok(found, 'missing muscle group ' + id)
+    assert.match(found.name, /[\u4e00-\u9fff]/)
+  }
+  assert.equal(taxonomy.EXERCISES.every(ex => (ex.targetMuscles || []).every(m => {
+    const entry = ov.muscleStatus.all.find(item => item.id === m)
+    return entry && /[\u4e00-\u9fff]/.test(entry.name)
+  })), true)
+  assert.equal(filters.equipmentTypes.find(t => t.id === 'stability ball').name, '瑞士球')
+
+  h.load('miniprogram/pages/history/history.js')
+  const historyDef = h.pages.get('miniprogram/pages/history/history.js')
+  const j = h.load('miniprogram/utils/training-store.js')
+  const s = j.start({ title: '球', source: { type: 'routine', id: 'r_ball', version: 1 }, exercises: [exercise('stability_ball_leg_curl', { equipment: 'stability_ball', repsMeaning: 'total', name: '瑞士球腿弯举' })] }).session
+  j.editRow(s.id, s.exercises[0].id, s.exercises[0].rows[0].id, 'weight', 10)
+  j.editRow(s.id, s.exercises[0].id, s.exercises[0].rows[0].id, 'reps', 12)
+  j.editRow(s.id, s.exercises[0].id, s.exercises[0].rows[0].id, 'done', true)
+  j.finish(s.id)
+  const historyPage = { ...historyDef, data: clone(historyDef.data), setData(patch) { Object.assign(this.data, clone(patch)) } }
+  historyPage.onLoad({ exercise: 'stability_ball_leg_curl' })
+  historyPage.onShow()
+  assert.equal(historyPage.data.recordEntries[0].equipmentLabel, '瑞士球')
+})
+
+test('routine.js strips UI index fields on save and generates non-colliding superset IDs', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js')
+  h.wx.showToast = () => {}
+  h.wx.navigateBack = () => {}
+  h.load('miniprogram/pages/routine/routine.js')
+  const def = h.pages.get('miniprogram/pages/routine/routine.js')
+  const page = { ...def, data: clone(def.data), setData(patch) { Object.assign(this.data, clone(patch)) } }
+  page.onLoad({})
+  page.onTitle({ detail: { value: '超级组测试' } })
+  page.onAdd({ detail: { value: 0 } })
+  page.onAdd({ detail: { value: 1 } })
+  page.onAdd({ detail: { value: 2 } })
+  page.onAdd({ detail: { value: 3 } })
+  page.onGroup({ currentTarget: { dataset: { index: 0 } } })
+  page.onGroup({ currentTarget: { dataset: { index: 2 } } })
+  assert.notEqual(page.data.exercises[0].group, page.data.exercises[2].group)
+  page.onSave()
+  const saved = j.read().routines[0]
+  assert.ok(saved)
+  for (const ex of saved.exercises) {
+    assert.equal('meaningIndex' in ex, false)
+    assert.equal('kindIndex' in ex, false)
+    assert.equal('repsIndex' in ex, false)
+    assert.equal('advancedOpen' in ex, false)
+    assert.equal('setRows' in ex, false)
+  }
+})
+
+test('workout.js shows readable Chinese errors instead of TypeError when previous or session is missing', () => {
+  const h = harness()
+  const { page } = mountWorkout(h)
+  page._owner = 'user-a'
+  page._id = 'missing_session'
+  page.data.previous = null
+  page.data.workout = { status: 'active', exercises: [] }
+  page.onRecovery({ currentTarget: { dataset: { value: 'good' } } })
+  assert.match(page.data.errorText, /[\u4e00-\u9fff]/)
+  page.onDecision({ currentTarget: { dataset: { value: 'undo' } } })
+  assert.match(page.data.errorText, /[\u4e00-\u9fff]/)
+  page.onToggle({ currentTarget: { dataset: { entry: 'e1', row: 'r1' } } })
+  assert.match(page.data.errorText, /[\u4e00-\u9fff]/)
+  page.onCopy()
+  assert.match(page.data.errorText, /[\u4e00-\u9fff]/)
+})
+
+test('syncTraining enforces per-user record cap, per-minute rate limit, and preserves rollback marker', async () => {
+  const syncSrc = fs.readFileSync(path.join(root, 'cloudfunctions/syncTraining/index.js'), 'utf8')
+  assert.equal(syncSrc.split('    const db = cloud.database()').length, 2)
+
+  const records = new Map()
+  let serverOwner = 'user-limit'
+  const db = {
+    createCollection: async () => {},
+    collection: name => ({
+      where(query) {
+        let offset = 0, size = 20
+        const cursor = {
+          orderBy() { return cursor },
+          skip(n) { offset = n; return cursor },
+          limit(n) { size = n; return cursor },
+          async get() {
+            return { data: [...records.entries()].filter(([k, r]) => k.startsWith(name + '/') && Object.entries(query).every(([f, v]) => r[f] === v)).sort(([a], [b]) => a.localeCompare(b)).slice(offset, offset + size).map(([, r]) => clone(r)) }
+          }
+        }
+        return cursor
+      },
+      doc(id) {
+        const key = name + '/' + id
+        return {
+          async get() { return { data: clone(records.get(key)) || null } },
+          async set({ data }) { records.set(key, clone(data)) }
+        }
+      }
+    }),
+    runTransaction(fn) { return fn({ collection: db.collection }) }
+  }
+  const cloud = { init() {}, DYNAMIC_CURRENT_ENV: 'test', database: () => db, getWXContext: () => ({ OPENID: serverOwner }) }
+  const mod = { exports: {} }
+  const localReq = createRequire(path.join(root, 'cloudfunctions/syncTraining/index.js'))
+  vm.runInNewContext(syncSrc, {
+    module: mod, exports: mod.exports,
+    require: n => n === 'wx-server-sdk' ? cloud : localReq(n),
+    process: { env: { SYNC_TRAINING_MAX_RECORDS: '2', SYNC_TRAINING_RATE_LIMIT: '5' } },
+    console: { error() {}, warn() {}, log() {} }, Buffer, Date, Math
+  })
+  const api = mod.exports
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js')
+  const makeItem = id => { const { pending, revision, ...item } = j.start(spec()).session; j.abandon(item.id); item.id = id; return item }
+  const i1 = makeItem('item_1'), i2 = makeItem('item_2'), i3 = makeItem('item_3')
+  assert.equal((await api.main({ action: 'save', protocolVersion: 2, type: 'sessions', item: i1, baseRevision: null })).success, true)
+  assert.equal((await api.main({ action: 'save', protocolVersion: 2, type: 'sessions', item: i2, baseRevision: null })).success, true)
+  // 3rd distinct record hits cap, but updating i1 still succeeds and out-of-range offset is rejected.
+  assert.equal((await api.main({ action: 'save', protocolVersion: 2, type: 'sessions', item: i3, baseRevision: null })).code, 'RECORD_LIMIT_EXCEEDED')
+  assert.equal((await api.main({ action: 'save', protocolVersion: 2, type: 'sessions', item: { ...i1, title: '更新标题' }, baseRevision: 1 })).success, true)
+  assert.equal((await api.main({ action: 'list', protocolVersion: 2, offset: 3 })).code, 'INVALID_OFFSET')
+  // 6th call within a minute triggers rate limit.
+  assert.equal((await api.main({ action: 'list', protocolVersion: 2, offset: 0 })).code, 'RATE_LIMITED')
+})

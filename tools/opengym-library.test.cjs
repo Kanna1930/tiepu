@@ -66,3 +66,44 @@ test('an unavailable supplement leaves the bundled atlas usable and a later retr
   assert.match(await supplement.resolve(supplement.asset(sampleVideo)), /^https:\/\//)
   assert.equal(await supplement.resolve({ id: sampleVideo, mime: 'image/webp', source: 'opengym' }), '')
 })
+
+test('supplement accepts variable catalog counts (non-4308), rejects empty catalogs, and caches or deduplicates detail() calls', async () => {
+  const revision = catalog.revision
+  const sampleRows = catalog.rows.slice(0, 2)
+  const sampleId = sampleRows[0][0]
+  let detailCalls = 0
+  let releaseDetail
+  const mockCloud = {
+    init() {},
+    async callFunction({ data }) {
+      if (data.action === 'index') return { result: { success: true, revision, rows: sampleRows } }
+      if (data.action === 'detail') {
+        detailCalls++
+        if (detailCalls === 1) await new Promise(resolve => { releaseDetail = resolve })
+        return { result: { success: true, revision, id: data.id, detail: catalog.details[data.id] } }
+      }
+      return { result: { success: false } }
+    }
+  }
+  const supplement = evaluate('miniprogram/utils/opengym-library.js', { './request-timeout': { run: operation => Promise.resolve().then(operation) } }, { wx: { cloud: mockCloud } })
+  assert.equal(await supplement.load(), true)
+  assert.equal(supplement.list().length, 2)
+
+  // Concurrent calls share one in-flight request; subsequent call hits cache.
+  const p1 = supplement.detail(sampleId)
+  const p2 = supplement.detail(sampleId)
+  await new Promise(resolve => setTimeout(resolve, 0))
+  assert.equal(detailCalls, 1)
+  releaseDetail()
+  const [r1, r2] = await Promise.all([p1, p2])
+  assert.equal(r1.success, true)
+  assert.equal(r2.success, true)
+  assert.equal(r1.item.id, sampleId)
+  const r3 = await supplement.detail(sampleId)
+  assert.equal(r3.success, true)
+  assert.equal(detailCalls, 1)
+
+  // Empty catalog is still rejected.
+  const emptySupplement = evaluate('miniprogram/utils/opengym-library.js', { './request-timeout': { run: operation => Promise.resolve().then(operation) } }, { wx: { cloud: { init() {}, async callFunction() { return { result: { success: true, revision, rows: [] } } } } } })
+  assert.equal(await emptySupplement.load(), false)
+})

@@ -5,6 +5,8 @@ const items = new Map()
 const assets = new Map()
 const urls = new Map()
 const requests = new Map()
+const details = new Map()
+const detailRequests = new Map()
 const idPattern = /^og_\d{4,7}$/
 let loading = null
 let loaded = false
@@ -25,7 +27,7 @@ function load() {
   if (loading) return loading
   loading = call({ action: 'index' }).then(result => {
     const rows = result.rows
-    if (!Array.isArray(rows) || rows.length !== 4308 || new Set(rows.map(r => r && r[0])).size !== rows.length) throw Error('INVALID_CATALOG')
+    if (!Array.isArray(rows) || rows.length < 1 || rows.length > 20000 || new Set(rows.map(r => r && r[0])).size !== rows.length) throw Error('INVALID_CATALOG')
     for (const row of rows) {
       if (!Array.isArray(row) || row.length !== 8 || !idPattern.test(row[0]) || row.slice(1, 6).some(value => typeof value !== 'string' || !value || value.length > 200) || !Array.isArray(row[6]) || row[6].length !== 1 || typeof row[6][0] !== 'string' || ![0, 1].includes(row[7])) throw Error('INVALID_ENTRY')
     }
@@ -45,11 +47,23 @@ function known(value) { const current = value && asset(value.id); return !!(curr
 function detail(id) {
   const item = find(id)
   if (!item) return Promise.resolve({ success: false })
-  return call({ action: 'detail', id }).then(result => {
+  if (details.has(id)) {
+    const cached = details.get(id)
+    details.delete(id)
+    details.set(id, cached)
+    return Promise.resolve({ success: true, item: { ...cached } })
+  }
+  if (detailRequests.has(id)) return detailRequests.get(id)
+  const task = call({ action: 'detail', id }).then(result => {
     const data = result.detail
     if (result.id !== id || !data || !Array.isArray(data.instructions) || data.instructions.length > 30 || data.instructions.some(step => typeof step !== 'string' || step.length > 4000)) throw Error('INVALID_DETAIL')
-    return { success: true, item: { ...item, instructions: data.instructions, secondaryMuscles: data.secondaryMuscles || [], exerciseType: data.exerciseType, safetyTips: [] } }
-  }).catch(() => ({ success: false }))
+    const entry = { ...item, instructions: data.instructions, secondaryMuscles: data.secondaryMuscles || [], exerciseType: data.exerciseType, safetyTips: [] }
+    if (details.size >= 60) details.delete(details.keys().next().value)
+    details.set(id, entry)
+    return { success: true, item: { ...entry } }
+  }).catch(() => ({ success: false })).finally(() => detailRequests.delete(id))
+  detailRequests.set(id, task)
+  return task
 }
 function resolve(value, variant = 'media') {
   if (!known(value)) return Promise.resolve('')

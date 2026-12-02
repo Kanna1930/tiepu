@@ -3,7 +3,7 @@ const types = require('./training-sets'), units = require('./training-units'), i
 const taxonomy = require('../skills/lzheng-fitness/rules/exercise-taxonomy')
 const equipment = { machine: '固定器械', pin_loaded_machine: '插销器械', plate_loaded_machine: '挂片器械', assisted_machine: '助力器械', barbell: '杠铃', dumbbell: '哑铃', cable: '绳索', bodyweight: '徒手', resistance_band: '弹力带', stability_ball: '瑞士球' }
 const meanings = { external: '显示／总重量', per_dumbbell: '每只哑铃', bodyweight_added: '额外负重', assistance: '助力重量' }
-const muscles = { chest: '胸部', triceps: '肱三头肌', biceps: '肱二头肌', front_deltoid: '肩前侧', rear_deltoid: '肩后侧', side_deltoid: '肩中侧', shoulders: '肩部', upper_back: '上背', lats: '背阔肌', quadriceps: '股四头肌', glutes: '臀部', hamstrings: '腿后侧', lower_back: '下背', core: '核心', external_rotators: '肩外旋肌群' }
+const muscles = { chest: '胸部', triceps: '肱三头肌', biceps: '肱二头肌', front_deltoid: '肩前侧', front_shoulder: '肩前侧', rear_deltoid: '肩后侧', side_deltoid: '肩中侧', shoulders: '肩部', upper_back: '上背', lats: '背阔肌', quadriceps: '股四头肌', glutes: '臀部', hamstrings: '腿后侧', calves: '小腿', ankle_stabilizers: '踝稳定肌群', hip_flexors: '髋屈肌', lower_back: '下背', core: '核心', external_rotators: '肩外旋肌群' }
 function scope(ex) { return JSON.stringify([ex.exerciseId, ex.equipment, ex.weightMeaning, units.repsMeaning(ex)]) }
 function validSessions(sessions, now) { return sessions.filter(s => s.status === 'finished' && Number.isFinite(s.startedAt) && s.startedAt <= now) }
 function overview(sessions, now = Date.now()) {
