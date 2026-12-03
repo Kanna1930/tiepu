@@ -24,8 +24,33 @@ const EXERCISE_RATIOS = Object.freeze({
   back_extension: 0.1,
   lying_triceps_extension: 0.08,
   cable_biceps_curl: 0.08,
-  cable_triceps_pushdown: 0.08
+  cable_triceps_pushdown: 0.08,
+  goblet_squat: 0.22,
+  dumbbell_row: 0.16,
+  dumbbell_romanian_deadlift: 0.22,
+  dumbbell_hip_thrust: 0.25,
+  dumbbell_shoulder_press: 0.12,
+  dumbbell_pullover: 0.16,
+  dumbbell_biceps_curl: 0.08,
+  dumbbell_triceps_extension: 0.08,
+  dumbbell_reverse_fly: 0.06,
+  single_arm_cable_row: 0.18,
+  single_arm_machine_row: 0.18,
+  single_arm_cable_pulldown: 0.18,
+  single_arm_cable_press: 0.1,
+  neutral_grip_lat_pulldown: 0.3,
+  wide_elbow_seated_row: 0.22,
+  cable_pull_through: 0.22,
+  landmine_press: 0.16,
+  cable_leg_curl: 0.15
 })
+
+const LOWER_BODY_PATTERNS = new Set([
+  'knee_dominant',
+  'hip_extension',
+  'hip_hinge',
+  'knee_flexion'
+])
 
 const MOVEMENT_RATIOS = Object.freeze({
   horizontal_push: 0.3,
@@ -84,11 +109,18 @@ function recommendStartingLoad(options = {}) {
 
   const fitnessLevel = options.fitnessLevel ?? options.fitness_level ?? 'beginner'
   const levelMultiplier = LEVEL_MULTIPLIERS[fitnessLevel] || LEVEL_MULTIPLIERS.beginner
+  const gender = options.gender === 'female' ? 'female' : 'male'
+  const isLower = LOWER_BODY_PATTERNS.has(options.movementPattern)
+  const genderMultiplier = gender === 'female' ? (isLower ? 0.88 : 0.72) : 1
+  const requestedGoalMultiplier = Number(options.goalMultiplier)
+  const goalMultiplier = Number.isFinite(requestedGoalMultiplier) && requestedGoalMultiplier > 0
+    ? requestedGoalMultiplier
+    : 1
   const ratio = EXERCISE_RATIOS[options.exerciseId]
     || MOVEMENT_RATIOS[options.movementPattern]
     || 0.2
   const incrementKg = options.incrementKg || 2.5
-  const rawLoad = bodyWeightKg * ratio * levelMultiplier
+  const rawLoad = bodyWeightKg * ratio * levelMultiplier * genderMultiplier * goalMultiplier
   const recommendedKg = Math.max(incrementKg, roundToIncrement(rawLoad, incrementKg))
   const minKg = Math.max(incrementKg, roundToIncrement(recommendedKg * 0.875, incrementKg, 'down'))
   const maxKg = roundToIncrement(recommendedKg * 1.125, incrementKg, 'up')

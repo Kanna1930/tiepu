@@ -13,10 +13,14 @@ function checkSafety(profile) {
     throw error
   }
 }
-function exerciseGuidance(exercise, rpe) {
+function exerciseGuidance(exercise, rpe, options = {}) {
   const unilateral = UNILATERAL.has(exercise.id)
+  const requestedRest = Number(options && options.restSeconds)
+  const restSeconds = Number.isFinite(requestedRest) && requestedRest > 0
+    ? Math.round(requestedRest)
+    : (ISOLATION.has(exercise.movementPattern) ? 90 : 120)
   return {
-    restSeconds: ISOLATION.has(exercise.movementPattern) ? 90 : 120,
+    restSeconds,
     progressionNote: ['bodyweight', 'resistance_band', 'assisted_machine'].includes(exercise.equipment) ? '先在目标余力内增加次数；全部正式组达到上限、动作稳定且恢复良好时，再小幅增加阻力、调整难度或减少助力。每次只改一个变量，不追求力竭。' : '先在目标余力内增加次数；全部正式组达到区间上限、动作稳定且恢复良好时，再小幅加重。加重后回到区间下部，每次只改一个变量。',
     effortNote: `每组保留约 ${Math.max(2, Math.round(10 - rpe))} 次余力；动作变形或呼吸无法恢复时减重或延长休息，不追求力竭。`,
     sideNote: unilateral ? '次数按每侧计算；左右分别完成，两侧合计计为一组。' : '',
@@ -132,4 +136,4 @@ const COACHING_CUES = Object.freeze({
 function getCoachingCue(exerciseId) {
   return COACHING_CUES[exerciseId] || '保持呼吸顺畅并控制动作全程；若出现疼痛或麻木，立即停止。'
 }
-module.exports = { checkSafety, exerciseGuidance, estimatedSeconds, fitSession, minimumVersion, recoveryGuide, getCoachingCue }
+module.exports = { ISOLATION, UNILATERAL, checkSafety, exerciseGuidance, estimatedSeconds, fitSession, minimumVersion, recoveryGuide, getCoachingCue }

@@ -1,7 +1,7 @@
 function planHeader(plan) {
   if (!plan) return null
   const header = {}
-  for (const key of ['planName', 'trainingModeLabel', 'daysPerWeek', 'sessionDurationMinutes', 'personalizationNotes',
+  for (const key of ['planName', 'trainingModeLabel', 'daysPerWeek', 'sessionDurationMinutes', 'customizationTags', 'personalizationNotes',
     'schedulingNote', 'trainingGuidance', 'sourceAttribution', 'sources', 'sourceUrl']) {
     if (plan[key] !== undefined) header[key] = plan[key]
   }
@@ -341,6 +341,8 @@ require('../../utils/tab-panel-definition').register('plan', typeof Page === 'fu
         try { replacement = LzhengFitness.substituteExercise(source, selected.id, {
           bodyWeightKg: profile.weightKg ?? profile.weight,
           fitnessLevel: profile.fitnessLevel ?? profile.fitness_level,
+          gender: profile.gender,
+          primaryGoal: profile.primaryGoal ?? profile.primary_goal,
           trainingEnvironment: profile.trainingEnvironment ?? profile.training_environment ?? this._plan.trainingEnvironment,
           postureIssues: profile.postureIssues ?? profile.posture_issues
         }) } catch (_) {

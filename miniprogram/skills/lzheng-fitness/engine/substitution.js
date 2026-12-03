@@ -105,10 +105,14 @@ function substituteExercise(exercise, replacementId, options = {}) {
   else if (replacement.prescription.durationSeconds) { result.prescription.durationSeconds = replacement.prescription.durationSeconds; delete result.prescription.reps }
 
   const bodyWeightKg = options.bodyWeightKg ?? options.weightKg ?? options.weight
+  const primaryGoal = options.primaryGoal ?? options.primary_goal
+  const goalMultiplier = primaryGoal === 'fat_loss' ? 0.9 : primaryGoal === 'posture_correction' ? 0.95 : 1
   if (bodyWeightKg && !['bodyweight', 'resistance_band', 'assisted_machine'].includes(replacement.equipment)) {
     result.prescription.startingLoad = recommendStartingLoad({
       bodyWeightKg,
       fitnessLevel: options.fitnessLevel ?? options.fitness_level,
+      gender: options.gender,
+      goalMultiplier,
       exerciseId: replacement.id,
       movementPattern: replacement.movementPattern
     })

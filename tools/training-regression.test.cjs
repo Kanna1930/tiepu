@@ -2083,3 +2083,166 @@ test('follow auto-rotates push -> pull -> legs -> push on next day and stays on 
   assert.equal(pb.data.activeDay, 'push')
   assert.match(pb.data.followBanner, /首次跟练/)
 })
+
+test('assessment generator produces genuinely distinct formal workouts for every one of the 11 assessment fields', () => {
+  const { generatePersonalizedPlan } = require('../miniprogram/skills/lzheng-fitness')
+  const formalSignature = (plan) => plan.weeklySchedule.map(w => w.sessions.map(s =>
+    s.sections.filter(sec => sec.type !== 'activation').map(sec =>
+      sec.type + ':' + sec.exercises.map(e => [
+        e.id, e.prescription.sets, e.prescription.reps || e.prescription.durationSeconds,
+        e.prescription.restSeconds, e.prescription.rpe || '',
+        e.prescription.startingLoad ? e.prescription.startingLoad.recommendedKg : ''
+      ].join('/')).join(',')
+    ).join('|')
+  ).join(';')).join('\n')
+
+  const base = {
+    gender: 'male', height: 175, weight: 72, fitness_level: 'beginner',
+    primary_goal: 'general_fitness', duration_minutes: 45, days_per_week: 3,
+    training_mode: 'full_body', training_environment: 'gym',
+    daily_activity: 'mixed', posture_issues: []
+  }
+  const baseSig = formalSignature(generatePersonalizedPlan(base))
+
+  // 1. gender
+  const femalePlan = generatePersonalizedPlan({ ...base, gender: 'female' })
+  assert.notEqual(formalSignature(femalePlan), baseSig)
+  assert.equal(femalePlan.profile.gender, 'female')
+
+  // 2. height -> BMI high (>=28) & underweight (<18.5)
+  const highBmiPlan = generatePersonalizedPlan({ ...base, height: 160 })
+  assert.notEqual(formalSignature(highBmiPlan), baseSig)
+  assert.ok(highBmiPlan.customizationTags.includes('BMI 关节友好'))
+  const lowBmiPlan = generatePersonalizedPlan({ ...base, height: 195, weight: 60 })
+  assert.notEqual(formalSignature(lowBmiPlan), baseSig)
+  assert.ok(lowBmiPlan.customizationTags.includes('复合力量优先'))
+
+  // 3. weight
+  assert.notEqual(formalSignature(generatePersonalizedPlan({ ...base, weight: 88 })), baseSig)
+
+  // 4. fitness_level in full_body (different exercise templates, not just weight)
+  const interPlan = generatePersonalizedPlan({ ...base, fitness_level: 'intermediate' })
+  assert.notEqual(formalSignature(interPlan), baseSig)
+  const begDay1Ids = generatePersonalizedPlan(base).weeklySchedule[0].sessions[0].sections[1].exercises.map(e => e.id)
+  const intDay1Ids = interPlan.weeklySchedule[0].sessions[0].sections[1].exercises.map(e => e.id)
+  assert.notDeepEqual(intDay1Ids, begDay1Ids)
+
+  // 5. primary_goal (all 3 mutually distinct)
+  const fatLossSig = formalSignature(generatePersonalizedPlan({ ...base, primary_goal: 'fat_loss' }))
+  const postureSig = formalSignature(generatePersonalizedPlan({ ...base, primary_goal: 'posture_correction' }))
+  assert.notEqual(fatLossSig, baseSig)
+  assert.notEqual(postureSig, baseSig)
+  assert.notEqual(fatLossSig, postureSig)
+
+  // 6. duration_minutes (all 8 durations mutually distinct, including 45 vs 50 and 60 vs 75)
+  const durSigs = [20, 30, 40, 45, 50, 60, 75, 90].map(d => formalSignature(generatePersonalizedPlan({ ...base, duration_minutes: d })))
+  assert.equal(new Set(durSigs).size, 8)
+
+  // 7. days_per_week
+  assert.notEqual(formalSignature(generatePersonalizedPlan({ ...base, days_per_week: 2 })), baseSig)
+  assert.notEqual(formalSignature(generatePersonalizedPlan({ ...base, days_per_week: 4 })), baseSig)
+
+  // 8. training_mode
+  const pplBase = { ...base, training_mode: 'push_pull_legs' }
+  const pplBaseSig = formalSignature(generatePersonalizedPlan(pplBase))
+  assert.notEqual(pplBaseSig, baseSig)
+
+  // 9. training_environment (all 5 mutually distinct)
+  const envSigs = ['gym', 'home_dumbbells_bands', 'home_dumbbells', 'home_bands', 'home_bodyweight']
+    .map(env => formalSignature(generatePersonalizedPlan({ ...base, training_environment: env })))
+  assert.equal(new Set(envSigs).size, 5)
+
+  // 10. daily_activity (all 3 mutually distinct)
+  const sitSig = formalSignature(generatePersonalizedPlan({ ...base, daily_activity: 'mostly_sitting' }))
+  const actSig = formalSignature(generatePersonalizedPlan({ ...base, daily_activity: 'active' }))
+  assert.notEqual(sitSig, baseSig)
+  assert.notEqual(actSig, baseSig)
+  assert.notEqual(sitSig, actSig)
+
+  // 11. all 7 posture_issues produce distinct formal workouts in BOTH full_body AND push_pull_legs
+  const issues = ['hunchback', 'forward_head', 'anterior_pelvic_tilt', 'hip_stiffness', 'knee_control', 'ankle_stability', 'asymmetry']
+  const fbIssueSigs = issues.map(issue => formalSignature(generatePersonalizedPlan({ ...base, posture_issues: [issue] })))
+  const pplIssueSigs = issues.map(issue => formalSignature(generatePersonalizedPlan({ ...pplBase, posture_issues: [issue] })))
+  for (let i = 0; i < issues.length; i++) {
+    assert.notEqual(fbIssueSigs[i], baseSig, 'full_body should differ for ' + issues[i])
+    assert.notEqual(pplIssueSigs[i], pplBaseSig, 'push_pull_legs should differ for ' + issues[i])
+  }
+  assert.equal(new Set(fbIssueSigs).size, issues.length)
+  assert.equal(new Set(pplIssueSigs).size, issues.length)
+})
+
+test('posture adjustments preserve full-body balance and realistic starting loads', () => {
+  const { generatePersonalizedPlan } = require('../miniprogram/skills/lzheng-fitness')
+  const base = {
+    gender: 'male', height: 175, weight: 72, fitness_level: 'beginner',
+    primary_goal: 'general_fitness', duration_minutes: 45, days_per_week: 3,
+    training_mode: 'full_body', training_environment: 'gym', daily_activity: 'mixed'
+  }
+  const lowerPatterns = new Set(['knee_dominant', 'hip_extension', 'hip_hinge', 'knee_flexion'])
+  const upperPatterns = new Set(['horizontal_push', 'vertical_push', 'horizontal_pull', 'vertical_pull', 'external_rotation', 'shoulder_abduction', 'scapular_control', 'horizontal_abduction'])
+
+  for (const issue of ['hunchback', 'knee_control', 'anterior_pelvic_tilt', 'ankle_stability', 'asymmetry']) {
+    const plan = generatePersonalizedPlan({ ...base, posture_issues: [issue] })
+    for (const session of plan.weeklySchedule[0].sessions) {
+      const main = session.sections.find(s => s.type === 'main').exercises
+      assert.ok(main.some(e => lowerPatterns.has(e.movementPattern)), `${issue} ${session.name} must keep lower body`)
+      assert.ok(main.some(e => upperPatterns.has(e.movementPattern)), `${issue} ${session.name} must keep upper body`)
+      const rowCount = main.filter(e => e.movementPattern === 'horizontal_pull').length
+      assert.ok(rowCount <= 2, `${issue} ${session.name} must not stack 3+ rows`)
+    }
+  }
+
+  // Goblet squat starting load for 72kg beginner must be realistic (<= 20kg, not 35kg).
+  const kneePlan = generatePersonalizedPlan({ ...base, posture_issues: ['knee_control'] })
+  const goblet = kneePlan.weeklySchedule[0].sessions[0].sections[1].exercises.find(e => e.id === 'goblet_squat')
+  assert.ok(goblet && goblet.prescription.startingLoad.recommendedKg <= 20)
+})
+
+test('generated plans across environments, modes, levels, goals, high BMI and postures are duplicate-free, equipment-legal and syncProfile-valid', () => {
+  const { generatePersonalizedPlan } = require('../miniprogram/skills/lzheng-fitness')
+  const planMedia = require('../miniprogram/skills/lzheng-fitness/rules/plan-media')
+  const envs = ['gym', 'home_dumbbells_bands', 'home_dumbbells', 'home_bands', 'home_bodyweight']
+  const modes = ['full_body', 'push_pull_legs']
+  const levels = ['beginner', 'intermediate']
+  const goals = ['posture_correction', 'fat_loss', 'general_fitness']
+  const postureSets = [[], ['hunchback', 'anterior_pelvic_tilt'], ['knee_control', 'ankle_stability'], ['asymmetry', 'forward_head']]
+
+  for (const env of envs) {
+    for (const mode of modes) {
+      for (const level of levels) {
+        const goal = goals[(envs.indexOf(env) + modes.indexOf(mode)) % goals.length]
+        const posture_issues = postureSets[(envs.indexOf(env) + levels.indexOf(level)) % postureSets.length]
+        const profile = {
+          gender: level === 'intermediate' ? 'female' : 'male',
+          height: env === 'gym' ? 160 : 172,
+          weight: env === 'gym' ? 80 : 65,
+          fitness_level: level,
+          primary_goal: goal,
+          duration_minutes: 75,
+          days_per_week: 3,
+          training_mode: mode,
+          training_environment: env,
+          daily_activity: level === 'beginner' ? 'mostly_sitting' : 'active',
+          posture_issues
+        }
+        const plan = generatePersonalizedPlan(profile)
+        assert.equal(plan.weeklySchedule.length, 4)
+        assert.ok(Buffer.byteLength(JSON.stringify(plan)) < 250000, 'plan payload must fit syncProfile 300KB limit')
+        for (const week of plan.weeklySchedule) {
+          assert.equal(week.sessions.length, 3)
+          for (const session of week.sessions) {
+            for (const section of session.sections) {
+              const ids = section.exercises.map(e => e.id)
+              assert.equal(new Set(ids).size, ids.length, `duplicate exercise in ${env}/${mode}/${level}/${section.type}`)
+              if (section.type === 'main') {
+                for (const ex of section.exercises) {
+                  assert.ok(planMedia.allowedEquipment(env, ex.equipment), `disallowed equipment ${ex.equipment} (${ex.id}) in ${env}`)
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+})

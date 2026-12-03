@@ -14,6 +14,9 @@
     </view>
     <view class="page-title" animation="{{tabContentAnimation}}">{{plan.planName}}</view>
     <view class="plan-meta">{{plan.trainingModeLabel}} · 每周 {{plan.daysPerWeek}} 练（不绑定固定星期） · 每次约 {{plan.sessionDurationMinutes}} 分钟</view>
+    <view wx:if="{{plan.customizationTags && plan.customizationTags.length}}" class="plan-custom-tags">
+      <text wx:for="{{plan.customizationTags}}" wx:key="*this" class="plan-custom-tag">{{item}}</text>
+    </view>
     <view wx:if="{{todayCard}}" class="plan-today-card">
       <view class="plan-today-head">
         <view class="plan-today-badge">{{todayCard.badge}}</view>
