@@ -1849,3 +1849,18 @@ test('syncTraining enforces per-user record cap, per-minute rate limit, and pres
   // 6th call within a minute triggers rate limit.
   assert.equal((await api.main({ action: 'list', protocolVersion: 2, offset: 0 })).code, 'RATE_LIMITED')
 })
+
+test('deleteRoutine removes routine while preserving finished sessions, and programmes expose previewDays', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), progs = h.load('miniprogram/utils/training-programmes.js')
+  const r1 = j.saveRoutine({ title: '推日课表', exercises: [exercise()] })
+  const r2 = j.saveRoutine({ title: '拉日课表', exercises: [exercise('pull')] })
+  const started = j.start({ source: 'routine', id: r1.id, title: r1.title, exercises: r1.exercises }).session
+  j.editRow(started.id, started.exercises[0].id, started.exercises[0].rows[0].id, 'done', true)
+  j.finish(started.id)
+  assert.equal(j.deleteRoutine(r1.id), true)
+  assert.deepEqual(clone(j.read().routines.map(r => r.id)), [r2.id])
+  assert.equal(j.finished().length, 1)
+  assert.throws(() => j.deleteRoutine('missing-id'), /未找到/)
+  const list = progs.list()
+  assert.ok(list.length > 0 && Array.isArray(list[0].previewDays) && list[0].previewDays[0].exercises.length > 0)
+})

@@ -1,7 +1,7 @@
 const entry = require('../../utils/training-entry')
 const journal = require('../../utils/training-store'), schedule = require('../../utils/training-schedule'), progress = require('../../utils/training-analytics'), programmes = require('../../utils/training-programmes'), bodyWeight = require('../../utils/body-weight')
 require('../../utils/tab-panel-definition').register('advanced', typeof Page === 'function' ? Page : null, {
-  data: { section: 'train', sectionIndex: 0, metricIndex: 0, showCalendar: false, showTemplates: false, showDistribution: false, showBodyWeight: false, showStatsHelp: false, showMore: false, activeWorkout: null, nextTitle: '', nextLocation: null, planComplete: false, routines: [], recent: [], errorText: '',
+  data: { section: 'train', sectionIndex: 0, metricIndex: 0, showCalendar: false, showTemplates: false, showDistribution: false, showBodyWeight: false, showStatsHelp: false, showMore: false, expandedProgrammeId: '', activeWorkout: null, nextTitle: '', nextLocation: null, planComplete: false, routines: [], recent: [], errorText: '',
     heroSummary: '', progressLatest: null,
     bodyWeightSummary: null, weightDraftKg: '', weightTargetDraft: '',
     muscleMode: 'volume', muscleModeIndex: 0, muscleModeChoices: [{ id: 'volume', label: '本周训练量' }, { id: 'recovering', label: '恢复中 ≤48h' }, { id: 'untrained', label: '长期未练 >7天' }], activeMuscles: [],
@@ -101,6 +101,10 @@ require('../../utils/tab-panel-definition').register('advanced', typeof Page ===
     } catch (error) { this.setData({ errorText: error.message }) }
   },
   onProgramme(event) { try { programmes.install(event.currentTarget.dataset.id); this.setData({ section: 'plan', errorText: '' }); this.refreshTrainingEntry(); require('../../utils/training-sync').syncNow(); wx.showToast({ title: '已加入可编辑课表', icon: 'none' }) } catch (error) { this.setData({ errorText: error.message }) } },
+  onPreviewProgramme(event) {
+    const id = event.currentTarget.dataset.id
+    this.setData({ expandedProgrammeId: this.data.expandedProgrammeId === id ? '' : id })
+  },
   onProgressChoice(event) { const index = Number(event.detail.value); if (this.data.overview && this.data.overview.choices[index]) { this.setData({ progressIndex: index }); this.refreshTrainingEntry() } },
   onProgressMetric(event) { const metric = event.currentTarget.dataset.metric; const idx = this.data.metricChoices.findIndex(m => m.id === metric); if (idx >= 0) { this.setData({ progressMetric: metric, metricIndex: idx }); this.refreshTrainingEntry() } },
   onHeatmap(event) { const key = event.currentTarget.dataset.day; if (this.data.overview) { const day = this.data.overview.heatmap.flatMap(w => w.days).find(d => d.key === key); if (day) wx.showToast({ title: day.label, icon: 'none' }) } }

@@ -6,8 +6,12 @@
     <button class="mode-tab {{mode === 'exercise' ? 'mode-tab--active' : ''}}" disabled="{{catalogLoading}}" role="tab" aria-selected="{{mode === 'exercise'}}" data-mode="exercise" bindtap="onSwitchMode">按动作 · {{exerciseCount}}</button>
   </view>
   <block wx:if="{{mode === 'equipment'}}">
+    <view class="search-field">
+      <input class="catalog-search" placeholder="搜索器械名称（如：史密斯、哑铃）" placeholder-class="search-placeholder" aria-label="搜索器械名称" value="{{machineQuery}}" bindinput="onMachineSearch" maxlength="40" confirm-type="search" />
+      <button wx:if="{{machineQuery}}" class="search-clear" bindtap="onClearMachineSearch" aria-label="清空器械搜索">清空</button>
+    </view>
     <view class="machine-grid">
-      <view wx:for="{{machines}}" wx:key="id" class="machine-card" role="button" aria-label="{{item.name}}，{{item.actionCount}} 个动作" data-id="{{item.id}}" bindtap="onOpenMachine" hover-class="machine-card--pressed">
+      <view wx:for="{{machines}}" wx:key="id" hidden="{{item.hidden}}" class="machine-card" role="button" aria-label="{{item.name}}，{{item.actionCount}} 个动作" data-id="{{item.id}}" bindtap="onOpenMachine" hover-class="machine-card--pressed">
         <view class="machine-image feed-media-frame">
           <image wx:if="{{item.thumbnail}}" class="feed-media-image {{item.posterReady ? 'feed-reveal-image' : 'feed-media-pending'}}" src="{{item.thumbnail}}" mode="aspectFit" lazy-load="{{true}}" data-id="{{item.id}}" data-src="{{item.thumbnail}}" aria-hidden="true" bindload="onMachinePosterLoad" binderror="onMachineImageError" />
           <view wx:if="{{item.thumbnail || !item.posterFailed}}" class="feed-media-placeholder feed-skeleton-region {{item.posterReady ? 'feed-skeleton-done-image' : 'is-loading'}}" aria-hidden="true"></view>

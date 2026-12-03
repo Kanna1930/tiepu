@@ -19,11 +19,16 @@ Page({
     this.setData({ query: event.detail.value }); clearTimeout(this._searchTimer)
     this._searchTimer = setTimeout(() => { if (!this._hidden && !this._unloaded) this.renderActions(true) }, 200)
   },
+  onClearSearch: function () {
+    clearTimeout(this._searchTimer)
+    this.setData({ query: '' })
+    return this.renderActions(true)
+  },
   renderActions: function (reset) {
     clearTimeout(this._searchTimer)
     this._renderQuery = this.data.query
-    var query = this.data.query.trim(), filtered = (this._actions || []).filter(function (row) {
-      return !query || [row.name].concat(row.targetMuscles).join(' ').indexOf(query) >= 0
+    var query = this.data.query.trim().toLowerCase(), filtered = (this._actions || []).filter(function (row) {
+      return !query || [row.name, row.nameEn, row.englishName].concat(row.targetMuscles || []).filter(Boolean).join(' ').toLowerCase().indexOf(query) >= 0
     })
     var count = Math.max(1, Math.ceil(filtered.length / 24)), index = reset ? 0 : Math.min(this.data.pageIndex, count - 1)
     var items = filtered.slice(index * 24, (index + 1) * 24).map(function (row) {

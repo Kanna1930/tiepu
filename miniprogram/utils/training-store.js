@@ -303,6 +303,13 @@ function saveRoutine(routine) {
   const existing = read().routines.find(row => row.id === routine.id)
   return commit('routines', { ...(existing || {}), ...copy(routine), id: routine.id || id('routine'), revision: existing ? existing.revision : null, updatedAt: existing ? existing.updatedAt : 0 })
 }
+function deleteRoutine(routineId) {
+  const state = read(), index = state.routines.findIndex(row => row.id === routineId)
+  if (index < 0) throw Error('未找到这份课表，可能已被删除。')
+  state.routines.splice(index, 1)
+  write(state)
+  return true
+}
 function addRoutines(routines) {
   const state = read(), result = []
   for (const routine of routines) {
@@ -322,4 +329,4 @@ function nextRow(item) { return flow.nextRow(item) }
 function afterRest(item, entryId, rowId) {
   const next = flow.restAfter(item, entryId, rowId); return next ? next.totalSeconds : 0
 }
-module.exports = { owner, key, read, write, adoptGuest, start, active, session, finished, editRow, setSkipped, readRest, setRest, importLegacyRest, copyPreviousRow, appendSet, swapExercise, finish, abandon, feedback, recovery, proposal, decision, adjustedSpec, adjustmentPreview, saveRoutine, addRoutines, summary, nextRow, afterRest }
+module.exports = { owner, key, read, write, adoptGuest, start, active, session, finished, editRow, setSkipped, readRest, setRest, importLegacyRest, copyPreviousRow, appendSet, swapExercise, finish, abandon, feedback, recovery, proposal, decision, adjustedSpec, adjustmentPreview, saveRoutine, deleteRoutine, addRoutines, summary, nextRow, afterRest }

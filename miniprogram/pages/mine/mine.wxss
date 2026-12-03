@@ -57,6 +57,7 @@
   background: var(--state-green-soft); color: var(--state-green); font-size: 22rpx; font-weight: 600; line-height: 1.5;
 }
 .mine-sync-banner.is-error { background: var(--state-red-soft); color: var(--state-red); }
+.mine-retry-link { text-decoration: underline; font-weight: 700; }
 
 .login-consent { display: flex; align-items: flex-start; margin: 28rpx 0; color: var(--text-body); font-size: 24rpx; line-height: 1.6; }
 .consent-check { flex-shrink: 0; transform: scale(0.85); margin-right: 8rpx; }

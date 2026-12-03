@@ -144,7 +144,7 @@ function getFitnessEngine() {
 
 Page({
   data: {
-    screeningAge: '', screeningRisk: '', screeningError: '',
+    screeningAge: '', screeningRisk: '', screeningError: '', heightError: '', weightError: '',
     currentStep: 0,
     stepTitles: ['基础体貌', '训练情况', '体态诉求', '训练频率'],
     genders: [{ value: 'male', label: '男' }, { value: 'female', label: '女' }],
@@ -194,11 +194,37 @@ Page({
     }
   },
 
+  onOpenLibrary: function () {
+    require('../../utils/tab-router').open(2, wx)
+  },
+
+  validateHeightWeightFields: function (form) {
+    var height = Number(form.height), weight = Number(form.weight)
+    var heightError = !isFinite(height) || height < 100 || height > 250 ? '请输入 100–250cm 的有效身高' : ''
+    var weightError = !isFinite(weight) || weight < 30 || weight > 350 ? '请输入 30–350kg 的有效体重' : ''
+    this.setData({ heightError: heightError, weightError: weightError })
+    return !heightError && !weightError
+  },
+
   onNumberInput: function (event) {
     var field = event.currentTarget.dataset.field
     var patch = {}
     patch['form.' + field] = event.detail.value
+    if (field === 'height') patch.heightError = ''
+    if (field === 'weight') patch.weightError = ''
     this.setData(patch)
+  },
+
+  onNumberBlur: function (event) {
+    var field = event.currentTarget.dataset.field
+    var form = this.data.form
+    if (field === 'height') {
+      var h = Number(form.height)
+      this.setData({ heightError: !isFinite(h) || h < 100 || h > 250 ? '请输入 100–250cm 的有效身高' : '' })
+    } else if (field === 'weight') {
+      var w = Number(form.weight)
+      this.setData({ weightError: !isFinite(w) || w < 30 || w > 350 ? '请输入 30–350kg 的有效体重' : '' })
+    }
   },
 
   onNext: function () {
@@ -206,6 +232,7 @@ Page({
       var safetyError = validateSafetySelection(this.data)
       this.setData({ screeningError: safetyError })
       if (safetyError) return
+      if (!this.validateHeightWeightFields(this.data.form)) return
     }
     var result = validateAssessmentForm(this.data.form)
     if (!result.valid) {
@@ -257,12 +284,22 @@ Page({
   },
 
   onReset: function () {
-    this.setData({
-      screeningAge: '', screeningRisk: '', screeningError: '',
-      currentStep: 0,
-      form: copyDefaultForm(),
-      trainingDays: [2, 3, 4],
-      postureOptions: buildPostureOptions([])
+    var page = this
+    wx.showModal({
+      title: '清空并恢复示例数据？',
+      content: '当前已填写的身高、体重与体态选择都会重置为示例值，确定继续吗？',
+      confirmText: '恢复示例',
+      cancelText: '先不恢复',
+      success: function (res) {
+        if (!res.confirm) return
+        page.setData({
+          screeningAge: '', screeningRisk: '', screeningError: '', heightError: '', weightError: '',
+          currentStep: 0,
+          form: copyDefaultForm(),
+          trainingDays: [2, 3, 4],
+          postureOptions: buildPostureOptions([])
+        })
+      }
     })
   },
 
@@ -273,6 +310,7 @@ Page({
 
     var validation = validateAssessmentForm(this.data.form)
     if (!validation.valid) {
+      this.validateHeightWeightFields(this.data.form)
       wx.showToast({ title: validation.message, icon: 'none' })
       return
     }

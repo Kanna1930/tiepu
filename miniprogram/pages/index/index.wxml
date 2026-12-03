@@ -10,6 +10,12 @@
       <button class="home-training-action" bindtap="onTrainingEntry" disabled="{{busy || confirming || consentVisible || privacyVisible}}">{{trainingEntry.activeWorkout ? '继续' : trainingEntry.planComplete ? '查看' : '开练'}}</button>
     </view>
   </view>
+  <view wx:else class="bezel-tray">
+    <view class="bezel-well home-training-entry">
+      <view class="home-training-copy"><view class="home-training-title">制定你的 4 周训练计划</view><view class="home-training-note">3 分钟本地评估，按器械与体态生成专属课表</view></view>
+      <button class="home-training-action" bindtap="onOpenAssessment" disabled="{{busy || confirming || consentVisible || privacyVisible}}">去制定</button>
+    </view>
+  </view>
   <view wx:if="{{trainingEntryError || trainingEntry.errorText}}" class="home-training-note" role="alert">{{trainingEntryError || trainingEntry.errorText}}<button class="home-training-action" bindtap="onTrainingHistory">查看训练记录</button></view>
 
   <view class="bezel-tray">

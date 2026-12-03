@@ -85,7 +85,19 @@ const programmes = [
     ['腿 B（肌肥大）', ['hack_squat_machine', 'hip_thrust_machine', 'leg_curl_machine', 'bulgarian_split_squat']]
   ] }
 ]
-function list() { const routines = journal.read().routines; return programmes.map(p => ({ id: p.id, title: p.title, description: p.description, installed: p.days.every((_, i) => routines.some(r => r.programmeId === p.id && r.programmeDay === i)) })) }
+function list() {
+  const routines = journal.read().routines
+  return programmes.map(p => ({
+    id: p.id,
+    title: p.title,
+    description: p.description,
+    installed: p.days.every((_, i) => routines.some(r => r.programmeId === p.id && r.programmeDay === i)),
+    previewDays: p.days.map(([dayTitle, ids]) => ({
+      title: dayTitle,
+      exercises: ids.map(id => (taxonomy.getExerciseById(id) || {}).name || id).join('、')
+    }))
+  }))
+}
 function buildEntry(id, options = {}) {
   const ex = taxonomy.getExerciseById(id), teaching = media.teaching(id)
   if (!ex) throw Error('模板动作不可用，尚未加入课表。')

@@ -42,5 +42,10 @@ Page({
   onToggleStep: function (event) { var index = Number(event.detail && event.detail.index !== undefined ? event.detail.index : event.currentTarget.dataset.index)
     if (Number.isInteger(index) && this.data.teachingSteps[index]) this.setData({ expandedStepIndex: index }) },
   onAnatomicalUnavailable: function () {},
+  onPreviewPoster: function () {
+    if (this.data.purchasedPoster && typeof wx !== 'undefined' && wx.previewImage) {
+      wx.previewImage({ current: this.data.purchasedPoster, urls: [this.data.purchasedPoster] })
+    }
+  },
   onBackToLibrary: function () { require('../../utils/tab-router').open(2, wx) }
 })

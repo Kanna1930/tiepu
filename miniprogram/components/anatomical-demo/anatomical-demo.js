@@ -50,6 +50,11 @@ Component({
       this.setData({ stopped: stopped, src: '', loading: false })
       if (!stopped) this.load()
     },
+    onPreview: function () {
+      if (this.data.src && typeof wx !== 'undefined' && wx.previewImage) {
+        wx.previewImage({ current: this.data.src, urls: [this.data.src] })
+      }
+    },
     onRetry: function () { purchased.invalidate(this.data.asset); this.setData({ stopped: false }); return this.load() },
     onError: function (event) {
       if (!this._attached || this._hidden || this.data.stopped || !this.data.src) return

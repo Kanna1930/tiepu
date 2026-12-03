@@ -35,25 +35,28 @@
       <view role="button" class="mine-row" bindtap="onSwitchMode">
         <view class="mine-row-copy">
           <view class="mine-row-title">训练模式</view>
-          <view class="mine-row-sub">{{experienceMode === 'B' ? '进阶训练 · 专注记录' : '新手引导 · 边学边练'}}</view>
+          <view class="mine-row-sub">{{experienceMode === 'B' ? '进阶训练 · 含自主排课、18 套课表与动作趋势' : '新手引导 · 边学边练（进阶含自主排课与趋势）'}}</view>
         </view>
         <view class="mine-row-badge is-accent">切换 ›</view>
       </view>
       <view role="button" class="mine-row" bindtap="onTrainingHistory">
         <view class="mine-row-copy">
-          <view class="mine-row-title">训练记录与备份</view>
+          <view class="mine-row-title">训练记录同步</view>
           <view class="mine-row-sub">{{trainingSyncText}}</view>
         </view>
         <view class="mine-row-action">查看 ›</view>
       </view>
-      <view wx:if="{{loggedIn}}" role="button" class="mine-row {{verifyingBackup || busy ? 'is-disabled' : ''}}" bindtap="onVerifyBackup">
+      <view role="button" class="mine-row {{verifyingBackup || busy ? 'is-disabled' : ''}}" bindtap="{{loggedIn ? 'onVerifyBackup' : 'onLoginPrompt'}}">
         <view class="mine-row-copy">
-          <view class="mine-row-title">备份并核验计划</view>
+          <view class="mine-row-title">训练计划备份</view>
           <view class="mine-row-sub" role="status">{{backupText}}</view>
         </view>
-        <view class="mine-row-badge is-accent">{{verifyingBackup ? '核验中…' : '核验'}}</view>
+        <view class="mine-row-badge is-accent">{{!loggedIn ? '去登录' : verifyingBackup ? '备份中…' : '立即备份'}}</view>
       </view>
-      <view wx:if="{{loggedIn && syncText}}" class="mine-sync-banner {{syncError ? 'is-error' : ''}}" role="status">{{syncText}}</view>
+      <view wx:if="{{loggedIn && syncText}}" class="mine-sync-banner {{syncError ? 'is-error' : ''}}" role="status">
+        <text>{{syncText}}</text>
+        <text wx:if="{{syncError}}" role="button" class="mine-retry-link" bindtap="onVerifyBackup"> · 重试</text>
+      </view>
     </view>
   </view>
 

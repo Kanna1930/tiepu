@@ -10,6 +10,7 @@ function planHeader(plan) {
 const { safeGet } = require('../../utils/storage')
 const profileSync = require('../../utils/profile-sync')
 const training = require('../../utils/training-progress')
+const trainingPlan = require('../../utils/training-plan')
 const purchased = require('../../utils/purchased-media')
 const motion = require('../../utils/tab-motion')
 const tabWork = require('../../utils/tab-work')
@@ -45,7 +46,9 @@ require('../../utils/tab-panel-definition').register('plan', typeof Page === 'fu
     loadingHeader: null,
     weekTabs: [],
     activeWeek: null,
-    activeWeekIndex: 0
+    activeWeekIndex: 0,
+    nextWeekIndex: -1,
+    nextSessionIndex: -1
   },
 
   onShow() {
@@ -117,22 +120,34 @@ require('../../utils/tab-panel-definition').register('plan', typeof Page === 'fu
     if (this._progressScope && this._progressScope !== scope) {
       const timer = this.selectComponent && this.selectComponent('#rest-timer')
       if (timer) timer.stop()
+      this._userSelectedWeekSession = false
       this.setData({ resting: false, restRemaining: 0, restExerciseKey: '', restSetIndex: -1,
         feedbackPulse: 0, latestLabel: '', latestMuscles: [] })
     }
     this._progressScope = scope
+    let nextLoc = null
+    try { nextLoc = plan ? trainingPlan.nextLocation() : null } catch (_) {}
+    const validNext = Boolean(nextLoc && plan && Array.isArray(plan.weeklySchedule) &&
+      plan.weeklySchedule[nextLoc.weekIndex] && Array.isArray(plan.weeklySchedule[nextLoc.weekIndex].sessions) &&
+      plan.weeklySchedule[nextLoc.weekIndex].sessions[nextLoc.sessionIndex])
+    const nextWeekIndex = validNext ? nextLoc.weekIndex : -1
+    const nextSessionIndex = validNext ? nextLoc.sessionIndex : -1
+    const weekIndex = !this._userSelectedWeekSession && validNext ? nextWeekIndex : this.data.activeWeekIndex
+    const sessionIndex = !this._userSelectedWeekSession && validNext ? nextSessionIndex : this.data.activeSessionIndex
     const progress = training.loadProgress(plan)
     // Compare source state, not object identity: wx storage may return a clone.
     // Changes in account/date, prescriptions, selections and checked sets count.
-    const signature = JSON.stringify([scope, version === null ? plan : version, progress, this.data.activeWeekIndex, this.data.activeSessionIndex, this.data.latestMuscles])
+    const signature = JSON.stringify([scope, version === null ? plan : version, progress, weekIndex, sessionIndex, nextWeekIndex, nextSessionIndex, this.data.latestMuscles])
     if (this._viewSignature === signature) return this.loadTeachingPosters()
     this._viewSignature = signature
-    const view = buildPlanView(plan, this.data.activeWeekIndex, progress, this.data.activeSessionIndex, this.data.latestMuscles)
-    this.setData({ plan: planHeader(plan), planLoading: false, loadingHeader: null, today: training.todayKey(), ...view })
+    const view = buildPlanView(plan, weekIndex, progress, sessionIndex, this.data.latestMuscles)
+    this.setData({ plan: planHeader(plan), planLoading: false, loadingHeader: null, today: training.todayKey(),
+      nextWeekIndex, nextSessionIndex, ...view })
     this.loadTeachingPosters()
   },
 
   onSelectWeek(event) {
+    this._userSelectedWeekSession = true
     const activeWeekIndex = Number(event.currentTarget.dataset.index)
     this.setData({ expandedTeachingKey: '', feedbackPulse: 0, latestLabel: '', latestMuscles: [],
       ...buildPlanView(this._plan, activeWeekIndex, training.loadProgress(this._plan), 0) })
@@ -140,6 +155,7 @@ require('../../utils/tab-panel-definition').register('plan', typeof Page === 'fu
   },
 
   onSelectSession(event) {
+    this._userSelectedWeekSession = true
     const index = Number(event.currentTarget.dataset.index)
     if (!Number.isInteger(index) || !this.data.activeWeek || !this.data.activeWeek.sessions[index]) return
     this.setData({ expandedTeachingKey: '', feedbackPulse: 0, latestLabel: '', latestMuscles: [],
@@ -198,9 +214,19 @@ require('../../utils/tab-panel-definition').register('plan', typeof Page === 'fu
     else if (exercise && exercise.teaching) wx.navigateTo({ url: '/pages/detail/detail?id=' + encodeURIComponent(exercise.teaching.id) })
   },
   onStartAssessment() {
-    const timer = this.selectComponent && this.selectComponent('#rest-timer')
-    if (this.data.resting && timer) try { timer.stop() } catch (_) {}
-    wx.navigateTo({ url: '/pages/assessment/assessment' })
+    const open = () => {
+      const timer = this.selectComponent && this.selectComponent('#rest-timer')
+      if (this.data.resting && timer) try { timer.stop() } catch (_) {}
+      wx.navigateTo({ url: '/pages/assessment/assessment' })
+    }
+    if (!this.data.hasPlan) return open()
+    wx.showModal({
+      title: '重新评估并生成计划？',
+      content: '重新评估后将用新计划替换当前 4 周计划，旧计划会留在本机备份中。',
+      confirmText: '继续重测',
+      cancelText: '先不改',
+      success: res => { if (res.confirm) open() }
+    })
   },
   onStartWorkout() {
     const timer = this.selectComponent && this.selectComponent('#rest-timer')

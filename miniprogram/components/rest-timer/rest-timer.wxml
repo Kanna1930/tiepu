@@ -1,5 +1,6 @@
 <view wx:if="{{visible && !hideBar}}" class="rest-timer" style="bottom:calc({{bottomInset}}px + env(safe-area-inset-bottom));" role="status">
   <view class="timer-badge">{{remaining}}s</view>
   <view class="timer-copy"><view class="timer-title">组间休息 · 可直接记下一组</view><view class="timer-label">{{label}}</view></view>
+  <button class="timer-extend" bindtap="extend" aria-label="延长休息15秒">+15s</button>
   <button class="timer-skip" bindtap="stop">跳过</button>
 </view>

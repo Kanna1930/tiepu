@@ -22,6 +22,7 @@
       <button class="choice {{screeningRisk === 'restricted' ? 'choice--selected' : ''}}" data-field="screeningRisk" data-value="restricted" bindtap="onSafetySelect" aria-pressed="{{screeningRisk === 'restricted'}}">有其中一种情况</button>
     </view>
     <view wx:if="{{screeningError}}" class="screening-error" role="alert">{{screeningError}}</view>
+    <button wx:if="{{screeningError}}" class="screening-library-btn" bindtap="onOpenLibrary">先看动作图鉴与基础教学</button>
   </view>
   <view class="card form-card">
     <view class="section-title">身体数据</view>
@@ -32,11 +33,13 @@
     <view class="field-grid">
       <view class="field-block">
         <view class="field-label">身高（cm）</view>
-        <input class="number-input" type="digit" aria-label="身高，厘米" value="{{form.height}}" data-field="height" bindinput="onNumberInput" />
+        <input class="number-input" type="digit" placeholder="100–250" aria-label="身高，厘米" value="{{form.height}}" data-field="height" bindinput="onNumberInput" bindblur="onNumberBlur" />
+        <view wx:if="{{heightError}}" class="field-error" role="alert">{{heightError}}</view>
       </view>
       <view class="field-block">
         <view class="field-label">体重（kg）</view>
-        <input class="number-input" type="digit" aria-label="体重，千克" value="{{form.weight}}" data-field="weight" bindinput="onNumberInput" />
+        <input class="number-input" type="digit" placeholder="30–350" aria-label="体重，千克" value="{{form.weight}}" data-field="weight" bindinput="onNumberInput" bindblur="onNumberBlur" />
+        <view wx:if="{{weightError}}" class="field-error" role="alert">{{weightError}}</view>
       </view>
     </view>
   </view>

@@ -26,7 +26,8 @@
     </view>
     <view wx:if="{{specChanged}}" class="training-error" role="alert">课表已更新，原选择不会自动套用。<button class="training-link" bindtap="onReloadSpec">读取最新课表并重新确认</button></view>
     <view wx:if="{{suggestion.kind === 'stop'}}" class="training-feedback"><view class="training-note">上次训练记录了不适，确认已恢复后再开始。</view><button class="training-secondary" data-value="cleared" bindtap="onRecovery">已处理上次不适，确认当前适合训练</button></view>
-    <checkbox-group wx:if="{{!readinessAcknowledged || reconfirmRequired}}" bindchange="onPrepared"><label class="training-consent"><checkbox value="ready" checked="{{prepared}}" color="{{accentColor || '#E05219'}}" /><text>我已热身，确认当前状态适合训练</text></label></checkbox-group>
+    <checkbox-group wx:if="{{!readinessAcknowledged || reconfirmRequired}}" bindchange="onPrepared"><label class="training-consent"><checkbox value="ready" checked="{{prepared}}" color="{{accentColor || '#C94612'}}" /><text>我已热身，确认当前状态适合训练</text></label></checkbox-group>
+    <label class="training-consent"><switch checked="{{keepAwakePref}}" bindchange="onKeepAwakePref" color="{{accentColor || '#C94612'}}" /><text>训练中保持屏幕常亮（推荐在健身房开启）</text></label>
     <button class="button-primary" bindtap="onStart">开始训练</button>
   </block>
   <block wx:else>
@@ -60,7 +61,7 @@
       <view class="training-caption">热身组 {{summary.warmup}} · 整理活动 {{summary.cooldown}}{{summary.unknown ? ' · 未注明 ' + summary.unknown : ''}}</view>
       <view class="training-caption">已跳过 {{summary.skipped}} 组；跳过的填写值会保留，不计入完成、训练量或纪录。</view>
       <view wx:for="{{groupProgress}}" wx:key="id" wx:for-item="group" class="training-feedback" id="group-progress-{{group.id}}"><view class="section-title">{{group.names}}</view><view class="training-caption">完整完成 {{group.complete}} / {{group.total}} 轮 · 已处理 {{group.settled}} 轮 · 跳过 {{group.skipped}} 组。动作间 {{group.between}} 秒／轮间 {{group.roundRest}} 秒。</view><button class="training-link" data-id="{{group.id}}" bindtap="onGroupProgress" aria-expanded="{{showGroupId === group.id}}">{{showGroupId === group.id ? '收起各轮进度' : '查看各轮进度'}}</button><block wx:if="{{showGroupId === group.id}}"><view wx:for="{{group.rounds}}" wx:key="index" class="training-caption">第 {{item.index + 1}} 轮：完成 {{item.done}} / {{item.total}} 组，跳过 {{item.skipped}} 组{{item.settled ? ' · 已处理' : ' · 还有待记录'}}</view></block></view>
-      <label wx:if="{{mode === 'B' && workout.status === 'active'}}" class="training-consent"><switch checked="{{keepAwake}}" bindchange="onKeepAwake" color="{{accentColor || '#2563EB'}}" /><text>训练时保持屏幕常亮；离开页面后恢复。</text></label>
+      <label wx:if="{{workout.status === 'active'}}" class="training-consent"><switch checked="{{keepAwake}}" bindchange="onKeepAwake" color="{{accentColor || '#C94612'}}" /><text>训练时保持屏幕常亮；离开页面后恢复。</text></label>
     </block>
 
     <!-- Single-Set Zero-Keyboard Focus Mode -->
@@ -83,6 +84,7 @@
               <view class="focus-meta">目标 {{focusState.targetReps}}{{focusState.isSimpleSet ? (focusState.isWarmup ? ' · 热身无需选重量' : ' · 拉伸放松') : ' · ' + focusState.weightMeaningLabel}}{{focusState.swappedFrom ? ' · 替换自 ' + focusState.swappedFrom : ''}}</view>
             </view>
             <view class="focus-head-actions">
+              <view wx:if="{{focusState.isBarbell}}" role="button" class="micro-pill focus-teach-pill" bindtap="onOpenPlateCalc">配片</view>
               <view role="button" class="micro-pill focus-teach-pill" data-id="{{focusState.entryId}}" bindtap="onSwapExercise">换动作</view>
               <view wx:if="{{focusState.mediaId}}" role="button" class="micro-pill focus-teach-pill" bindtap="onToggleFocusDemo" aria-expanded="{{showFocusDemo}}">{{showFocusDemo ? '收起示范' : '看示范'}}</view>
             </view>
@@ -295,5 +297,5 @@
     <button wx:if="{{workout.status !== 'active'}}" class="training-secondary" bindtap="onEditHistory">{{editingHistory ? '结束纠错' : '纠正这次训练记录'}}</button><button wx:if="{{workout.status !== 'active'}}" class="training-secondary" bindtap="onHistory">全部训练记录与备份状态</button>
   </block>
   <view wx:if="{{!focusMode && workout.status === 'active' && next && !resting}}" class="training-next-bar"><view class="training-next-copy">下一组：{{nextName}} · 第 {{nextNumber}} 组</view><button class="training-link" bindtap="onJumpNext">前往记录</button></view>
-  <rest-timer id="rest-timer" bottom-inset="{{16}}" hide-bar="{{focusMode && workout && workout.status === 'active'}}" bindstatechange="onRest" bindfinish="onRestFinish" />
+  <rest-timer id="rest-timer" bottom-inset="{{16}}" hide-bar="{{false}}" bindstatechange="onRest" bindfinish="onRestFinish" />
 </view>

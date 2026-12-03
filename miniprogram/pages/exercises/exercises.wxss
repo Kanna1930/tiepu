@@ -1,5 +1,8 @@
 .machine-note { margin: 24rpx 0 32rpx; padding: 24rpx 28rpx; border-radius: var(--radius-control); background: var(--accent-soft); color: var(--text-body); font-size: 26rpx; line-height: 1.7; }
-.machine-search { min-height: 52px; padding: 20rpx 28rpx; border-radius: var(--radius-control); background: var(--control-bg); font-size: 28rpx; }
+.machine-search-wrap { position: relative; }
+.machine-search { min-height: 52px; padding: 20rpx 112rpx 20rpx 28rpx; border-radius: var(--radius-control); background: var(--control-bg); font-size: 28rpx; }
+.machine-search-clear { position: absolute; right: 6rpx; top: 4px; min-height: 44px; width: auto !important; margin: 0; padding: 0 18rpx; font-size: 24rpx; color: var(--text-accent); background: transparent; }
+.machine-search-clear::after { border: 0; }
 .machine-section { margin: 36rpx 0 12rpx; }
 .machine-section .section-title { margin-bottom: 0; }
 .machine-action { display: flex; align-items: center; gap: 24rpx; min-height: 120rpx; padding: 24rpx 0; border-bottom: 1rpx solid var(--line-soft); }

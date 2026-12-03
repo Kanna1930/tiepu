@@ -3,7 +3,8 @@
     <view class="mode-choice-content">
     <view class="mode-intro"><view class="page-title">按你的节奏开始</view><view class="body-text">选一个更适合你的界面。随时可以在「我的」中切换，训练记录始终共用。</view></view>
     <button class="mode-option" data-mode="A" bindtap="onChooseMode"><view class="mode-name">我是新手，带我开始</view><view class="mode-description">认识器械、学习动作、一步步跟练</view></button>
-    <button class="mode-option" data-mode="B" bindtap="onChooseMode"><view class="mode-name">我有经验，直接开练</view><view class="mode-description">自定义课表、重量记录、超级组</view></button>
+    <button class="mode-option" data-mode="B" bindtap="onChooseMode"><view class="mode-name">我有经验，直接开练</view><view class="mode-description">自定义课表、重量记录、进步趋势</view></button>
+    <button class="mode-skip" data-mode="A" bindtap="onChooseMode">先逛逛（默认新手引导）</button>
     <view class="mode-note">选择只影响界面与操作方式，不会自动提高训练强度。</view>
     </view>
   </scroll-view>

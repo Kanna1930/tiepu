@@ -38,7 +38,7 @@
     <view wx:if="{{planInfoExpanded && activeWeek.progressionNote}}" class="progression-note">{{activeWeek.progressionNote}}</view>
     <view class="session-choice-label">选择今天跟练的训练日</view>
     <scroll-view class="session-scroll" scroll-x enhanced show-scrollbar="{{false}}">
-      <view class="session-tabs"><button wx:for="{{activeWeek.sessions}}" wx:key="id" class="session-tab {{activeSessionIndex === index ? 'session-tab--active' : ''}}" aria-pressed="{{activeSessionIndex === index}}" data-index="{{index}}" bindtap="onSelectSession">训练日 {{item.day}}</button></view>
+      <view class="session-tabs"><button wx:for="{{activeWeek.sessions}}" wx:key="id" class="session-tab {{activeSessionIndex === index ? 'session-tab--active' : ''}}" aria-pressed="{{activeSessionIndex === index}}" data-index="{{index}}" bindtap="onSelectSession">训练日 {{item.day}}{{activeWeekIndex === nextWeekIndex && index === nextSessionIndex ? ' · 推荐' : ''}}</button></view>
     </scroll-view>
     <view class="card progress-card">
       <button class="muscle-map-toggle" bindtap="onToggleMuscleMap" aria-expanded="{{showMuscleMap}}"><text>已记录 {{muscleFeedback.completedSets}} / {{muscleFeedback.totalSets}} 组</text><text class="map-toggle-action">{{showMuscleMap ? '收起肌群图 −' : '查看肌群图 +'}}</text></button>

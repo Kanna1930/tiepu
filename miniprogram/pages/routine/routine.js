@@ -21,7 +21,7 @@ Page({
     const choices = taxonomy.EXERCISES.map(ex => ({ id: ex.id, name: ex.name }))
     const existing = this._id && journal.read().routines.find(row => row.id === this._id)
     if (this._id && !existing) { this.setData({ errorText: '课表不存在，请返回重新打开。' }); return }
-    this.setData({ choices, repsOptions: units.repsOptions, templates: options.templates ? templates.list() : [], title: existing ? existing.title : '', exercises: existing ? editList(existing.exercises) : [] })
+    this.setData({ isEditing: !!existing, choices, repsOptions: units.repsOptions, templates: options.templates ? templates.list() : [], title: existing ? existing.title : '', exercises: existing ? editList(existing.exercises) : [] })
   },
   onShow() { require('../../utils/experience-mode').applyPage(this) },
   onAdvanced(event) { const index = Number(event.currentTarget.dataset.index); if (this.data.exercises[index]) this.setData({ ['exercises[' + index + '].advancedOpen']: !this.data.exercises[index].advancedOpen }) },
@@ -135,5 +135,23 @@ Page({
       require('../../utils/training-sync').syncNow()
       wx.showToast({ title: '课表已保存在本机', icon: 'none' }); wx.navigateBack()
     } catch (error) { this.setData({ errorText: error.message }) }
+  },
+  onDelete() {
+    if (!this._id) return
+    wx.showModal({
+      title: '删除整份课表？',
+      content: '删除后不影响已完成的历史训练记录；确定删除这份课表吗？',
+      confirmText: '删除',
+      cancelText: '先保留',
+      success: res => {
+        if (!res.confirm) return
+        try {
+          this.guard()
+          journal.deleteRoutine(this._id)
+          require('../../utils/training-sync').syncNow()
+          wx.showToast({ title: '课表已删除', icon: 'none' }); wx.navigateBack()
+        } catch (error) { this.setData({ errorText: error.message }) }
+      }
+    })
   }
 })

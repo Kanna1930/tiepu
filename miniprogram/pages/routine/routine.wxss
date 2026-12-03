@@ -1,2 +1,3 @@
 @import "../../styles/training.wxss";
 .routine-group-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.routine-delete { width: 100% !important; margin-top: 20rpx; color: var(--state-red); background: var(--state-red-soft); border-color: transparent; }

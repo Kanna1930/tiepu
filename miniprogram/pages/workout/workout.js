@@ -14,6 +14,8 @@ const weightLimits = require('../../utils/exercise-weight-limits')
 const analytics = require('../../utils/training-analytics')
 const taxonomy = require('../../skills/lzheng-fitness/rules/exercise-taxonomy')
 const media = require('../../utils/plan-media')
+const storage = require('../../utils/storage')
+function keepAwakePrefKey(owner) { return 'KEEP_AWAKE_PREF_' + (owner || 'guest') }
 const EQUIPMENT_LABELS = { machine: '固定器械', pin_loaded_machine: '插销器械', plate_loaded_machine: '挂片器械', assisted_machine: '助力器械', barbell: '杠铃', dumbbell: '哑铃', cable: '绳索', bodyweight: '徒手', resistance_band: '弹力带', stability_ball: '瑞士球' }
 function findSwapCandidates(exerciseId, limit = 6) {
   const all = taxonomy.EXERCISES || []
@@ -248,6 +250,7 @@ function buildFocusState(displayWorkout, next, focusEntryId, focusRowId, summary
     repsHint: ex.repsMeaning === 'per_side' ? '（每侧）' : '',
     weightMeaningLabel: WEIGHT_MEANING_LABELS[ex.weightMeaning] || '显示／总重量 kg',
     cue: ex.cue || '', mediaId: ex.mediaId || '',
+    isBarbell: /杠铃|barbell/i.test(ex.name || '') || ex.equipment === 'barbell',
     setIndex, setTotal: ex.rows.length, setKindLabel: row.kindLabel,
     weight: row.weight, reps: row.reps, seconds: row.seconds, done: row.done, skipped: !!row.skipped,
     allSettled,
@@ -265,15 +268,27 @@ Page({
     recoveryOptions: [{ id: 'good', text: '恢复不错' }, { id: 'some', text: '有些疲劳' }, { id: 'poor', text: '影响今天训练' }, { id: 'discomfort', text: '有不适' }], feedbackTargets: [], feedbackTargetIndex: 0,
     weightEntry: '', weightTools: null, weightStepDraft: '', customStep: false, showWeightSettings: false, groupProgress: [], showGroupId: '',
     weightStepOptions: [...weightInput.steps.map(value => value + ' kg'), '自定义步进'],
-    expanded: '', infoEntry: '', showSessionOptions: false, detailed: false, keepAwake: false, resting: false, restRemaining: 0, saveText: '记录保存在本机', errorText: '', next: null, adjustmentPreview: [], nextName: '', nextNumber: 0 },
+    expanded: '', infoEntry: '', showSessionOptions: false, detailed: false, keepAwake: false, keepAwakePref: false, resting: false, restRemaining: 0, saveText: '记录保存在本机', errorText: '', next: null, adjustmentPreview: [], nextName: '', nextNumber: 0 },
   onLoad(options) {
-    this._owner = journal.owner(); this.setData({ mode: mode.applyPage(this).mode })
+    this._owner = journal.owner()
+    const keepAwakePref = storage.safeGet(keepAwakePrefKey(this._owner), false) === true
+    this.setData({ mode: mode.applyPage(this).mode, keepAwakePref })
     try {
-      if (options.id) { this._id = options.id; this.refresh(); return }
+      if (options.id) {
+        this._id = options.id; this.refresh()
+        if (keepAwakePref && this.data.workout && this.data.workout.status === 'active') {
+          this.setData({ keepAwake: true }); this.setScreenAwake(true)
+        }
+        return
+      }
       this._spec = options.repeat ? plans.fromHistory(options.repeat) : options.warmup ? plans.fromWarmup(options.warmup) : options.routine ? plans.fromRoutine(options.routine) : plans.fromPlan(Number(options.week || 0), Number(options.session || 0))
       const prep = this.refreshPreparation()
       const active = journal.active()
-      if (active) { this._id = active.id; this.refresh(); wx.showToast({ title: '先继续尚未结束的训练', icon: 'none' }); return }
+      if (active) {
+        this._id = active.id; this.refresh()
+        if (keepAwakePref) { this.setData({ keepAwake: true }); this.setScreenAwake(true) }
+        wx.showToast({ title: '先继续尚未结束的训练', icon: 'none' }); return
+      }
       const needsPrep = !prep.acknowledged || (prep.past && !prep.past.recovery) || (prep.suggestion && prep.suggestion.kind === 'stop') || (prep.adjustmentState && (prep.adjustmentState.canDecide || prep.adjustmentState.kind === 'stale')) || prep.specChanged
       if (!needsPrep) this.onStart()
     } catch (error) { this.setData({ errorText: error.message }) }
@@ -283,7 +298,21 @@ Page({
   onHide() { this.setScreenAwake(false) },
   onUnload() { this.setScreenAwake(false) },
   setScreenAwake(value) { if (typeof wx.setKeepScreenOn === 'function') wx.setKeepScreenOn({ keepScreenOn: value === true, fail: () => { if (value) this.setData({ keepAwake: false, errorText: '暂时无法保持屏幕常亮，可继续记录训练。' }) } }) },
-  onKeepAwake(event) { try { this.guard(); if (!this.data.workout || this.data.workout.status !== 'active') return; this.setData({ keepAwake: event.detail.value === true }); this.setScreenAwake(this.data.keepAwake) } catch (error) { this.fail(error) } },
+  onKeepAwakePref(event) {
+    const val = event.detail.value === true
+    storage.safeSet(keepAwakePrefKey(this._owner), val)
+    this.setData({ keepAwakePref: val })
+  },
+  onKeepAwake(event) {
+    try {
+      this.guard()
+      if (!this.data.workout || this.data.workout.status !== 'active') return
+      const val = event.detail.value === true
+      storage.safeSet(keepAwakePrefKey(this._owner), val)
+      this.setData({ keepAwake: val, keepAwakePref: val })
+      this.setScreenAwake(val)
+    } catch (error) { this.fail(error) }
+  },
   refreshPreparation(previous) {
     const past = previous || journal.finished()[0] || null
     const acknowledged = readiness.isAcknowledged()
@@ -308,7 +337,15 @@ Page({
       if (!current.restState) journal.importLegacyRest(this._id, rest.read(this._id))
       rest.clear(this._id)
       const saved = journal.readRest(this._id)
-      if (!saved) { this._restId = null; if (timer.data && timer.data.visible) timer.stop(); this.setData({ resting: false, restRemaining: 0 }); return }
+      if (!saved) {
+        const expired = Boolean(this._restId)
+        this._restId = null; if (timer.data && timer.data.visible) timer.stop(); this.setData({ resting: false, restRemaining: 0 })
+        if (expired) {
+          try { if (wx.vibrateLong) wx.vibrateLong({ fail: () => {} }) } catch (_) {}
+          if (wx.showToast) wx.showToast({ title: '休息已结束，可以开始下一组', icon: 'none' })
+        }
+        return
+      }
       if (this._restId === saved.id && timer.data && timer.data.visible && timer.deadline === saved.deadline) return
       this._restRow = saved.rowId; this._restId = saved.id
       this._restSavedSignature = JSON.stringify([saved.id, true, saved.deadline, saved.totalSeconds])
@@ -381,6 +418,7 @@ Page({
       const result = journal.start(journal.adjustedSpec(this._spec, previous))
       readiness.acknowledge()
       this._id = result.session.id; this.refresh(); this.setData({ readinessAcknowledged: true, reconfirmRequired: false, errorText: '' })
+      if (this.data.keepAwakePref) { this.setData({ keepAwake: true }); this.setScreenAwake(true) }
       sync.syncNow()
     } catch (error) {
       if (journal.owner() !== this._owner) this.setData({ workout: null, previous: null, specTitle: '', suggestion: null, next: null })
@@ -428,6 +466,10 @@ Page({
   onFocusModeToggle() { this.setData({ focusMode: !this.data.focusMode }, () => this.measureCapsuleTracks()) },
   onToggleFocusDemo() { this.setData({ showFocusDemo: !this.data.showFocusDemo }) },
   onToggleWarmupAdjust() { this.setData({ showWarmupAdjust: !this.data.showWarmupAdjust }, () => this.measureCapsuleTracks()) },
+  onOpenPlateCalc() {
+    const w = this.data.focusState && this.data.focusState.weight > 0 ? this.data.focusState.weight : ''
+    wx.navigateTo({ url: '/pages/training-tools/training-tools' + (w ? '?weight=' + encodeURIComponent(String(w)) : '') })
+  },
   onShowFocusWeight() { this.setData({ forceShowWeight: true, showWarmupAdjust: true }, () => this.measureCapsuleTracks()) },
   setWeightRange(entryId, maxWeight) {
     if (!entryId || !Number.isFinite(Number(maxWeight))) return

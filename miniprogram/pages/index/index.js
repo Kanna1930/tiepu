@@ -84,6 +84,7 @@ require('../../utils/tab-panel-definition').register('home', typeof Page === 'fu
     this.setData({ consentVisible: false, consent: false, consentError: '' })
     this.syncTabBar()
   },
+  onOpenAssessment: function () { wx.navigateTo({ url: '/pages/assessment/assessment' }) },
   onOpenLibrary: function () { require('../../utils/tab-router').open(2, wx) },
   onLensInfo: function () {
     var page = this
@@ -115,8 +116,16 @@ require('../../utils/tab-panel-definition').register('home', typeof Page === 'fu
     this._noSuggestion = false
     if (this.data.manualPick) this.setData({ manualPick: false })
     if (!getApp().globalData.authenticated) {
-      this.setData({ errorText: '请先到“我的”点击微信登录；未登录也可查看器械库。' })
-      require('../../utils/tab-router').open(3, wx)
+      this.setData({ errorText: '请先登录后使用拍照识别；未登录也可直接浏览器械库。' })
+      wx.showModal({
+        title: '登录后可使用拍照识别',
+        content: 'AI 识器械需要联网上传照片；未登录也可直接浏览器械库与动作图鉴。',
+        confirmText: '去登录',
+        cancelText: '先看看',
+        success: function (res) {
+          if (res.confirm) require('../../utils/tab-router').open(3, wx)
+        }
+      })
       return
     }
     if (!this.data.consent) {

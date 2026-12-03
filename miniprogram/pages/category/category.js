@@ -24,7 +24,7 @@ function equipmentMatches(type, item) { return type.id === 'all' || (type.source
 require('../../utils/tab-panel-definition').register('library', typeof Page === 'function' ? Page : null, {
   data: {
     categories: filters.categories, equipmentTypes: equipmentOptions,
-    selected: 'all', query: '', equipmentType: 'all', equipmentIndex: 0, equipmentTypeName: '全部器械', hasFilters: false, pageIndex: 0, pageCount: 1, matchedCount: 0,
+    selected: 'all', query: '', machineQuery: '', equipmentType: 'all', equipmentIndex: 0, equipmentTypeName: '全部器械', hasFilters: false, pageIndex: 0, pageCount: 1, matchedCount: 0,
     mode: 'exercise', machineCount: 0, machines: [], catalogLoading: false,
     items: [], visibleItems: [], exerciseCount: 0, syncText: ''
   },
@@ -39,7 +39,7 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
       // No full-catalog filtering, asset indexing or URL requests during motion.
       this._initPending = true
       var visible = this._exercises.slice(0, 24).map(function (item) {
-        return { id: item.id, name: item.name, equipmentLabel: item.equipmentLabel,
+        return { id: item.id, name: String(item.name || '').replace(/（[男女]性示范）$/, ''), equipmentLabel: item.equipmentLabel,
           targetMusclesText: (item.targetMuscles || []).join('、'), type: 'exercise',
           anatomicalSrc: '', posterReady: false, thumbnailLabel: '插画加载中' }
       })
@@ -106,6 +106,17 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
     this._searchTimer = setTimeout(() => { if (!this._unloaded && this._visible !== false) this.applyFilter(true) }, 200)
   },
   onClearSearch: function () { this.setData({ query: '' }); return this.applyFilter(true) },
+  onMachineSearch: function (event) {
+    var query = (event.detail.value || '').trim().toLowerCase(), machines = this.data.machines || []
+    var next = machines.map(function (item) {
+      return Object.assign({}, item, { hidden: Boolean(query && item.name.toLowerCase().indexOf(query) < 0) })
+    })
+    this.setData({ machineQuery: event.detail.value, machines: next })
+  },
+  onClearMachineSearch: function () {
+    var next = (this.data.machines || []).map(function (item) { return Object.assign({}, item, { hidden: false }) })
+    this.setData({ machineQuery: '', machines: next })
+  },
   onResetFilters: function () { this.setData({ selected: 'all', query: '', equipmentType: 'all' }); return this.applyFilter(true) },
   onSelectCategory: function (event) { if (!this.data.categories.some(function (x) { return x.id === event.currentTarget.dataset.id })) return
     this.setData({ selected: event.currentTarget.dataset.id }); this.applyFilter(true) },
@@ -148,7 +159,7 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
     var matchesList = all.filter(function (item) { return equipmentMatches(chosenType, item) })
     var count = Math.max(1, Math.ceil(matchesList.length / 24)), pageIndex = reset ? 0 : Math.min(data.pageIndex, count - 1)
     var visible = matchesList.slice(pageIndex * 24, (pageIndex + 1) * 24).map(function (item) {
-      return Object.assign({}, item, { type: 'exercise', targetMusclesText: (item.targetMuscles || []).join('、'),
+      return Object.assign({}, item, { name: String(item.name || '').replace(/（[男女]性示范）$/, ''), type: 'exercise', targetMusclesText: (item.targetMuscles || []).join('、'),
         anatomicalAsset: purchased.animation(item.id), anatomicalSrc: '', posterReady: false, copyArrival: copyArrival, thumbnailLabel: '插画加载中' })
     })
     var equipmentIndex = types.map(function (type) { return type.id }).indexOf(data.equipmentType)
@@ -233,7 +244,7 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
     if (['equipment', 'exercise'].indexOf(mode) < 0 || mode === this.data.mode) return
     var patch = { mode: mode }
     if (mode === 'equipment' && !this.data.machines.length) patch.machines = machines().map(function (item) {
-      return { id: item.id, name: item.name, actionCount: item.actionCount, initial: item.initial, thumbnail: '', posterReady: false, posterFailed: !item.asset }
+      return { id: item.id, name: item.name, actionCount: item.actionCount, initial: item.initial, thumbnail: '', posterReady: false, posterFailed: !item.asset, hidden: false }
     })
     this.setData(patch, () => this.refreshSkeleton())
     if (mode === 'equipment') {

@@ -131,4 +131,9 @@
 }
 .bw-save-btn:active { opacity: 0.85; }
 .simple-page.advanced-workspace { padding-top: 20rpx; }
+.programme-preview { margin: 14rpx 0 4rpx; padding: 14rpx 18rpx; border-radius: var(--radius-control); background: var(--slot-bg); border: 1rpx solid var(--line-soft); }
+.programme-preview-day { font-size: 22rpx; line-height: 1.55; color: var(--text-body); margin-bottom: 6rpx; }
+.programme-preview-day:last-child { margin-bottom: 0; }
+.programme-actions { display: flex; align-items: center; gap: 12rpx; margin-top: 14rpx; }
+.programme-actions .training-secondary { margin: 0; flex: 1; }
 @media (prefers-reduced-motion: reduce) { .seg-thumb, .barcode-bar { transition: none; } }

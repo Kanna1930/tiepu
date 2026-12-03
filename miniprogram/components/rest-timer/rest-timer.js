@@ -61,6 +61,15 @@ Component({
         this.triggerEvent('finish')
       }
     },
+    extend(seconds = 15) {
+      if (!this.data.visible || !this.deadline) return
+      const extra = Number(seconds) > 0 ? Math.min(120, Math.ceil(Number(seconds))) : 15
+      this.deadline = Math.min(Date.now() + 600 * 1000, this.deadline + extra * 1000)
+      const remaining = Math.max(1, Math.ceil((this.deadline - Date.now()) / 1000))
+      const totalSeconds = Math.max(this.data.totalSeconds, remaining)
+      this.setData({ remaining, totalSeconds, percent: remaining / totalSeconds * 100 })
+      this.emitState()
+    },
     stop() {
       this.clearTicker()
       this.deadline = null

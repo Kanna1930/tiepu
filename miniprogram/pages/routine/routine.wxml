@@ -22,4 +22,5 @@
   </view>
   <picker range="{{choices}}" range-key="name" bindchange="onAdd"><view class="training-secondary">添加动作</view></picker>
   <view wx:if="{{errorText}}" class="training-error" role="alert">{{errorText}}</view><button class="button-primary" bindtap="onSave">保存课表</button>
+  <button wx:if="{{isEditing}}" class="training-link routine-delete" bindtap="onDelete">删除整份课表</button>
 </view>
