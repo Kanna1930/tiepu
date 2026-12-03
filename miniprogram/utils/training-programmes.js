@@ -121,10 +121,8 @@ function buildEntry(id, options = {}) {
 function install(id) {
   const p = programmes.find(p => p.id === id); if (!p) throw Error('这套模板不存在，请重新选择。')
   const drafts = p.days.map(([title, ids], index) => {
-    const warmupIds = p.id === 'desk-reset' ? [] : warmupRoutines.recommendedWarmupsFor(ids)
-    const warmups = warmupIds.map(wId => buildEntry(wId, { kind: 'warmup' }))
     const works = ids.map(wId => buildEntry(wId, { kind: p.id === 'desk-reset' ? 'warmup' : 'work', sets: p.sets, reps: p.reps }))
-    return { title, programmeId: p.id, programmeDay: index, exercises: [...warmups, ...works] }
+    return { title, programmeId: p.id, programmeDay: index, exercises: works }
   })
   return journal.addRoutines(drafts)
 }

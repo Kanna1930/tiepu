@@ -77,7 +77,7 @@
   </view>
   <view class="quick-entries">
     <view role="button" class="quick-entry library-quick" bindtap="onOpenLibrary" aria-label="进入器械库搜索"><view class="quick-title">器械速查</view><text class="quick-copy">搜全部器械</text></view>
-    <navigator class="quick-entry warmup-entry" url="/pages/warmup/warmup"><view class="quick-title">热身专区</view><text class="quick-copy">练前 5 分钟</text></navigator>
+    <navigator class="quick-entry history-entry" url="/pages/history/history"><view class="quick-title">训练记录</view><text class="quick-copy">历史与备份</text></navigator>
     <navigator class="quick-entry assessment-entry" url="/pages/assessment/assessment"><view class="quick-title">制定计划</view><text class="quick-copy">4 周课表</text></navigator>
     <navigator class="quick-entry beginner-entry" url="/pages/beginner/beginner"><view class="quick-title">新手教学</view><text class="quick-copy">部位动作</text></navigator>
   </view>

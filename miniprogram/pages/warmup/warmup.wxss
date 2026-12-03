@@ -29,13 +29,19 @@
   font-size: 24rpx; color: var(--text-muted); line-height: 1.6;
 }
 .warmup-start-btn { margin-top: 22rpx; }
-.warmup-log-btn {
+.warmup-log-btn, .warmup-skip-btn {
   margin-top: 12rpx; min-height: 44px; padding: 10rpx 20rpx; border-radius: var(--radius-control);
   background: var(--slot-bg); border: 1rpx solid var(--line-soft);
   color: var(--text-body); font-size: 25rpx; font-weight: 600; line-height: 1.4;
   display: flex; align-items: center; justify-content: center;
 }
-.warmup-log-btn:active { opacity: 0.72; }
+.warmup-skip-btn { background: var(--accent-soft); border-color: transparent; color: var(--text-accent); font-weight: 700; }
+.warmup-log-btn:active, .warmup-skip-btn:active { opacity: 0.72; }
+.warmup-skip-link {
+  min-height: 44px; padding: 8rpx 20rpx; border-radius: 999rpx;
+  background: var(--accent-soft); color: var(--text-accent); font-size: 24rpx; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center;
+}
 .warmup-guide-tray { margin-bottom: 24rpx; }
 .warmup-guide-card { padding: 28rpx; display: flex; flex-direction: column; gap: 16rpx; }
 .warmup-guide-top { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; }

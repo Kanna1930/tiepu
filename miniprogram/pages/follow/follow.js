@@ -1,21 +1,54 @@
 const course = require('../../utils/tanchengyi-course')
 const training = require('../../utils/training-progress')
 const readiness = require('../../utils/training-readiness')
-const { safeGet } = require('../../utils/storage')
+const { safeGet, safeSet } = require('../../utils/storage')
 const { checkSafety } = require('../../skills/lzheng-fitness/engine/coaching')
+
+const FOLLOW_ORDER = ['push', 'pull', 'legs']
+function lastDoneKey() {
+  return 'FOLLOW_LAST_DONE_' + (safeGet('USER_OPENID', '') || 'local')
+}
+function dayTitleOf(id) {
+  const found = course.days().find(d => d.id === id)
+  return found ? found.title : id
+}
+
 Page({
   onReady() { require('../../utils/share').enable(this, 'follow') },
   onShareAppMessage() { return require('../../utils/share').friend(this, 'follow') },
   onShareTimeline() { return require('../../utils/share').timeline(this, 'follow') },
-  data: { days: [], activeDay: 'push', dayTitle: '', dayFocus: '', lessons: [], activeLesson: null,
+  data: { days: [], activeDay: 'push', recommendedDay: 'push', followBanner: '', dayTitle: '', dayFocus: '', lessons: [], activeLesson: null,
     today: '', completedDaySets: 0, totalDaySets: 0, dayComplete: false,
     trainingStarted: false, readyToTrain: false, readinessError: '', courseError: '', teachingExpanded: false,
     resting: false, restRemaining: 0, restTotal: 120, restExerciseKey: '', restSetIndex: -1 },
+  resolveRecommendation() {
+    const last = safeGet(lastDoneKey(), null)
+    const today = training.todayKey()
+    if (!last || !FOLLOW_ORDER.includes(last.day)) {
+      return {
+        recommendedDay: 'push',
+        bannerText: '首次跟练 · 今日推荐「推日」（按 推 → 拉 → 腿 顺序自由推进，不限星期）'
+      }
+    }
+    const nextDay = FOLLOW_ORDER[(FOLLOW_ORDER.indexOf(last.day) + 1) % FOLLOW_ORDER.length]
+    if (last.date === today) {
+      return {
+        recommendedDay: last.day,
+        bannerText: '今日已完成「' + dayTitleOf(last.day) + '」· 下次推荐「' + dayTitleOf(nextDay) + '」'
+      }
+    }
+    return {
+      recommendedDay: nextDay,
+      bannerText: '上次已完成「' + dayTitleOf(last.day) + '」（' + last.date + '）· 今日推荐「' + dayTitleOf(nextDay) + '」'
+    }
+  },
   onLoad(options = {}) {
     this._visible = true
     try { this._plan = course.trainingPlan() } catch (_) { this._plan = null }
-    this.setData({ days: course.days() })
-    this.selectDay(course.days().some(day => day.id === options.day) ? options.day : 'push')
+    const rec = this.resolveRecommendation()
+    this.setData({ days: course.days(), recommendedDay: rec.recommendedDay, followBanner: rec.bannerText })
+    const initial = course.days().some(day => day.id === options.day) ? options.day : rec.recommendedDay
+    this.selectDay(initial)
   },
   onShow() {
     this._visible = true; this.refreshTraining()
@@ -75,14 +108,17 @@ Page({
     })
     const selected = this.data.activeLesson && lessons.find(item => item.id === this.data.activeLesson.id)
     const done = lessons.reduce((sum, item) => sum + item.completedSets, 0), total = lessons.reduce((sum, item) => sum + item.totalSets, 0)
+    const dayComplete = total > 0 && done === total
     let safe = true
     try { checkSafety(safeGet('USER_PROFILE', {}) || {}) } catch (_) { safe = false }
     const autoStarted = !this.data.trainingStarted && readiness.isAcknowledged() && safe
     const trainingStarted = autoStarted ? true : this.data.trainingStarted
     const readyToTrain = autoStarted ? true : this.data.readyToTrain
+    const rec = this.resolveRecommendation()
     this.setData({ courseError: '', today: training.todayKey(), lessons,
+      recommendedDay: rec.recommendedDay, followBanner: rec.bannerText,
       activeLesson: selected || (autoStarted ? lessons.find(item => !item.completed) : null) || lessons[0],
-      completedDaySets: done, totalDaySets: total, dayComplete: total > 0 && done === total,
+      completedDaySets: done, totalDaySets: total, dayComplete,
       trainingStarted, readyToTrain })
   },
   onDay(event) {
@@ -126,6 +162,11 @@ Page({
       const result = setIndex === null ? training.completeSet(this._plan, lesson.location) : training.toggleSet(this._plan, lesson.location, setIndex)
       if (!result.success) { wx.showToast({ title: result.complete ? '今日该动作已完成' : '这一组保存失败，请重试', icon: 'none' }); return }
       this.refreshTraining(result.progress)
+      if (this.data.dayComplete) {
+        safeSet(lastDoneKey(), { day: this.data.activeDay, date: training.todayKey(), at: Date.now() })
+        const rec = this.resolveRecommendation()
+        this.setData({ recommendedDay: rec.recommendedDay, followBanner: rec.bannerText })
+      }
       if (!result.checked) {
         if (this.data.restExerciseKey === lesson.exerciseKey && this.data.restSetIndex === result.setIndex) this.stopRest()
         wx.showToast({ title: '已取消第 ' + (result.setIndex + 1) + ' 组', icon: 'none' }); return

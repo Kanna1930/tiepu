@@ -168,6 +168,37 @@ function toWorkoutSpec(id) {
   }
 }
 
+function recommendedFocusFor(exerciseIds) {
+  const counts = { chest: 0, back: 0, legs: 0, shoulders: 0, arms: 0 }
+  for (const id of (exerciseIds || [])) {
+    const ex = taxonomy.getExerciseById(id)
+    if (!ex) continue
+    for (const m of (ex.targetMuscles || [])) {
+      if (m === 'chest') counts.chest += 2
+      else if (m === 'lats' || m === 'upper_back') counts.back += 2
+      else if (m === 'quadriceps' || m === 'glutes' || m === 'hamstrings') counts.legs += 2
+      else if (m === 'shoulders' || m === 'front_deltoid' || m === 'side_deltoid' || m === 'rear_deltoid') counts.shoulders += 1
+      else if (m === 'biceps' || m === 'triceps') counts.arms += 1
+    }
+  }
+  const activeBuckets = ['chest', 'back', 'legs'].filter(k => counts[k] >= 2)
+  if (activeBuckets.length >= 2) return 'fullbody'
+  if (counts.chest >= counts.back && counts.chest >= counts.legs && counts.chest > 0) return 'chest'
+  if (counts.back >= counts.chest && counts.back >= counts.legs && counts.back > 0) return 'back'
+  if (counts.legs > 0) return 'legs'
+  if (counts.shoulders > 0) return 'shoulders'
+  if (counts.arms > 0) return 'arms'
+  return 'fullbody'
+}
+
+function buildPreWorkoutUrl({ workoutUrl, exerciseIds, title } = {}) {
+  const focus = recommendedFocusFor(exerciseIds)
+  let url = '/pages/warmup/warmup?focus=' + encodeURIComponent(focus)
+  if (workoutUrl) url += '&next=' + encodeURIComponent(workoutUrl)
+  if (title) url += '&title=' + encodeURIComponent(title)
+  return url
+}
+
 function recommendedWarmupsFor(exerciseIds) {
   const counts = { chest: 0, back: 0, legs: 0, shoulders: 0, arms: 0 }
   for (const id of (exerciseIds || [])) {
@@ -198,4 +229,4 @@ function recommendedWarmupsFor(exerciseIds) {
   return ['warmup_torso_twist', 'warmup_overhead_squat']
 }
 
-module.exports = { list, getById, toWorkoutSpec, recommendedWarmupsFor }
+module.exports = { list, getById, toWorkoutSpec, recommendedWarmupsFor, recommendedFocusFor, buildPreWorkoutUrl }

@@ -13,8 +13,19 @@
       <button data-choice="local" bindtap="onResolveConflict">用本机计划更新云端</button>
     </view>
     <view class="page-title" animation="{{tabContentAnimation}}">{{plan.planName}}</view>
-    <view class="plan-meta">{{plan.trainingModeLabel}} · 每周 {{plan.daysPerWeek}} 天 · 每次 {{plan.sessionDurationMinutes}} 分钟</view>
-    <button wx:if="{{activeWeek.sessions[activeSessionIndex]}}" class="button-primary" bindtap="onStartWorkout">开始／继续 · {{activeWeek.sessions[activeSessionIndex].name}}</button>
+    <view class="plan-meta">{{plan.trainingModeLabel}} · 每周 {{plan.daysPerWeek}} 练（不绑定固定星期） · 每次约 {{plan.sessionDurationMinutes}} 分钟</view>
+    <view wx:if="{{todayCard}}" class="plan-today-card">
+      <view class="plan-today-head">
+        <view class="plan-today-badge">{{todayCard.badge}}</view>
+        <text class="plan-today-count">{{todayCard.countText}}</text>
+      </view>
+      <view class="plan-today-title">{{todayCard.title}}</view>
+      <view wx:if="{{todayCard.focus}}" class="plan-today-focus">{{todayCard.focus}}</view>
+      <view class="plan-today-actions">
+        <button class="button-primary plan-today-btn" bindtap="onStartTodayWorkout">{{todayCard.actionText}}</button>
+        <button class="plan-warmup-entry" bindtap="onOpenWarmupZone">热身专区</button>
+      </view>
+    </view>
     <button class="plan-info-toggle" bindtap="onTogglePlanInfo" aria-expanded="{{planInfoExpanded}}"><text>计划说明与个性化安排</text><text>{{planInfoExpanded ? '−' : '+'}}</text></button>
     <view wx:if="{{planInfoExpanded}}" class="card plan-info">
       <view class="plan-source">{{approachText}}</view>
@@ -32,13 +43,13 @@
       <view wx:if="{{!plan.sources && plan.sourceUrl}}" class="plan-source source-url"><text selectable>{{plan.sourceUrl}}</text></view>
     </view>
     <scroll-view class="week-scroll" scroll-x enhanced show-scrollbar="{{false}}">
-      <view class="week-tabs"><button wx:for="{{weekTabs}}" wx:key="week" class="week-tab {{activeWeekIndex == index ? 'week-tab--active' : ''}}" aria-pressed="{{activeWeekIndex == index}}" data-index="{{index}}" bindtap="onSelectWeek"><view class="week-label">{{item.label}}</view><view class="week-focus">{{item.focus}}</view></button></view>
+      <view class="week-tabs"><button wx:for="{{weekTabs}}" wx:key="week" class="week-tab {{activeWeekIndex == index ? 'week-tab--active' : ''}} {{item.allDone ? 'week-tab--done' : ''}}" aria-pressed="{{activeWeekIndex == index}}" data-index="{{index}}" bindtap="onSelectWeek"><view class="week-label">{{item.label}}{{item.allDone ? ' ✓' : ''}}</view><view class="week-focus">{{item.doneCount}}/{{item.totalCount}} 练 · {{item.focus}}</view></button></view>
     </scroll-view>
     <view wx:if="{{planInfoExpanded}}" class="week-summary"><view class="section-title">第 {{activeWeek.week}} 周 · {{activeWeek.focus}}</view><view class="effort-chip">吃力程度参考 {{activeWeek.progression.rpe}} / 10</view></view>
     <view wx:if="{{planInfoExpanded && activeWeek.progressionNote}}" class="progression-note">{{activeWeek.progressionNote}}</view>
-    <view class="session-choice-label">选择今天跟练的训练日</view>
+    <view class="session-choice-label">按顺序自由开练（随时切换本周训练日）</view>
     <scroll-view class="session-scroll" scroll-x enhanced show-scrollbar="{{false}}">
-      <view class="session-tabs"><button wx:for="{{activeWeek.sessions}}" wx:key="id" class="session-tab {{activeSessionIndex === index ? 'session-tab--active' : ''}}" aria-pressed="{{activeSessionIndex === index}}" data-index="{{index}}" bindtap="onSelectSession">训练日 {{item.day}}{{activeWeekIndex === nextWeekIndex && index === nextSessionIndex ? ' · 推荐' : ''}}</button></view>
+      <view class="session-tabs"><button wx:for="{{activeWeek.sessions}}" wx:key="id" class="session-tab {{activeSessionIndex === index ? 'session-tab--active' : ''}} {{item.completed ? 'session-tab--done' : ''}}" aria-pressed="{{activeSessionIndex === index}}" data-index="{{index}}" bindtap="onSelectSession">第 {{item.day}} 练 · {{item.shortName}}{{item.completed ? ' ✓' : (activeWeekIndex === nextWeekIndex && index === nextSessionIndex ? ' · 今日' : '')}}</button></view>
     </scroll-view>
     <view class="card progress-card">
       <button class="muscle-map-toggle" bindtap="onToggleMuscleMap" aria-expanded="{{showMuscleMap}}"><text>已记录 {{muscleFeedback.completedSets}} / {{muscleFeedback.totalSets}} 组</text><text class="map-toggle-action">{{showMuscleMap ? '收起肌群图 −' : '查看肌群图 +'}}</text></button>
@@ -49,15 +60,16 @@
     <block wx:for="{{activeWeek.sessions}}" wx:key="id" wx:for-item="session" wx:for-index="sessionIndex">
     <view wx:if="{{activeSessionIndex === sessionIndex}}" class="card session-card">
       <view class="session-heading">
-        <view class="session-day">训练日 {{session.day}} · {{session.durationMinutes}} 分钟</view>
+        <view class="session-day">第 {{session.day}} 练 · 约 {{session.durationMinutes}} 分钟{{session.completed ? ' · 已完成' : ''}}</view>
         <view class="section-title session-title">{{session.name}}</view>
         <view class="session-focus">{{session.focus}}</view>
       </view>
-      <view wx:if="{{session.timeBreakdown}}" class="session-time">热身 {{session.timeBreakdown.warmupMinutes}} 分钟 · 主训 {{session.timeBreakdown.mainMinutes}} 分钟 · 整理 {{session.timeBreakdown.cooldownMinutes}} 分钟</view>
+      <view wx:if="{{session.timeBreakdown}}" class="session-time">主训 {{session.timeBreakdown.mainMinutes}} 分钟 · 整理 {{session.timeBreakdown.cooldownMinutes}} 分钟（开练前可选热身）</view>
+      <button class="plan-session-start" bindtap="onStartWorkout">按这天安排开练（可选热身）</button>
       <view wx:if="{{session.coachingNote}}" class="session-guidance">{{session.coachingNote}}</view>
       <view wx:if="{{planInfoExpanded && session.minimumVersion}}" class="session-guidance">{{session.minimumVersion.note}}</view>
-      <view wx:for="{{session.sections}}" wx:key="type" wx:for-item="section" wx:for-index="sectionIndex" class="phase-block">
-        <view class="phase-title"><text class="phase-dot phase-dot--{{section.type}}"></text>{{section.type === 'activation' ? '准备活动' : section.type === 'main' ? '正式训练' : '整理拉伸'}}</view>
+      <view wx:for="{{session.sections}}" wx:key="type" wx:for-item="section" wx:for-index="sectionIndex" wx:if="{{section.type !== 'activation'}}" class="phase-block">
+        <view class="phase-title"><text class="phase-dot phase-dot--{{section.type}}"></text>{{section.type === 'main' ? '正式训练' : '整理拉伸'}}</view>
         <view wx:for="{{section.exercises}}" wx:key="id" wx:for-item="exercise" wx:for-index="exerciseIndex" class="exercise-block">
           <view class="exercise-heading">
             <image wx:if="{{exercise.mediaId && teachingPosters[exercise.mediaId]}}" class="exercise-poster" src="{{teachingPosters[exercise.mediaId]}}" mode="aspectFit" lazy-load="{{true}}" data-id="{{exercise.mediaId}}" binderror="onPosterError" aria-label="{{exercise.name}}动作插画" />
@@ -109,6 +121,7 @@
     <view class="empty-icon" aria-hidden="true"><view class="empty-icon-line"></view><view class="empty-icon-line"></view><view class="empty-icon-line"></view></view><view class="page-title empty-title">还没有训练计划</view>
     <view class="body-text empty-copy">完成一次本地体态评估，即可生成四周训练课表。</view>
     <button class="button-primary" bindtap="onStartAssessment">开始体态评估</button>
+    <button class="plan-warmup-entry plan-empty-warmup" bindtap="onOpenWarmupZone">先去热身专区跟着做</button>
   </view>
   </view>
   <rest-timer id="rest-timer" bindstatechange="onRestState" bindfinish="onRestFinish" />

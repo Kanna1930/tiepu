@@ -38,16 +38,32 @@ require('../../utils/tab-panel-definition').register('advanced', typeof Page ===
         selectedDay: day.key, dayItems: day.items, ...(changedOwner ? { editingSchedule: false, scheduleDraft: [], section: 'train', showCalendar: false, showTemplates: false, showDistribution: false, showBodyWeight: false, weightDraftKg: '', showStatsHelp: false, showMore: false } : {}) })
     } catch (error) { this.setData({ activeWorkout: null, nextLocation: null, nextTitle: '', planComplete: false, heroSummary: '', progressLatest: null, bodyWeightSummary: null, activeMuscles: [], routines: [], recent: [], overview: null, weekStrip: [], recentBarcode: [], schedule: null, progressTrend: null, progressIndex: 0, programmeChoices: [], dayItems: [], selectedDay: '', scheduleDraft: [], editingSchedule: false, errorText: error.message }) }
   },
+  openRoutineWithWarmup(routineId) {
+    if (journal.active()) return entry.openCurrent()
+    const routine = journal.read().routines.find(r => r.id === routineId)
+    const workoutUrl = '/pages/workout/workout?routine=' + encodeURIComponent(routineId)
+    const isWarmupOnly = routine && Array.isArray(routine.exercises) && routine.exercises.length &&
+      routine.exercises.every(ex => ex.kind === 'warmup')
+    if (!routine || isWarmupOnly) return wx.navigateTo({ url: workoutUrl })
+    const warmupRoutines = require('../../utils/warmup-routines')
+    wx.navigateTo({
+      url: warmupRoutines.buildPreWorkoutUrl({
+        workoutUrl,
+        exerciseIds: (routine.exercises || []).map(ex => ex.id),
+        title: routine.title
+      })
+    })
+  },
   onResume() { try { const state = journal.read(), planned = schedule.read(state.routines, state.sessions)
     if (journal.active()) return entry.openCurrent()
-    if (planned.next) return wx.navigateTo({ url: '/pages/workout/workout?routine=' + planned.next.id })
+    if (planned.next) return this.openRoutineWithWarmup(planned.next.id)
     if (planned.mode !== 'manual') { this.setData({ section: 'plan' }); return }
     entry.openCurrent()
   } catch (error) { this.setData({ errorText: error.message }) } },
   onNext() { this.onResume() },
   onCreate() { wx.navigateTo({ url: '/pages/routine/routine' }) },
   onTemplate() { wx.navigateTo({ url: '/pages/routine/routine?templates=1' }) },
-  onRoutine(event) { wx.navigateTo({ url: '/pages/workout/workout?routine=' + event.currentTarget.dataset.id }) },
+  onRoutine(event) { this.openRoutineWithWarmup(event.currentTarget.dataset.id) },
   onEdit(event) { wx.navigateTo({ url: '/pages/routine/routine?id=' + event.currentTarget.dataset.id }) },
   onHistory() { wx.navigateTo({ url: '/pages/history/history' }) },
   onOpen(event) { wx.navigateTo({ url: '/pages/workout/workout?id=' + event.currentTarget.dataset.id }) },

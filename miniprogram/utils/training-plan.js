@@ -17,19 +17,36 @@ function fromPlan(weekIndex, sessionIndex) {
   if (!session) throw Error('课表已变化，请返回重新选择训练日。')
   return { title: session.name || '训练日 ' + (sessionIndex + 1),
     source: { type: 'plan', planId: plan.planId || 'legacy', weekIndex, sessionIndex, version: snapshot ? snapshot.updatedAt : 0, daySignature: daySignature(session) },
-    exercises: session.sections.flatMap(section => section.exercises.map(ex => {
+    exercises: session.sections.filter(section => section.type !== 'activation').flatMap(section => section.exercises.map(ex => {
       const teaching = media.teaching(ex.id)
       return { id: ex.id, name: ex.name, equipment: ex.equipment, weightMeaning: meaning(ex),
         sets: Math.min(20, Number(ex.prescription.sets) || 1), targetReps: ex.prescription.durationSeconds ? ex.prescription.durationSeconds + ' 秒' : String(ex.prescription.reps || '') + ' 次',
         restSeconds: section.type === 'main' ? Number(ex.prescription.restSeconds) || 90 : 30,
-        kind: section.type === 'main' ? 'work' : section.type === 'activation' ? 'warmup' : 'cooldown',
+        kind: section.type === 'main' ? 'work' : 'cooldown',
         mediaId: teaching ? teaching.id : '', cue: ex.coachingCue || ex.guidance && ex.guidance.effortNote || '', group: '' }
     })) }
 }
-function nextLocation(records) {
+function inlineDoneKey(plan) {
+  return 'PLAN_INLINE_DONE_' + journal.owner() + '_' + ((plan && plan.planId) || 'legacy')
+}
+function readInlineDone(plan) {
+  const raw = plan ? storage.safeGet(inlineDoneKey(plan), []) : []
+  return Array.isArray(raw) ? raw.filter(item => typeof item === 'string') : []
+}
+function markInlineSessionDone(plan, weekIndex, sessionIndex, done = true) {
+  if (!plan || !Number.isInteger(weekIndex) || !Number.isInteger(sessionIndex)) return []
+  const key = weekIndex + ':' + sessionIndex
+  const next = new Set(readInlineDone(plan))
+  if (done) next.add(key)
+  else next.delete(key)
+  const list = [...next]
+  storage.safeSet(inlineDoneKey(plan), list)
+  return list
+}
+function completedKeys(records) {
   const plan = storage.safeGet('CURRENT_USER_PLAN', null)
-  if (!plan || !Array.isArray(plan.weeklySchedule)) return null
-  const completed = new Set()
+  const completed = new Set(readInlineDone(plan))
+  if (!plan || !Array.isArray(plan.weeklySchedule)) return completed
   for (const item of records || journal.read().sessions) {
     const source = item.source
     if (item.status !== 'finished' || !source || source.type !== 'plan' || source.planId !== (plan.planId || 'legacy') ||
@@ -47,6 +64,12 @@ function nextLocation(records) {
     }
     completed.add(source.weekIndex + ':' + source.sessionIndex)
   }
+  return completed
+}
+function nextLocation(records) {
+  const plan = storage.safeGet('CURRENT_USER_PLAN', null)
+  if (!plan || !Array.isArray(plan.weeklySchedule)) return null
+  const completed = completedKeys(records)
   for (let weekIndex = 0; weekIndex < plan.weeklySchedule.length; weekIndex++) {
     const week = plan.weeklySchedule[weekIndex]
     if (!week || !Array.isArray(week.sessions)) continue
@@ -55,6 +78,26 @@ function nextLocation(records) {
     }
   }
   return null
+}
+function progressSummary(records) {
+  const plan = storage.safeGet('CURRENT_USER_PLAN', null)
+  if (!plan || !Array.isArray(plan.weeklySchedule)) return { completedCount: 0, totalCount: 0, completedKeys: [], nextLocation: null }
+  const completed = completedKeys(records)
+  let totalCount = 0
+  let completedCount = 0
+  let firstUnfinished = null
+  for (let weekIndex = 0; weekIndex < plan.weeklySchedule.length; weekIndex++) {
+    const week = plan.weeklySchedule[weekIndex]
+    if (!week || !Array.isArray(week.sessions)) continue
+    for (let sessionIndex = 0; sessionIndex < week.sessions.length; sessionIndex++) {
+      if (!week.sessions[sessionIndex]) continue
+      totalCount++
+      const k = weekIndex + ':' + sessionIndex
+      if (completed.has(k)) completedCount++
+      else if (!firstUnfinished) firstUnfinished = { weekIndex, sessionIndex }
+    }
+  }
+  return { completedCount, totalCount, completedKeys: [...completed], nextLocation: firstUnfinished }
 }
 function fromRoutine(id) {
   const routine = journal.read().routines.find(row => row.id === id)
@@ -85,4 +128,4 @@ function isCurrent(spec) {
     return source.type === 'repeat' ? spec.title === fresh.title && JSON.stringify(spec.exercises) === JSON.stringify(fresh.exercises) : JSON.stringify(source) === JSON.stringify(fresh.source)
   } catch (_) { return false }
 }
-module.exports = { fromPlan, nextLocation, fromRoutine, fromHistory, fromWarmup, meaning, isCurrent, refreshSpec }
+module.exports = { fromPlan, nextLocation, completedKeys, markInlineSessionDone, progressSummary, fromRoutine, fromHistory, fromWarmup, meaning, isCurrent, refreshSpec }

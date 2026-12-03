@@ -11,6 +11,9 @@ Page({
     selectedId: 'chest',
     selected: null,
     expandedId: '',
+    preWorkout: false,
+    nextUrl: '',
+    nextTitle: '',
     guideActive: false,
     guideIndex: 0,
     guideRemaining: 0,
@@ -21,16 +24,24 @@ Page({
     guideStepPct: 100,
     guideExercise: null
   },
-  onLoad(options) {
+  onLoad(options = {}) {
     mode.applyPage(this)
     const protocols = warmupRoutines.list()
     const requested = options && options.focus
+    let rawNext = ''
+    try { rawNext = options && options.next ? decodeURIComponent(options.next) : '' } catch (_) { rawNext = '' }
+    const nextUrl = /^\/pages\/[a-z0-9_-]+\/[a-z0-9_-]+/i.test(rawNext) ? rawNext : ''
+    let nextTitle = ''
+    try { nextTitle = options && options.title ? decodeURIComponent(options.title) : '' } catch (_) { nextTitle = '' }
     const initial = protocols.find(item => item.id === requested) || protocols[0] || null
     this.setData({
       protocols,
       selectedId: initial ? initial.id : '',
       selected: initial,
-      expandedId: initial && initial.exercises.length ? initial.exercises[0].id : ''
+      expandedId: initial && initial.exercises.length ? initial.exercises[0].id : '',
+      preWorkout: Boolean(nextUrl),
+      nextUrl,
+      nextTitle
     })
   },
   onShow() {
@@ -185,10 +196,25 @@ Page({
       guideExercise: null
     })
   },
+  onSkipToWorkout() {
+    this.onStopGuide()
+    if (this.data.nextUrl && typeof wx !== 'undefined') {
+      if (wx.redirectTo) wx.redirectTo({ url: this.data.nextUrl, fail: () => wx.navigateTo && wx.navigateTo({ url: this.data.nextUrl }) })
+      else if (wx.navigateTo) wx.navigateTo({ url: this.data.nextUrl })
+      return
+    }
+    if (typeof wx !== 'undefined' && wx.navigateBack) {
+      wx.navigateBack({ fail: () => require('../../utils/tab-router').open(1, wx) })
+    }
+  },
   onBackToTrain() {
+    if (this.data.nextUrl) {
+      this.onSkipToWorkout()
+      return
+    }
     this.onStopGuide()
     if (typeof wx !== 'undefined' && wx.navigateBack) {
-      wx.navigateBack({ fail: () => require('../../utils/tab-router').open(0, wx) })
+      wx.navigateBack({ fail: () => require('../../utils/tab-router').open(1, wx) })
     }
   },
   onSelectCategory(event) {

@@ -1,7 +1,7 @@
 <view class="page warmup-page simple-page">
   <view class="warmup-head">
-    <view class="page-title">热身专区</view>
-    <view class="warmup-sub">按今天练的部位选一套，开练前 5 分钟激活关节与目标肌群。</view>
+    <view class="page-title">{{preWorkout ? '开练前热身' : '热身专区'}}</view>
+    <view class="warmup-sub">{{preWorkout ? '即将开始：' + (nextTitle || '本次训练') + ' · 已自动匹配对应部位（可自由切换，也可直接跳过）' : '按今天练的部位选一套，开练前 5 分钟激活关节与目标肌群。'}}</view>
   </view>
 
   <scroll-view scroll-x show-scrollbar="{{false}}" class="warmup-tabs-scroll">
@@ -25,7 +25,7 @@
         <view class="warmup-title">{{selected.title}}已完成</view>
         <view class="warmup-why">关节与目标肌群已充分唤醒，可以直接进入正式训练，无需保存多余打卡记录。</view>
         <view class="warmup-guide-actions">
-          <view role="button" class="button-primary" bindtap="onBackToTrain">返回开始正式训练</view>
+          <view role="button" class="button-primary" bindtap="onBackToTrain">{{preWorkout ? '热身完成 · 开始正式训练 →' : '返回开始正式训练'}}</view>
           <view class="warmup-guide-secondary-row">
             <view role="button" class="micro-pill" bindtap="onStartGuide">再跟练一遍</view>
             <view role="button" class="micro-pill" bindtap="onStopGuide">回到热身列表</view>
@@ -50,7 +50,8 @@
           <button class="warmup-ctrl-btn" bindtap="onGuideNext">{{guideIndex + 1 >= selected.exerciseCount ? '完成热身' : '下一个'}}</button>
         </view>
         <view class="warmup-guide-exit">
-          <view role="button" class="training-link" bindtap="onStopGuide">结束热身</view>
+          <view wx:if="{{preWorkout}}" role="button" class="warmup-skip-link" bindtap="onSkipToWorkout">跳过剩余，直接开始训练 →</view>
+          <view wx:else role="button" class="training-link" bindtap="onStopGuide">结束热身</view>
         </view>
       </block>
     </view>
@@ -66,7 +67,8 @@
       <view class="warmup-subtitle">{{selected.subtitle}}</view>
       <view class="warmup-why">{{selected.why}}</view>
       <view role="button" class="button-primary warmup-start-btn" bindtap="onStartGuide">跟着做 · 自动倒计时（不记入训练）</view>
-      <view role="button" class="warmup-log-btn" bindtap="onStartWarmup">记入训练日志（按组打卡）</view>
+      <view wx:if="{{preWorkout}}" role="button" class="warmup-skip-btn" bindtap="onSkipToWorkout">跳过热身，直接开始训练 →</view>
+      <view wx:else role="button" class="warmup-log-btn" bindtap="onStartWarmup">记入训练日志（按组打卡）</view>
     </view>
   </view>
 

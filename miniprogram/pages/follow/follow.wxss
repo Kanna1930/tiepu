@@ -1,4 +1,9 @@
-.follow-intro { margin: 20rpx 0 32rpx; }
+.follow-intro { margin: 20rpx 0 18rpx; }
+.follow-recommend-banner {
+  padding: 16rpx 22rpx; margin-bottom: 20rpx; border-radius: var(--radius-control);
+  background: var(--accent-soft); color: var(--text-accent);
+  font-size: 25rpx; font-weight: 600; line-height: 1.5;
+}
 .follow-days { display: flex; gap: 12rpx; padding: 8rpx; border-radius: var(--radius-control); background: var(--control-bg); }
 .follow-day { flex: 1; width: auto !important; min-height: 48px; margin: 0; padding: 12rpx; background: transparent; color: var(--text-body); font-size: 28rpx; border-radius: var(--radius-control); line-height: 1.5; }
 .follow-day--active { background: var(--accent-soft); color: var(--text-accent); font-weight: 650; }

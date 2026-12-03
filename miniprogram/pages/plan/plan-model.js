@@ -39,16 +39,21 @@ function formatExercise(exercise) {
     vectorTeaching: null
   }
 }
-function buildPlanView(plan, weekIndex = 0, progress = {}, sessionIndex = 0, latestMuscles = []) {
+function shortSessionName(name, day) {
+  const raw = String(name || '').replace(/^(?:第\s*\d+\s*天|训练日\s*\d+)\s*[·:：\-\s]*/, '').trim()
+  if (!raw) return '第 ' + day + ' 练'
+  return raw.length > 8 ? raw.slice(0, 8) : raw
+}
+function buildPlanView(plan, weekIndex = 0, progress = {}, sessionIndex = 0, latestMuscles = [], completedKeyList = []) {
   if (!plan || !Array.isArray(plan.weeklySchedule) || !plan.weeklySchedule.length) {
     return { hasPlan: false, weekTabs: [], activeWeek: null, activeWeekIndex: 0,
       activeSessionIndex: 0, muscleFeedback: buildFeedback(null), approachText: '' }
   }
   const safeIndex = Math.max(0, Math.min(Math.floor(Number(weekIndex) || 0), plan.weeklySchedule.length - 1))
+  const completedSet = new Set(Array.isArray(completedKeyList) ? completedKeyList : [])
   const sourceWeek = plan.weeklySchedule[safeIndex]
-  const sessions = sourceWeek.sessions.map((session, i) => ({
-    ...session,
-    sections: session.sections.map((section, j) => ({
+  const sessions = sourceWeek.sessions.map((session, i) => {
+    const sections = session.sections.map((section, j) => ({
       ...section,
       exercises: section.exercises.map((exercise, k) => {
         const key = [safeIndex, i, j, k, exercise.id].join(':')
@@ -60,14 +65,31 @@ function buildPlanView(plan, weekIndex = 0, progress = {}, sessionIndex = 0, lat
         return { ...formatted, muscleFeedback: buildFeedback({ sections: [{ exercises: [formatted] }] }, exercise.targetMuscles) }
       })
     }))
-  }))
+    const formalSections = sections.filter(s => s.type !== 'activation')
+    const formalDone = formalSections.length > 0 && formalSections.every(s => s.exercises.every(ex => ex.completed))
+    return {
+      ...session,
+      shortName: shortSessionName(session.name, session.day),
+      completed: completedSet.has(safeIndex + ':' + i) || formalDone,
+      formalSections,
+      sections
+    }
+  })
   const activeSessionIndex = Math.max(0, Math.min(Math.floor(Number(sessionIndex) || 0), Math.max(0, sessions.length - 1)))
+  const current = sessions[activeSessionIndex]
   return {
     hasPlan: true, activeWeekIndex: safeIndex, activeSessionIndex,
     approachText: plainText(plan.approachNote),
-    weekTabs: plan.weeklySchedule.map(week => ({ week: week.week, label: '第 ' + week.week + ' 周', focus: week.focus })),
-    activeWeek: { ...sourceWeek, sessions },
-    muscleFeedback: buildFeedback(sessions[activeSessionIndex], latestMuscles)
+    weekTabs: plan.weeklySchedule.map((week, wIdx) => {
+      const list = Array.isArray(week.sessions) ? week.sessions : []
+      const doneCount = list.filter((s, sIdx) => {
+        if (completedSet.has(wIdx + ':' + sIdx)) return true
+        return wIdx === safeIndex && sessions[sIdx] && sessions[sIdx].completed
+      }).length
+      return { week: week.week, label: '第 ' + week.week + ' 周', focus: week.focus, doneCount, totalCount: list.length, allDone: list.length > 0 && doneCount >= list.length }
+    }),
+    activeWeek: { ...sourceWeek, sessions: sessions.map(({ formalSections, ...rest }) => rest) },
+    muscleFeedback: buildFeedback(current ? { sections: current.formalSections } : null, latestMuscles)
   }
 }
 function findExerciseAt(plan, location) {

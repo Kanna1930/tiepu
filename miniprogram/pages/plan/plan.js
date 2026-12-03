@@ -11,6 +11,8 @@ const { safeGet } = require('../../utils/storage')
 const profileSync = require('../../utils/profile-sync')
 const training = require('../../utils/training-progress')
 const trainingPlan = require('../../utils/training-plan')
+const journal = require('../../utils/training-store')
+const warmupRoutines = require('../../utils/warmup-routines')
 const purchased = require('../../utils/purchased-media')
 const motion = require('../../utils/tab-motion')
 const tabWork = require('../../utils/tab-work')
@@ -19,6 +21,45 @@ const {
   replaceExerciseAt,
   findExerciseAt
 } = require('./plan-model')
+
+function buildTodayCard(plan, prog, nextWeekIndex, nextSessionIndex, activeWorkout) {
+  if (!plan || !Array.isArray(plan.weeklySchedule) || !plan.weeklySchedule.length) return null
+  if (activeWorkout) {
+    const ids = (activeWorkout.exercises || []).map(ex => ex.exerciseId || ex.id).filter(Boolean)
+    return {
+      mode: 'active',
+      badge: '进行中 · 尚未结束',
+      countText: prog.completedCount + ' / ' + prog.totalCount + ' 练已完成',
+      title: activeWorkout.title || '继续本次训练',
+      focus: '点击继续记录未完成的动作与组数',
+      actionText: '继续未完成训练',
+      warmupFocus: warmupRoutines.recommendedFocusFor(ids)
+    }
+  }
+  const nextWeek = nextWeekIndex >= 0 ? plan.weeklySchedule[nextWeekIndex] : null
+  const nextSession = nextWeek && nextWeek.sessions ? nextWeek.sessions[nextSessionIndex] : null
+  if (nextSession) {
+    const mainIds = (nextSession.sections || []).filter(s => s.type !== 'activation').flatMap(s => (s.exercises || []).map(ex => ex.id))
+    return {
+      mode: 'next',
+      badge: '今日推荐 · 第 ' + (nextWeekIndex + 1) + ' 周 第 ' + (nextSessionIndex + 1) + ' 练',
+      countText: prog.completedCount + ' / ' + prog.totalCount + ' 练已完成',
+      title: nextSession.name,
+      focus: nextSession.focus || ('约 ' + (nextSession.durationMinutes || 45) + ' 分钟 · 按顺序自由开练'),
+      actionText: '开始今日训练',
+      warmupFocus: warmupRoutines.recommendedFocusFor(mainIds)
+    }
+  }
+  return {
+    mode: 'complete',
+    badge: '本轮 4 周已完成 ✓',
+    countText: prog.totalCount + ' / ' + prog.totalCount + ' 练全部打卡',
+    title: '已完成本轮全部计划',
+    focus: '可下方挑选任意一练巩固，或重新评估生成新一轮课表',
+    actionText: '重练第 1 周第 1 练',
+    warmupFocus: 'fullbody'
+  }
+}
 
 require('../../utils/tab-panel-definition').register('plan', typeof Page === 'function' ? Page : null, {
   data: {
@@ -48,7 +89,8 @@ require('../../utils/tab-panel-definition').register('plan', typeof Page === 'fu
     activeWeek: null,
     activeWeekIndex: 0,
     nextWeekIndex: -1,
-    nextSessionIndex: -1
+    nextSessionIndex: -1,
+    todayCard: null
   },
 
   onShow() {
@@ -125,8 +167,11 @@ require('../../utils/tab-panel-definition').register('plan', typeof Page === 'fu
         feedbackPulse: 0, latestLabel: '', latestMuscles: [] })
     }
     this._progressScope = scope
-    let nextLoc = null
-    try { nextLoc = plan ? trainingPlan.nextLocation() : null } catch (_) {}
+    let prog = { completedCount: 0, totalCount: 0, completedKeys: [], nextLocation: null }
+    try { if (plan) prog = trainingPlan.progressSummary() } catch (_) {}
+    let activeWorkout = null
+    try { activeWorkout = journal.active() } catch (_) {}
+    const nextLoc = prog.nextLocation
     const validNext = Boolean(nextLoc && plan && Array.isArray(plan.weeklySchedule) &&
       plan.weeklySchedule[nextLoc.weekIndex] && Array.isArray(plan.weeklySchedule[nextLoc.weekIndex].sessions) &&
       plan.weeklySchedule[nextLoc.weekIndex].sessions[nextLoc.sessionIndex])
@@ -136,21 +181,23 @@ require('../../utils/tab-panel-definition').register('plan', typeof Page === 'fu
     const sessionIndex = !this._userSelectedWeekSession && validNext ? nextSessionIndex : this.data.activeSessionIndex
     const progress = training.loadProgress(plan)
     // Compare source state, not object identity: wx storage may return a clone.
-    // Changes in account/date, prescriptions, selections and checked sets count.
-    const signature = JSON.stringify([scope, version === null ? plan : version, progress, weekIndex, sessionIndex, nextWeekIndex, nextSessionIndex, this.data.latestMuscles])
+    const signature = JSON.stringify([scope, version === null ? plan : version, progress, weekIndex, sessionIndex, nextWeekIndex, nextSessionIndex, prog.completedKeys, activeWorkout ? activeWorkout.id : '', this.data.latestMuscles])
     if (this._viewSignature === signature) return this.loadTeachingPosters()
     this._viewSignature = signature
-    const view = buildPlanView(plan, weekIndex, progress, sessionIndex, this.data.latestMuscles)
+    const view = buildPlanView(plan, weekIndex, progress, sessionIndex, this.data.latestMuscles, prog.completedKeys)
+    const todayCard = buildTodayCard(plan, prog, nextWeekIndex, nextSessionIndex, activeWorkout)
     this.setData({ plan: planHeader(plan), planLoading: false, loadingHeader: null, today: training.todayKey(),
-      nextWeekIndex, nextSessionIndex, ...view })
+      nextWeekIndex, nextSessionIndex, todayCard, ...view })
     this.loadTeachingPosters()
   },
 
   onSelectWeek(event) {
     this._userSelectedWeekSession = true
     const activeWeekIndex = Number(event.currentTarget.dataset.index)
+    let completedKeys = []
+    try { if (this._plan) completedKeys = trainingPlan.progressSummary().completedKeys } catch (_) {}
     this.setData({ expandedTeachingKey: '', feedbackPulse: 0, latestLabel: '', latestMuscles: [],
-      ...buildPlanView(this._plan, activeWeekIndex, training.loadProgress(this._plan), 0) })
+      ...buildPlanView(this._plan, activeWeekIndex, training.loadProgress(this._plan), 0, [], completedKeys) })
     this.loadTeachingPosters()
   },
 
@@ -158,8 +205,10 @@ require('../../utils/tab-panel-definition').register('plan', typeof Page === 'fu
     this._userSelectedWeekSession = true
     const index = Number(event.currentTarget.dataset.index)
     if (!Number.isInteger(index) || !this.data.activeWeek || !this.data.activeWeek.sessions[index]) return
+    let completedKeys = []
+    try { if (this._plan) completedKeys = trainingPlan.progressSummary().completedKeys } catch (_) {}
     this.setData({ expandedTeachingKey: '', feedbackPulse: 0, latestLabel: '', latestMuscles: [],
-      ...buildPlanView(this._plan, this.data.activeWeekIndex, training.loadProgress(this._plan), index) })
+      ...buildPlanView(this._plan, this.data.activeWeekIndex, training.loadProgress(this._plan), index, [], completedKeys) })
     this.loadTeachingPosters()
   },
   onTogglePlanInfo() { this.setData({ planInfoExpanded: !this.data.planInfoExpanded }) },
@@ -168,8 +217,9 @@ require('../../utils/tab-panel-definition').register('plan', typeof Page === 'fu
   loadTeachingPosters() {
     if (!this._visible || !this.data.activeWeek) return Promise.resolve()
     const session = this.data.activeWeek.sessions[this.data.activeSessionIndex]
-    const ids = [...new Set((session && session.sections || []).flatMap(section =>
-      section.exercises.map(exercise => exercise.mediaId).filter(Boolean)))]
+    const ids = [...new Set((session && session.sections || [])
+      .filter(section => section.type !== 'activation')
+      .flatMap(section => section.exercises.map(exercise => exercise.mediaId).filter(Boolean)))]
     const key = ids.join(',')
     if (this._posterLoading === this._posterToken && this._posterKey === key && this._posterPromise) return this._posterPromise
     const token = this._posterToken = (this._posterToken || 0) + 1
@@ -228,10 +278,36 @@ require('../../utils/tab-panel-definition').register('plan', typeof Page === 'fu
       success: res => { if (res.confirm) open() }
     })
   },
-  onStartWorkout() {
+  launchSessionWithWarmup(weekIndex, sessionIndex) {
     const timer = this.selectComponent && this.selectComponent('#rest-timer')
     if (this.data.resting && timer) try { timer.stop() } catch (_) {}
-    wx.navigateTo({ url: '/pages/workout/workout?week=' + this.data.activeWeekIndex + '&session=' + this.data.activeSessionIndex })
+    let activeWorkout = null
+    try { activeWorkout = journal.active() } catch (_) {}
+    if (activeWorkout) {
+      wx.navigateTo({ url: '/pages/workout/workout?id=' + encodeURIComponent(activeWorkout.id) })
+      return
+    }
+    const spec = trainingPlan.fromPlan(weekIndex, sessionIndex)
+    const workoutUrl = '/pages/workout/workout?week=' + weekIndex + '&session=' + sessionIndex
+    wx.navigateTo({
+      url: warmupRoutines.buildPreWorkoutUrl({
+        workoutUrl,
+        exerciseIds: spec.exercises.map(ex => ex.id),
+        title: spec.title
+      })
+    })
+  },
+  onOpenWarmupZone() {
+    const focus = (this.data.todayCard && this.data.todayCard.warmupFocus) || 'chest'
+    wx.navigateTo({ url: '/pages/warmup/warmup?focus=' + encodeURIComponent(focus) })
+  },
+  onStartTodayWorkout() {
+    const w = this.data.nextWeekIndex >= 0 ? this.data.nextWeekIndex : 0
+    const s = this.data.nextSessionIndex >= 0 ? this.data.nextSessionIndex : 0
+    this.launchSessionWithWarmup(w, s)
+  },
+  onStartWorkout() {
+    this.launchSessionWithWarmup(this.data.activeWeekIndex, this.data.activeSessionIndex)
   },
 
   onSubstitute(event) {
@@ -286,10 +362,12 @@ require('../../utils/tab-panel-definition').register('plan', typeof Page === 'fu
         this._plan = nextPlan
         const snapshot = profileSync.currentSnapshot()
         this._planVersion = snapshot.updatedAt + '/' + (snapshot.revision ?? 'local')
+        let completedKeys = []
+        try { completedKeys = trainingPlan.progressSummary().completedKeys } catch (_) {}
         this.setData({
           plan: planHeader(nextPlan),
           feedbackPulse: 0, latestLabel: '', latestMuscles: [],
-          ...buildPlanView(nextPlan, location.weekIndex, training.loadProgress(nextPlan), this.data.activeSessionIndex)
+          ...buildPlanView(nextPlan, location.weekIndex, training.loadProgress(nextPlan), this.data.activeSessionIndex, [], completedKeys)
         })
         this.loadTeachingPosters()
         profileSync.syncNow()
@@ -298,6 +376,25 @@ require('../../utils/tab-panel-definition').register('plan', typeof Page === 'fu
     })
   },
 
+  buildSessionStateWithProgress(weekIndex, progress, sessionIndex, muscles = []) {
+    const initial = buildPlanView(this._plan, weekIndex, progress, sessionIndex, muscles)
+    const targetSession = initial.activeWeek && initial.activeWeek.sessions[sessionIndex]
+    const formalSections = targetSession ? (targetSession.sections || []).filter(s => s.type !== 'activation') : []
+    const allFormalDone = formalSections.length > 0 && formalSections.every(s => (s.exercises || []).every(ex => ex.completed))
+    let prog = { completedCount: 0, totalCount: 0, completedKeys: [], nextLocation: null }
+    try {
+      trainingPlan.markInlineSessionDone(this._plan, weekIndex, sessionIndex, allFormalDone)
+      prog = trainingPlan.progressSummary()
+    } catch (_) {}
+    let activeWorkout = null
+    try { activeWorkout = journal.active() } catch (_) {}
+    const nextLoc = prog.nextLocation
+    const nextWeekIndex = nextLoc ? nextLoc.weekIndex : -1
+    const nextSessionIndex = nextLoc ? nextLoc.sessionIndex : -1
+    const view = buildPlanView(this._plan, weekIndex, progress, sessionIndex, muscles, prog.completedKeys)
+    const todayCard = buildTodayCard(this._plan, prog, nextWeekIndex, nextSessionIndex, activeWorkout)
+    return { ...view, nextWeekIndex, nextSessionIndex, todayCard }
+  },
   onCompleteSet(event) {
     this.changeSet(event)
   },
@@ -335,7 +432,7 @@ require('../../utils/tab-panel-definition').register('plan', typeof Page === 'fu
         try { if (timer) timer.stop() } catch (_) {}
         this.setData({ resting: false, restRemaining: 0, restExerciseKey: '', restSetIndex: -1 })
       }
-      this.setData({ ...buildPlanView(this._plan, location.weekIndex, result.progress, this.data.activeSessionIndex),
+      this.setData({ ...this.buildSessionStateWithProgress(location.weekIndex, result.progress, this.data.activeSessionIndex),
         feedbackPulse: 0, latestLabel: '', latestMuscles: [] })
       this._completingSet = false
       wx.showToast({ title: '已取消第 ' + (result.setIndex + 1) + ' 组', icon: 'none' })
@@ -345,7 +442,7 @@ require('../../utils/tab-panel-definition').register('plan', typeof Page === 'fu
     const restSeconds = Number.isFinite(requested) && requested > 0 ? Math.min(600, Math.ceil(requested)) : 60
     const muscles = result.exercise.targetMuscles || []
     this.setData({
-      ...buildPlanView(this._plan, location.weekIndex, result.progress, this.data.activeSessionIndex, muscles),
+      ...this.buildSessionStateWithProgress(location.weekIndex, result.progress, this.data.activeSessionIndex, muscles),
       resting: true, restRemaining: restSeconds, restTotal: restSeconds,
       restExerciseKey: training.exerciseKey(location, result.exercise),
       restSetIndex: result.setIndex,

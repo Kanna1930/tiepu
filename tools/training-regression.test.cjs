@@ -1176,10 +1176,12 @@ test('all eighteen programme packs are editable, idempotent, load-free and atomi
   assert.equal(j.read().routines.length, 47); assert.equal(programmes.list().every(p => p.installed), true)
   const routine = j.read().routines.find(r => r.programmeId === 'five-by-five')
   const purchased = h.load('miniprogram/utils/purchased-media.js')
-  assert.equal(routine.exercises[0].kind, 'warmup')
+  assert.equal(routine.exercises[0].kind, 'work')
   assert.match(routine.exercises[0].mediaId, /^ax_/)
   assert.equal(purchased.known(purchased.animation(routine.exercises[0].mediaId)), true)
-  assert.equal(routine.exercises.find(ex => ex.kind === 'work').sets, 5)
+  assert.equal(routine.exercises[0].sets, 5)
+  const desk = j.read().routines.find(r => r.programmeId === 'desk-reset')
+  assert.equal(desk.exercises[0].kind, 'warmup')
   const gvt = j.read().routines.find(r => r.programmeId === 'ten-sets-of-ten')
   assert.equal(gvt.exercises.find(ex => ex.kind === 'work').sets, 10)
   assert.ok(j.read().routines.some(r => r.programmeId === 'bands') && j.read().routines.some(r => r.programmeId === 'home-bw'))
@@ -1982,4 +1984,102 @@ test('routine-bridge resolves atlas IDs back to taxonomy IDs and appends exercis
   assert.equal(added.routine.exercises.length, 2)
   const dup = bridge.appendToRoutine(routine.id, { atlasId: 'ax_0577', name: '坐姿器械推胸' })
   assert.equal(dup.duplicate, true)
+})
+
+test('warmup-routines builds focus-matched pre-workout URLs and warmup gate skips or continues cleanly without creating sessions', () => {
+  const h = harness(), wr = h.load('miniprogram/utils/warmup-routines.js'), j = h.load('miniprogram/utils/training-store.js')
+  assert.equal(wr.recommendedFocusFor(['chest_press_machine', 'incline_dumbbell_press']), 'chest')
+  assert.equal(wr.recommendedFocusFor(['lat_pulldown_machine', 'seated_row_machine']), 'back')
+  assert.equal(wr.recommendedFocusFor(['leg_press_machine', 'leg_curl_machine']), 'legs')
+  assert.equal(wr.recommendedFocusFor(['chest_press_machine', 'lat_pulldown_machine', 'leg_press_machine']), 'fullbody')
+  const url = wr.buildPreWorkoutUrl({ workoutUrl: '/pages/workout/workout?week=0&session=1', exerciseIds: ['lat_pulldown_machine'], title: '背部训练日' })
+  assert.match(url, /^\/pages\/warmup\/warmup\?focus=back&next=/)
+
+  const redirects = []
+  h.wx.redirectTo = opts => redirects.push(opts.url)
+  h.load('miniprogram/pages/warmup/warmup.js')
+  const def = h.pages.get('miniprogram/pages/warmup/warmup.js')
+  const page = { ...def, data: clone(def.data), setData(patch) { Object.assign(this.data, clone(patch)) } }
+  try {
+    page.onLoad({ focus: 'back', next: encodeURIComponent('/pages/workout/workout?week=0&session=1'), title: encodeURIComponent('背部训练日') })
+    assert.equal(page.data.preWorkout, true)
+    assert.equal(page.data.selectedId, 'back')
+    assert.equal(page.data.nextTitle, '背部训练日')
+    page.onSkipToWorkout()
+    assert.equal(redirects.at(-1), '/pages/workout/workout?week=0&session=1')
+    page.onBackToTrain()
+    assert.equal(redirects.length, 2)
+    assert.equal(j.read().sessions.length, 0)
+  } finally {
+    page.onUnload()
+  }
+})
+
+test('training-plan strips activation warmups from formal sessions, tracks inline completion, and routes new launches via warmup gate', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), plans = h.load('miniprogram/utils/training-plan.js'), entry = h.load('miniprogram/utils/training-entry.js')
+  const planWithWarmup = stage3Plan()
+  planWithWarmup.weeklySchedule[0].sessions[0].sections.unshift({
+    type: 'activation',
+    exercises: [{ id: 'warmup_arm_circles', name: '手臂绕环', equipment: 'bodyweight', prescription: { sets: 1, reps: 10 }, targetMuscles: ['shoulders'] }]
+  })
+  h.storage.safeSet('CURRENT_USER_PLAN', planWithWarmup)
+  const specObj = plans.fromPlan(0, 0)
+  assert.equal(specObj.exercises.some(ex => ex.kind === 'warmup'), false)
+
+  assert.deepEqual(clone(plans.nextLocation()), { weekIndex: 0, sessionIndex: 0 })
+  plans.markInlineSessionDone(planWithWarmup, 0, 0, true)
+  const summary = plans.progressSummary()
+  assert.equal(summary.completedCount, 1)
+  assert.deepEqual(clone(plans.nextLocation()), { weekIndex: 0, sessionIndex: 1 })
+
+  const urls = []
+  h.wx.navigateTo = opts => urls.push(opts.url)
+  entry.openCurrent()
+  assert.match(urls.at(-1), /^\/pages\/warmup\/warmup\?/)
+  assert.match(decodeURIComponent(urls.at(-1)), /week=0&session=1/)
+
+  const active = j.start(plans.fromPlan(0, 1)).session
+  entry.openCurrent()
+  assert.equal(urls.at(-1), '/pages/workout/workout?id=' + active.id)
+})
+
+test('follow auto-rotates push -> pull -> legs -> push on next day and stays on completed day same-day per account', () => {
+  const h = harness(), training = h.load('miniprogram/utils/training-progress.js')
+  h.wx.getStorageSync = key => h.values.has(key) ? clone(h.values.get(key)) : undefined
+  h.wx.setStorageSync = (key, val) => { h.values.set(key, clone(val)) }
+  h.load('miniprogram/pages/follow/follow.js')
+  const def = h.pages.get('miniprogram/pages/follow/follow.js')
+  const mountFollow = () => ({ ...def, data: clone(def.data), selectComponent() { return null }, setData(patch) { Object.assign(this.data, clone(patch)) } })
+
+  const p1 = mountFollow()
+  p1.onLoad({})
+  assert.equal(p1.data.activeDay, 'push')
+  assert.equal(p1.data.recommendedDay, 'push')
+
+  // Simulate completing push today -> same-day stays on push, banner points to pull for next session.
+  h.storage.safeSet('FOLLOW_LAST_DONE_user-a', { day: 'push', date: training.todayKey(), at: Date.now() })
+  const p2 = mountFollow()
+  p2.onLoad({})
+  assert.equal(p2.data.activeDay, 'push')
+  assert.match(p2.data.followBanner, /下次推荐「拉日」/)
+
+  // Simulate completing push on an earlier date -> recommends and opens pull directly!
+  h.storage.safeSet('FOLLOW_LAST_DONE_user-a', { day: 'push', date: '2026-11-01', at: Date.now() - 86400000 })
+  const p3 = mountFollow()
+  p3.onLoad({})
+  assert.equal(p3.data.activeDay, 'pull')
+  assert.equal(p3.data.recommendedDay, 'pull')
+  assert.match(p3.data.followBanner, /今日推荐「拉日」/)
+
+  // Wrap legs -> push and isolate per account.
+  h.storage.safeSet('FOLLOW_LAST_DONE_user-a', { day: 'legs', date: '2026-11-02', at: Date.now() - 86400000 })
+  const p4 = mountFollow()
+  p4.onLoad({})
+  assert.equal(p4.data.activeDay, 'push')
+
+  h.setOwner('user-b')
+  const pb = mountFollow()
+  pb.onLoad({})
+  assert.equal(pb.data.activeDay, 'push')
+  assert.match(pb.data.followBanner, /首次跟练/)
 })
