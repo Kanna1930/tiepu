@@ -54,7 +54,7 @@
             bindtap="onToggleDemo"
             aria-expanded="{{expandedId === item.id}}"
           >{{expandedId === item.id ? '收起示范' : '看动图示范'}}</view>
-          <view role="button" class="micro-pill" data-media="{{item.mediaId}}" bindtap="onOpenDetail">动作要领 ›</view>
+          <view role="button" class="micro-pill" data-media="{{item.mediaId}}" bindtap="onOpenDetail">动作要领</view>
         </view>
         <view wx:if="{{expandedId === item.id && item.mediaId}}" class="warmup-demo-wrap">
           <anatomical-demo exercise-id="{{item.mediaId}}" embedded="{{true}}" />

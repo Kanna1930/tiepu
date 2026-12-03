@@ -6,7 +6,6 @@
 
   <view wx:if="{{trainingEntry.activeWorkout || trainingEntry.nextLocation || trainingEntry.planComplete}}" class="bezel-tray">
     <view class="bezel-well home-training-entry">
-      <view class="home-training-dot"></view>
       <view class="home-training-copy"><view class="home-training-title">{{trainingEntry.activeWorkout ? trainingEntry.activeWorkout.title : trainingEntry.nextTitle || '这一轮计划已完成'}}</view><view class="home-training-note">{{trainingEntry.activeWorkout ? '上次未结束，继续记录' : trainingEntry.planComplete ? '本轮计划已完成' : '下一次推荐训练'}}</view></view>
       <button class="home-training-action" bindtap="onTrainingEntry" disabled="{{busy || confirming || consentVisible || privacyVisible}}">{{trainingEntry.activeWorkout ? '继续' : trainingEntry.planComplete ? '查看' : '开练'}}</button>
     </view>
@@ -17,7 +16,7 @@
     <view class="bezel-well viewfinder {{busy ? 'is-scanning' : ''}} {{match ? 'has-match' : ''}} {{candidates.length ? 'has-candidates' : ''}}">
       <view class="vf-topbar">
         <view class="vf-badge">AI 识器械 · {{equipmentCount}} 种</view>
-        <view role="button" class="vf-album-link {{(busy || match || candidates.length || confirming) ? 'is-disabled' : ''}}" bindtap="onChoosePhoto">相册选图 ›</view>
+        <view role="button" class="vf-album-link {{(busy || match || candidates.length || confirming) ? 'is-disabled' : ''}}" bindtap="onChoosePhoto">相册选图</view>
       </view>
       <view class="vf-stage">
         <view class="vf-corner vf-tl"></view>

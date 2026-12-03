@@ -2,9 +2,9 @@
 .anatomy-embedded { margin: 20rpx 0 28rpx; }
 .anatomy-heading { display: flex; align-items: center; justify-content: space-between; font-size: 30rpx; font-weight: 600; }
 .anatomy-tag { color: var(--text-accent); font-size: 24rpx; padding: 6rpx 14rpx; background: var(--accent-soft); border-radius: var(--radius-control); }
-.anatomy-stage { display: flex; align-items: center; justify-content: center; margin-top: 20rpx; min-height: 360rpx; background: #FFFFFF; border-radius: var(--radius-control); overflow: hidden; }
+.anatomy-stage { display: flex; align-items: center; justify-content: center; margin-top: 20rpx; min-height: 360rpx; background: var(--media-stage-bg); border: 1rpx solid var(--line-soft); border-radius: var(--radius-control); overflow: hidden; }
 .anatomy-image { width: 360rpx; height: 360rpx; display: block; }
-.anatomy-placeholder { color: #525866; font-size: 25rpx; text-align: center; padding: 28rpx; line-height: 1.6; }
+.anatomy-placeholder { color: var(--text-muted); font-size: 25rpx; text-align: center; padding: 28rpx; line-height: 1.6; }
 .anatomy-note { color: var(--text-muted); font-size: 24rpx; line-height: 1.7; margin-top: 16rpx; }
 .anatomy-control { display: flex; align-items: center; justify-content: center; width: 100% !important; min-height: 48px; padding: 12rpx 20rpx; margin-top: 16rpx; font-size: 26rpx; color: var(--text-primary); background: var(--control-bg); border-radius: var(--radius-control); }
 .anatomy-control.is-disabled { color: var(--disabled-text); background: var(--disabled-bg); opacity: 1; }

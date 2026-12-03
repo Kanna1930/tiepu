@@ -7,7 +7,7 @@
 .seg-thumb {
   position: absolute; top: 6rpx; bottom: 6rpx; left: 6rpx;
   border-radius: 999rpx; background: var(--well-bg); border: 1rpx solid var(--line-soft);
-  box-shadow: 0 4rpx 12rpx rgba(18, 42, 78, 0.08);
+  box-shadow: var(--shadow-soft);
   transition: transform 240ms cubic-bezier(0.2, 0, 0, 1); pointer-events: none;
 }
 .seg-thumb--3 { width: calc((100% - 12rpx) / 3); }
@@ -58,19 +58,20 @@
 .barcode-wrap--progress { height: 160rpx; gap: 10rpx; }
 .barcode-col { flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
 .barcode-col:active .barcode-bar { opacity: 0.72; }
-.barcode-bar { width: 100%; border-radius: 999rpx; background: var(--slot-bg); transition: height 200ms ease; }
-.barcode-bar.is-active { background: var(--accent-orange); }
-.barcode-bar.is-peak { background: var(--lime-bg); }
+.barcode-bar { width: 100%; border-radius: 999rpx; background: var(--slot-bg); }
+.barcode-bar.is-active { background: var(--accent-soft); }
+.barcode-bar.is-peak { background: var(--accent-orange); }
 .barcode-caption { display: flex; justify-content: space-between; font-size: 21rpx; color: var(--text-muted); margin-top: 12rpx; font-variant-numeric: tabular-nums; }
 
-/* Holo PR Highlight */
+/* PR Highlight */
 .holo-card {
-  margin-bottom: 20rpx; padding: 3rpx; border-radius: var(--radius-tray);
-  background: linear-gradient(125deg, var(--lime-bg), var(--accent-orange), #38BDF8, var(--lime-bg));
-  box-shadow: var(--shadow-soft);
+  margin-bottom: 20rpx; padding: 0; border-radius: var(--radius-card);
+  background: var(--accent-soft);
+  border: 1rpx solid var(--accent-orange);
+  box-shadow: none;
 }
 .holo-inner {
-  padding: 24rpx 28rpx; border-radius: 37rpx; background: var(--well-bg);
+  padding: 24rpx 28rpx; border-radius: inherit; background: transparent;
 }
 .holo-row { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; width: 100%; text-align: left; }
 .holo-row:active { opacity: 0.8; }

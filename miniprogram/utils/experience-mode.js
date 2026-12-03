@@ -16,9 +16,9 @@ function systemTheme() {
 function appearance(mode, theme = systemTheme()) {
   const dark = theme === 'dark', professional = mode === 'B'
   return {
-    backgroundColor: dark ? '#09090B' : '#F4F5F7',
+    backgroundColor: professional ? (dark ? '#132238' : '#F3F7FF') : (dark ? '#17191C' : '#F6F4F1'),
     frontColor: dark ? '#ffffff' : '#000000',
-    accentColor: professional ? (dark ? '#C4F82A' : '#2563EB') : (dark ? '#F06A35' : '#E05219')
+    accentColor: professional ? (dark ? '#8CB9FF' : '#2563EB') : (dark ? '#F78343' : '#E05219')
   }
 }
 function applyChrome(mode = read().mode, theme = systemTheme()) {

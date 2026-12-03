@@ -56,7 +56,7 @@
   margin: 0 22rpx 18rpx; padding: 14rpx 18rpx; border-radius: 18rpx;
   background: var(--state-green-soft); color: var(--state-green); font-size: 22rpx; font-weight: 600; line-height: 1.5;
 }
-.mine-sync-banner.is-error { background: rgba(220, 38, 38, 0.10); color: var(--state-red); }
+.mine-sync-banner.is-error { background: var(--state-red-soft); color: var(--state-red); }
 
 .login-consent { display: flex; align-items: flex-start; margin: 28rpx 0; color: var(--text-body); font-size: 24rpx; line-height: 1.6; }
 .consent-check { flex-shrink: 0; transform: scale(0.85); margin-right: 8rpx; }
@@ -69,7 +69,7 @@
 .avatar-preview { width: 108rpx; height: 108rpx; }
 .nickname-input { flex: 1; min-width: 0; height: 48px; padding: 0 16rpx; background: var(--slot-bg); border: 1rpx solid var(--line-soft); border-radius: var(--radius-control); color: var(--text-primary); font-size: 28rpx; }
 .login-error { margin: 20rpx 4rpx; color: var(--state-red); line-height: 1.6; }
-.profile-mask { position: fixed; inset: 0; z-index: 1200; background: rgba(0, 0, 0, .65); }
+.profile-mask { position: fixed; inset: 0; z-index: 1200; background: var(--mask-bg); }
 .profile-sheet { position: absolute; left: 0; right: 0; padding: 32rpx 32rpx calc(32rpx + env(safe-area-inset-bottom)); border-radius: 48rpx 48rpx 0 0; background: var(--sheet-bg); }
 .sheet-scroll { width: 100%; }
 .sheet-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 26rpx; }
@@ -80,3 +80,4 @@
 .field-hint { flex: 1; min-width: 0; font-size: 22rpx; line-height: 1.6; }
 .sheet-save { width: 100% !important; margin-top: 24rpx; }
 .button-secondary.is-disabled, .sheet-save.is-disabled { color: var(--disabled-text); background: var(--disabled-bg); opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .mine-row, .profile-edit-pill { transition: none !important; transform: none !important; } }

@@ -1,8 +1,8 @@
 .training-page { padding-top: 28rpx; }
 .training-page .button-primary { margin-top: 24rpx; }
 .training-lead {
-  padding: 10rpx; margin: 16rpx 0 24rpx;
-  background: var(--tray-bg); border: 1rpx solid var(--line-soft); border-radius: var(--radius-tray);
+  padding: 28rpx; margin: 16rpx 0 24rpx;
+  background: var(--well-bg); border: 1rpx solid var(--line-soft); border-radius: var(--radius-card);
   box-shadow: var(--shadow-soft);
 }
 .training-heading { display: flex; align-items: center; justify-content: space-between; margin-top: 36rpx; margin-bottom: 14rpx; gap: 16rpx; }
@@ -38,7 +38,7 @@
 .training-empty, .training-note { color: var(--text-muted); font-size: 25rpx; line-height: 1.65; margin: 18rpx 0; }
 .training-error {
   padding: 18rpx 22rpx; border-radius: var(--radius-control);
-  background: rgba(179, 38, 30, 0.08); border: 1rpx solid rgba(179, 38, 30, 0.25);
+  background: var(--state-red-soft); border: 1rpx solid var(--state-red);
   color: var(--state-red); font-size: 26rpx; line-height: 1.55; margin: 16rpx 0;
 }
 .training-exercise {
@@ -71,7 +71,7 @@
   margin: 24rpx 0; padding: 24rpx;
   background: var(--well-bg); border: 1rpx solid var(--line-soft); border-radius: var(--radius-well);
 }
-.training-options { display: grid; grid-template-columns: 1fr 1fr; gap: 14rpx; margin: 16rpx 0; }
+.training-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14rpx; margin: 16rpx 0; }
 .training-options-inline { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10rpx; }
 .training-options-inline .training-option { padding: 18rpx 6rpx; font-size: 24rpx; border-radius: 20rpx; }
 .training-option {

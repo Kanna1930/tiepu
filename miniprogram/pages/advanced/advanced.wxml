@@ -36,12 +36,12 @@
           <view class="bento-label">最近一场</view>
           <view class="bento-recent-title">{{recent[0].title}}</view>
           <view class="bento-recent-meta">{{recent[0].work}} 正式组 · {{recent[0].done}}/{{recent[0].total}}</view>
-          <view class="bento-recent-action">查看详情 ›</view>
+          <view class="bento-recent-action">查看详情</view>
         </view>
         <view wx:else role="button" class="bezel-well bento-card bento-card--tap" bindtap="onHistory">
           <view class="bento-label">最近一场</view>
           <view class="bento-recent-meta">完成首次训练后展示</view>
-          <view class="bento-recent-action">历史记录 ›</view>
+          <view class="bento-recent-action">历史记录</view>
         </view>
       </view>
     </view>

@@ -670,16 +670,16 @@ test('professional appearance follows theme changes and refreshes navigation and
   const page = { data: {}, setData(value) { Object.assign(this.data, value) }, selectComponent() { return { setData(value) { profileUpdates.push(value) } } } }
   mode.applyPage(page)
   assert.equal(page.data.accentColor, '#2563EB'); assert.equal(navigation.at(-1).frontColor, '#000000')
-  assert.equal(background.at(-1).backgroundColor, '#F4F5F7')
+  assert.equal(background.at(-1).backgroundColor, '#F3F7FF')
   mode.refreshTheme(page, 'dark')
-  assert.equal(page.data.accentColor, '#C4F82A'); assert.equal(navigation.at(-1).frontColor, '#ffffff')
-  assert.equal(background.at(-1).backgroundColor, '#09090B'); assert.equal(profileUpdates.at(-1).accentColor, '#C4F82A')
+  assert.equal(page.data.accentColor, '#8CB9FF'); assert.equal(navigation.at(-1).frontColor, '#ffffff')
+  assert.equal(background.at(-1).backgroundColor, '#132238'); assert.equal(profileUpdates.at(-1).accentColor, '#8CB9FF')
   mode.refreshTheme(page, 'light')
   assert.equal(page.data.accentColor, '#2563EB'); assert.equal(navigation.at(-1).frontColor, '#000000')
   const count = navigation.length
   mode.refreshTheme({ data: {} }, 'dark'); assert.equal(navigation.length, count)
   page.data.experienceMode = 'A'; mode.refreshTheme(page, 'dark')
-  assert.equal(background.at(-1).backgroundColor, '#09090B'); assert.equal(page.data.accentColor, '#F06A35')
+  assert.equal(background.at(-1).backgroundColor, '#17191C'); assert.equal(page.data.accentColor, '#F78343')
 })
 
 test('weight entry steps preserve decimals and reject blanks, out-of-range values and implicit clamping', () => {

@@ -24,7 +24,7 @@
 .muscle-map-toggle { margin: 0; }
 .muscle-map-toggle .map-toggle-action { color: var(--text-accent); font-size: 24rpx; }
 .goal-track { height: 8rpx; margin: 12rpx 0; background: var(--line-soft); border-radius: 999rpx; overflow: hidden; }
-.goal-fill { height: 100%; background: var(--accent-orange); transition: width .3s ease; }
+.goal-fill { height: 100%; background: var(--accent-orange); }
 .progress-note { font-size: 24rpx; color: var(--text-muted); line-height: 1.6; }
 .session-card { padding: 0; background: transparent; border: 0; border-radius: 0; }
 .session-heading { margin: 28rpx 0 16rpx; }

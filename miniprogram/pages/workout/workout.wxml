@@ -33,7 +33,6 @@
     <!-- Top Chrome: Fluid Notch during active Focus Mode, full bar otherwise -->
     <view wx:if="{{focusMode && workout.status === 'active' && focusState}}" class="focus-top-bar">
       <view class="fluid-notch {{resting ? 'is-resting' : ''}}" role="status">
-        <view class="notch-dot"></view>
         <text class="notch-copy">{{resting ? restRemaining + 's · 休息中 · 可记下组' : workout.title + ' · ' + summary.done + '/' + summary.total + ' 组' + (liveVolume > 0 ? ' · ' + liveVolume + 'kg' : '')}}</text>
         <view wx:if="{{resting}}" role="button" class="notch-skip" bindtap="onSkipRest">跳过</view>
       </view>
@@ -111,7 +110,7 @@
             </view>
             <view class="focus-simple-actions">
               <view role="button" class="focus-inline-add" data-entry="{{focusState.entryId}}" bindtap="onAppendSet">+ 加一组</view>
-              <view role="button" class="focus-simple-adjust" bindtap="onToggleWarmupAdjust">自调 ›</view>
+              <view role="button" class="focus-simple-adjust" bindtap="onToggleWarmupAdjust">自调</view>
             </view>
           </view>
           <block wx:else>
