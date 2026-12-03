@@ -118,6 +118,24 @@
       <view wx:if="{{session.recoveryNote}}" class="session-guidance session-guidance--recovery">{{session.recoveryNote}}</view>
     </view>
     </block>
+    <view wx:if="{{recommendedProgrammes && recommendedProgrammes.length}}" class="card plan-programmes-card">
+      <view class="plan-programmes-head">
+        <view class="section-title plan-programmes-title">匹配你的 openGym 风格成套课表</view>
+        <text class="plan-programmes-sub">按本次评估画像筛选 · 含动作演示与分步教学</text>
+      </view>
+      <view wx:for="{{recommendedProgrammes}}" wx:key="id" class="plan-programme-item">
+        <view class="plan-programme-top">
+          <view class="plan-programme-name">{{item.title}}</view>
+          <text wx:if="{{item.matchReason}}" class="plan-programme-reason">{{item.matchReason}}</text>
+        </view>
+        <view class="plan-programme-desc">{{item.description}}</view>
+        <view wx:if="{{item.previewDays && item.previewDays.length}}" class="plan-programme-preview">
+          <text wx:for="{{item.previewDays}}" wx:key="title" wx:for-item="dayItem" class="plan-programme-day">{{dayItem.title}}：{{dayItem.exercises}}</text>
+        </view>
+        <button wx:if="{{item.installed}}" class="plan-programme-btn plan-programme-btn--installed" bindtap="onOpenRoutines">已加入 · 去我的课表查看</button>
+        <button wx:else class="plan-programme-btn" data-id="{{item.id}}" bindtap="onInstallProgramme">一键加入我的课表</button>
+      </view>
+    </view>
     <button class="reassess-button" bindtap="onStartAssessment">重新评估并生成计划</button>
   </block>
   <view wx:else class="empty-state">

@@ -85,18 +85,110 @@ const programmes = [
     ['腿 B（肌肥大）', ['hack_squat_machine', 'hip_thrust_machine', 'leg_curl_machine', 'bulgarian_split_squat']]
   ] }
 ]
-function list() {
+function matchProgrammeSpecs(profile) {
+  if (!profile || typeof profile !== 'object') return []
+  const env = profile.training_environment || profile.trainingEnvironment || 'gym'
+  const days = Number(profile.days_per_week || profile.daysPerWeek) || 3
+  const mode = profile.training_mode || profile.trainingMode || 'full_body'
+  const level = (profile.fitness_level || profile.fitnessLevel) === 'intermediate' ? 'intermediate' : 'beginner'
+  const goal = profile.primary_goal || profile.primaryGoal || 'general_fitness'
+  const activity = profile.daily_activity || profile.dailyActivity || 'mixed'
+  const duration = Number(profile.duration_minutes || profile.durationMinutes) || 45
+  const gender = profile.gender === 'female' ? 'female' : 'male'
+  const needsDeskReset = activity === 'mostly_sitting' || goal === 'posture_correction'
+
+  const picks = []
+  const add = (id, matchReason) => {
+    if (!picks.some(p => p.id === id)) picks.push({ id, matchReason })
+  }
+
+  if (env === 'home_bodyweight') {
+    add('home-bw', '匹配你的居家徒手器材')
+    if (needsDeskReset) add('desk-reset', '搭配久坐/体态肩背放松')
+    else add('hotel', duration <= 30 ? '匹配 20–30 分钟高效快练' : '轻量全身备选方案')
+    return picks
+  }
+  if (env === 'home_bands') {
+    add('bands', '匹配你的仅弹力带环境')
+    if (needsDeskReset) add('desk-reset', '搭配久坐/体态肩背放松')
+    else add('home-bw', '居家无器械补充方案')
+    return picks
+  }
+  if (env === 'home_dumbbells' || env === 'home_dumbbells_bands') {
+    add('dumbbell-pro', '匹配你的家用哑铃环境')
+    if (goal === 'fat_loss' || duration <= 30) add('circuit-25', '匹配减脂/短时高效循环')
+    else if (env === 'home_dumbbells_bands') add('bands', '弹力带全身补充方案')
+    else if (needsDeskReset) add('desk-reset', '搭配久坐/体态肩背放松')
+    else add('home-bw', '居家轻量全身备选')
+    return picks
+  }
+
+  // Gym environment
+  if (days <= 2) {
+    add('twice-a-week', '匹配每周 2 练节奏')
+    if (needsDeskReset) add('desk-reset', '搭配久坐/体态肩背放松')
+    else add(level === 'intermediate' ? 'upper-lower' : 'full-body', level === 'intermediate' ? '进阶上下肢交替' : '全身基础交替')
+  } else if (mode === 'push_pull_legs') {
+    if (level === 'intermediate') {
+      add('ppl-six-days', '匹配进阶推拉腿分化')
+      if (needsDeskReset) add('desk-reset', '搭配久坐/体态肩背放松')
+      else add('arnold', '经典三分化力量与肌肥大')
+    } else {
+      add('ppl', '匹配推拉腿三分化')
+      if (needsDeskReset) add('desk-reset', '搭配久坐/体态肩背放松')
+      else if (gender === 'female') add('glute-lower', '强化臀腿后链塑形')
+      else add('upper-lower', '上下肢分化备选')
+    }
+  } else if (days >= 4) {
+    if (level === 'intermediate') {
+      add('phul', '匹配进阶每周 4 练力量与肌肥大')
+      if (needsDeskReset) add('desk-reset', '搭配久坐/体态肩背放松')
+      else add('upper-lower', '经典上下肢 4 日轮换')
+    } else {
+      add('upper-lower', '匹配每周 4 练上下肢交替')
+      if (needsDeskReset) add('desk-reset', '搭配久坐/体态肩背放松')
+      else add('full-body', '全身基础交替巩固')
+    }
+  } else {
+    // Gym + 3 days + full_body
+    if (gender === 'female' && goal !== 'fat_loss') add('glute-lower', '匹配臀腿后链三分化')
+    else if (goal === 'fat_loss') add('circuit-25', '匹配减脂高密度循环')
+    else if (level === 'intermediate') add('linear-strength', '匹配进阶复合力量结构')
+    else add('full-body', '匹配新手全身交替')
+
+    if (needsDeskReset) add('desk-reset', '搭配久坐/体态肩背放松')
+    else if (level === 'intermediate') add('five-by-five', '5×5 复合力量参考')
+    else add('ppl', '经典推拉腿三分化备选')
+  }
+  return picks
+}
+
+function list(profile) {
   const routines = journal.read().routines
+  const matchedMap = new Map(matchProgrammeSpecs(profile).map(item => [item.id, item.matchReason]))
   return programmes.map(p => ({
     id: p.id,
     title: p.title,
     description: p.description,
+    dayCount: p.days.length,
+    recommended: matchedMap.has(p.id),
+    matchReason: matchedMap.get(p.id) || '',
     installed: p.days.every((_, i) => routines.some(r => r.programmeId === p.id && r.programmeDay === i)),
     previewDays: p.days.map(([dayTitle, ids]) => ({
       title: dayTitle,
       exercises: ids.map(id => (taxonomy.getExerciseById(id) || {}).name || id).join('、')
     }))
   }))
+}
+
+function recommendForProfile(profile, limit = 2) {
+  const specs = matchProgrammeSpecs(profile)
+  if (!specs.length) return []
+  const all = list(profile)
+  return specs
+    .map(spec => all.find(item => item.id === spec.id))
+    .filter(Boolean)
+    .slice(0, Math.max(1, limit))
 }
 function buildEntry(id, options = {}) {
   const ex = taxonomy.getExerciseById(id), teaching = media.teaching(id)
@@ -126,4 +218,4 @@ function install(id) {
   })
   return journal.addRoutines(drafts)
 }
-module.exports = { list, install }
+module.exports = { list, install, recommendForProfile }

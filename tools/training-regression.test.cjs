@@ -2246,3 +2246,99 @@ test('generated plans across environments, modes, levels, goals, high BMI and po
     }
   }
 })
+
+test('all curated og_* plan media mappings exist in OpenGym with clips and Chinese steps, and plan.js lazily loads OpenGym posters', async () => {
+  const planMediaRules = require('../miniprogram/skills/lzheng-fitness/rules/plan-media')
+  const ogCatalog = require('../cloudfunctions/getOpenGymLibrary/opengym-catalog.json')
+  const ogAssets = require('../cloudfunctions/getOpenGymLibrary/opengym-assets.json').assets
+  const ogRows = new Map(ogCatalog.rows.map(r => [r[0], r]))
+
+  const ogEntries = Object.entries(planMediaRules.ATLAS_IDS).filter(([, id]) => /^og_/.test(id))
+  assert.equal(ogEntries.length, 22)
+  for (const [taxId, ogId] of ogEntries) {
+    assert.ok(ogRows.has(ogId), `missing OpenGym row for ${taxId} -> ${ogId}`)
+    assert.equal(ogRows.get(ogId)[7], 1, `expected animated clip for ${taxId} -> ${ogId}`)
+    assert.ok(ogAssets[ogId] && ogAssets[ogId].clip && ogAssets[ogId].poster, `missing OpenGym assets for ${ogId}`)
+    assert.ok(ogCatalog.details[ogId] && ogCatalog.details[ogId].instructions.length >= 3, `missing OpenGym instructions for ${ogId}`)
+  }
+
+  // Before opengym.load(), utils/plan-media.teaching returns Chinese fallback name (never raw English ID).
+  const h = harness()
+  const utilsPlanMedia = h.load('miniprogram/utils/plan-media.js')
+  const beforeLoad = utilsPlanMedia.teaching('hip_thrust_machine')
+  assert.equal(beforeLoad.id, 'og_2146')
+  assert.equal(beforeLoad.name, '臀推机')
+  assert.equal(beforeLoad.opengym, true)
+
+  // plan.js loadTeachingPosters lazily triggers real opengym-library.load() when an og_* mediaId is present.
+  let indexCalls = 0
+  let mediaCalls = 0
+  const hipRow = ogRows.get('og_2146')
+  const hipAsset = ogAssets.og_2146
+  h.wx.getStorageSync = key => h.values.has(key) ? clone(h.values.get(key)) : undefined
+  h.wx.setStorageSync = (key, val) => { h.values.set(key, clone(val)) }
+  h.wx.cloud = {
+    init() {},
+    async callFunction({ name, data }) {
+      assert.equal(name, 'getOpenGymLibrary')
+      if (data.action === 'index') {
+        indexCalls++
+        return { result: { success: true, revision: ogCatalog.revision, rows: [hipRow] } }
+      }
+      if (data.action === 'media' && data.id === 'og_2146' && data.variant === 'poster') {
+        mediaCalls++
+        return { result: { success: true, revision: ogCatalog.revision, id: 'og_2146', hash: hipAsset.poster[1], bytes: hipAsset.poster[2], mime: 'image/webp', url: 'https://example.invalid/og_2146.webp' } }
+      }
+      return { result: { success: false } }
+    }
+  }
+  const planPageMod = h.load('miniprogram/pages/plan/plan.js')
+  const def = h.pages.get('miniprogram/pages/plan/plan.js') || planPageMod
+  const page = {
+    ...def,
+    _visible: true,
+    data: { ...clone(def.data), activeSessionIndex: 0, activeWeek: { sessions: [{ sections: [{ type: 'main', exercises: [{ mediaId: 'og_2146' }] }] }] } },
+    setData(patch) {
+      for (const [k, v] of Object.entries(patch)) {
+        if (k.includes('.')) {
+          const [p, c] = k.split('.')
+          this.data[p] = { ...(this.data[p] || {}), [c]: v }
+        } else {
+          this.data[k] = clone(v)
+        }
+      }
+    }
+  }
+  await page.loadTeachingPosters()
+  assert.equal(indexCalls, 1)
+  assert.equal(mediaCalls, 1)
+  assert.equal(page.data.teachingPosters.og_2146, 'https://example.invalid/og_2146.webp')
+})
+
+test('assessment profile recommends matching OpenGym-style programmes without equipment mismatch and installs with mediaIds', () => {
+  const h = harness()
+  const progs = h.load('miniprogram/utils/training-programmes.js')
+
+  const bwRecs = clone(progs.recommendForProfile({ training_environment: 'home_bodyweight', daily_activity: 'mostly_sitting', primary_goal: 'posture_correction' }, 2))
+  assert.deepEqual(bwRecs.map(r => r.id), ['home-bw', 'desk-reset'])
+
+  const bandRecs = clone(progs.recommendForProfile({ training_environment: 'home_bands', daily_activity: 'mixed', primary_goal: 'general_fitness' }, 2))
+  assert.deepEqual(bandRecs.map(r => r.id), ['bands', 'home-bw'])
+
+  const dbRecs = clone(progs.recommendForProfile({ training_environment: 'home_dumbbells', primary_goal: 'fat_loss', duration_minutes: 30 }, 2))
+  assert.deepEqual(dbRecs.map(r => r.id), ['dumbbell-pro', 'circuit-25'])
+
+  const gymFemaleRecs = clone(progs.recommendForProfile({ training_environment: 'gym', gender: 'female', days_per_week: 3, training_mode: 'full_body', daily_activity: 'mixed', primary_goal: 'general_fitness', fitness_level: 'beginner' }, 2))
+  assert.equal(gymFemaleRecs[0].id, 'glute-lower')
+
+  const gymInter4Recs = clone(progs.recommendForProfile({ training_environment: 'gym', days_per_week: 4, training_mode: 'full_body', fitness_level: 'intermediate', daily_activity: 'active', primary_goal: 'general_fitness' }, 2))
+  assert.equal(gymInter4Recs[0].id, 'phul')
+
+  // Installing a recommended programme marks it installed and populates og_* / ax_* mediaIds.
+  const added = clone(progs.install('glute-lower'))
+  assert.equal(added.length, 3)
+  const hipThrustEntry = added[0].exercises.find(ex => ex.id === 'hip_thrust_machine')
+  assert.equal(hipThrustEntry.mediaId, 'og_2146')
+  const afterInstall = clone(progs.recommendForProfile({ training_environment: 'gym', gender: 'female', days_per_week: 3, training_mode: 'full_body', daily_activity: 'mixed', primary_goal: 'general_fitness', fitness_level: 'beginner' }, 2))
+  assert.equal(afterInstall[0].installed, true)
+})

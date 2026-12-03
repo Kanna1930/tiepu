@@ -25,7 +25,18 @@ const ATLAS_IDS = Object.freeze({
   warmup_side_lunge: 'ax_3655', warmup_frog_squat: 'ax_1004',
   warmup_wrist_mobility: 'ax_0994', warmup_torso_twist: 'ax_3639',
   warmup_jumping_jack: 'ax_3224', warmup_mountain_lunge: 'ax_0630',
-  warmup_overhead_squat: 'ax_1471'
+  warmup_overhead_squat: 'ax_1471',
+  // Curated openGym (og_*) exact matches verified against opengym-catalog.json (clip + Chinese steps).
+  incline_chest_press_machine: 'og_2659', cable_leg_curl: 'og_1547', stability_ball_leg_curl: 'og_5036',
+  landmine_press: 'og_5074', reverse_pec_deck: 'og_11718', hip_thrust_machine: 'og_2146',
+  cable_y_raise: 'og_3342', single_arm_cable_row: 'og_10112',
+  resistance_band_pullover: 'og_0905', resistance_band_chest_press: 'og_3780',
+  resistance_band_hip_thrust: 'og_2154', resistance_band_biceps_curl: 'og_4063',
+  resistance_band_triceps_extension: 'og_4680',
+  dumbbell_reverse_fly: 'og_2487', dumbbell_hip_thrust: 'og_4742',
+  bodyweight_split_squat: 'og_0781', pike_push_up: 'og_2921',
+  prone_y_raise: 'og_5822', prone_w_raise: 'og_11648', prone_t_raise: 'og_3225',
+  close_grip_push_up: 'og_5160', single_leg_balance: 'og_3714'
 })
 // New plans only: conservative, explicitly curated swaps within the same
 // apparatus, movement family and target. Never relabel the original image.

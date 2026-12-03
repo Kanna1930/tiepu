@@ -1,4 +1,5 @@
 const entry = require('../../utils/training-entry')
+const { safeGet } = require('../../utils/storage')
 const journal = require('../../utils/training-store'), schedule = require('../../utils/training-schedule'), progress = require('../../utils/training-analytics'), programmes = require('../../utils/training-programmes'), bodyWeight = require('../../utils/body-weight')
 require('../../utils/tab-panel-definition').register('advanced', typeof Page === 'function' ? Page : null, {
   data: { section: 'train', sectionIndex: 0, metricIndex: 0, showCalendar: false, showTemplates: false, showDistribution: false, showBodyWeight: false, showStatsHelp: false, showMore: false, expandedProgrammeId: '', activeWorkout: null, nextTitle: '', nextLocation: null, planComplete: false, routines: [], recent: [], errorText: '',
@@ -29,7 +30,7 @@ require('../../utils/tab-panel-definition').register('advanced', typeof Page ===
       const targetDraft = changedOwner
         ? (bw.targetKg !== null ? String(bw.targetKg) : '')
         : (this.data.weightTargetDraft || (bw.targetKg !== null ? String(bw.targetKg) : ''))
-      this.setData({ ...entryData, heroSummary, progressLatest, schedule: planned, overview, weekStrip, recentBarcode, programmeChoices: programmes.list(), progressIndex: index,
+      this.setData({ ...entryData, heroSummary, progressLatest, schedule: planned, overview, weekStrip, recentBarcode, programmeChoices: programmes.list(safeGet('USER_PROFILE', null)), progressIndex: index,
         bodyWeightSummary: bw, weightTargetDraft: targetDraft,
         muscleMode, muscleModeIndex: Math.max(0, this.data.muscleModeChoices.findIndex(m => m.id === muscleMode)), activeMuscles,
         sectionIndex: Math.max(0, ['train', 'plan', 'progress'].indexOf(nextSection)),

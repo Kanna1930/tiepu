@@ -94,3 +94,17 @@
   display: flex; align-items: center; justify-content: center;
 }
 .week-tab--done, .session-tab--done { color: var(--state-green); }
+.plan-programmes-card { margin-top: 28rpx; padding: 24rpx; border-radius: var(--radius-well); background: var(--well-bg); border: 1rpx solid var(--line-soft); }
+.plan-programmes-head { margin-bottom: 16rpx; }
+.plan-programmes-title { font-size: 30rpx; margin-bottom: 6rpx; }
+.plan-programmes-sub { font-size: 22rpx; color: var(--text-muted); display: block; }
+.plan-programme-item { padding: 20rpx; margin-top: 14rpx; border-radius: var(--radius-control); background: var(--card-bg); border: 1rpx solid var(--line-soft); }
+.plan-programme-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10rpx; margin-bottom: 8rpx; }
+.plan-programme-name { font-size: 28rpx; font-weight: 700; color: var(--text-primary); }
+.plan-programme-reason { display: inline-flex; padding: 4rpx 14rpx; border-radius: 999rpx; background: var(--accent-soft); color: var(--text-accent); font-size: 22rpx; font-weight: 600; }
+.plan-programme-desc { font-size: 24rpx; color: var(--text-muted); line-height: 1.5; margin-bottom: 10rpx; }
+.plan-programme-preview { display: flex; flex-direction: column; gap: 6rpx; margin-bottom: 14rpx; }
+.plan-programme-day { font-size: 22rpx; color: var(--text-body); line-height: 1.5; }
+.plan-programme-btn { width: 100% !important; min-height: 44px; margin: 0; padding: 10rpx 18rpx; border-radius: var(--radius-control); background: var(--accent-soft); color: var(--text-accent); font-size: 24rpx; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.plan-programme-btn::after { border: 0; }
+.plan-programme-btn--installed { background: var(--control-bg); color: var(--state-green); }

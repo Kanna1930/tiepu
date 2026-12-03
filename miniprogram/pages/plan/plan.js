@@ -12,8 +12,10 @@ const profileSync = require('../../utils/profile-sync')
 const training = require('../../utils/training-progress')
 const trainingPlan = require('../../utils/training-plan')
 const journal = require('../../utils/training-store')
+const programmes = require('../../utils/training-programmes')
 const warmupRoutines = require('../../utils/warmup-routines')
 const purchased = require('../../utils/purchased-media')
+const supplement = require('../../utils/opengym-library')
 const motion = require('../../utils/tab-motion')
 const tabWork = require('../../utils/tab-work')
 const {
@@ -90,7 +92,8 @@ require('../../utils/tab-panel-definition').register('plan', typeof Page === 'fu
     activeWeekIndex: 0,
     nextWeekIndex: -1,
     nextSessionIndex: -1,
-    todayCard: null
+    todayCard: null,
+    recommendedProgrammes: []
   },
 
   onShow() {
@@ -180,14 +183,19 @@ require('../../utils/tab-panel-definition').register('plan', typeof Page === 'fu
     const weekIndex = !this._userSelectedWeekSession && validNext ? nextWeekIndex : this.data.activeWeekIndex
     const sessionIndex = !this._userSelectedWeekSession && validNext ? nextSessionIndex : this.data.activeSessionIndex
     const progress = training.loadProgress(plan)
+    let recommendedProgrammes = []
+    try {
+      const profileForRec = (plan && plan.profile) || safeGet('USER_PROFILE', null)
+      if (plan && profileForRec) recommendedProgrammes = programmes.recommendForProfile(profileForRec, 2)
+    } catch (_) {}
     // Compare source state, not object identity: wx storage may return a clone.
-    const signature = JSON.stringify([scope, version === null ? plan : version, progress, weekIndex, sessionIndex, nextWeekIndex, nextSessionIndex, prog.completedKeys, activeWorkout ? activeWorkout.id : '', this.data.latestMuscles])
+    const signature = JSON.stringify([scope, version === null ? plan : version, progress, weekIndex, sessionIndex, nextWeekIndex, nextSessionIndex, prog.completedKeys, activeWorkout ? activeWorkout.id : '', this.data.latestMuscles, recommendedProgrammes.map(p => p.id + ':' + (p.installed ? 1 : 0))])
     if (this._viewSignature === signature) return this.loadTeachingPosters()
     this._viewSignature = signature
     const view = buildPlanView(plan, weekIndex, progress, sessionIndex, this.data.latestMuscles, prog.completedKeys)
     const todayCard = buildTodayCard(plan, prog, nextWeekIndex, nextSessionIndex, activeWorkout)
     this.setData({ plan: planHeader(plan), planLoading: false, loadingHeader: null, today: training.todayKey(),
-      nextWeekIndex, nextSessionIndex, todayCard, ...view })
+      nextWeekIndex, nextSessionIndex, todayCard, recommendedProgrammes, ...view })
     this.loadTeachingPosters()
   },
 
@@ -225,6 +233,7 @@ require('../../utils/tab-panel-definition').register('plan', typeof Page === 'fu
     const token = this._posterToken = (this._posterToken || 0) + 1
     this._posterLoading = token; this._posterKey = key
     const queue = ids.filter(id => !this.data.teachingPosters[id])
+    const needsSupplement = queue.some(id => supplement.idPattern.test(id) && !purchased.animation(id))
     let cursor = 0
     const worker = async () => {
       while (this._visible && token === this._posterToken && cursor < queue.length) {
@@ -233,8 +242,11 @@ require('../../utils/tab-panel-definition').register('plan', typeof Page === 'fu
         if (src && this._visible && token === this._posterToken) this.setData({ ['teachingPosters.' + id]: src })
       }
     }
-    this._posterPromise = Promise.all([worker(), worker(), worker(), worker()])
-      .then(() => { if (this._posterLoading === token) { this._posterLoading = null; this._posterPromise = null } })
+    const ready = needsSupplement ? supplement.load().catch(() => false) : Promise.resolve(true)
+    this._posterPromise = ready.then(() => {
+      if (!this._visible || token !== this._posterToken) return
+      return Promise.all([worker(), worker(), worker(), worker()])
+    }).then(() => { if (this._posterLoading === token) { this._posterLoading = null; this._posterPromise = null } })
     return this._posterPromise
   },
   onPosterError(event) {
@@ -308,6 +320,23 @@ require('../../utils/tab-panel-definition').register('plan', typeof Page === 'fu
   },
   onStartWorkout() {
     this.launchSessionWithWarmup(this.data.activeWeekIndex, this.data.activeSessionIndex)
+  },
+  onInstallProgramme(event) {
+    const id = event && event.currentTarget && event.currentTarget.dataset && event.currentTarget.dataset.id
+    if (!id) return
+    try {
+      programmes.install(id)
+      const profileForRec = (this._plan && this._plan.profile) || safeGet('USER_PROFILE', null)
+      const recommendedProgrammes = profileForRec ? programmes.recommendForProfile(profileForRec, 2) : []
+      this._viewSignature = ''
+      this.setData({ recommendedProgrammes })
+      if (wx.showToast) wx.showToast({ title: '已加入我的课表', icon: 'success' })
+    } catch (error) {
+      if (wx.showToast) wx.showToast({ title: (error && error.message) || '加入课表失败', icon: 'none' })
+    }
+  },
+  onOpenRoutines() {
+    wx.navigateTo({ url: '/pages/advanced/advanced' })
   },
 
   onSubstitute(event) {
