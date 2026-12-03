@@ -11,7 +11,7 @@ function rankedCandidates(result, store) {
   })
   if (result.reason === 'multiple' || result.reason === 'unsupported') return []
   return Object.keys(scores).map(function (id) { return scores[id] })
-    .sort(function (a, b) { return b.score - a.score }).slice(0, 3)
+    .sort(function (a, b) { return b.score - a.score }).slice(0, 4)
     .map(function (item, index) { return Object.assign({}, item.entry, {
       rank: index + 1, confidenceText: Math.round(item.score * 100) + '%'
     }) })

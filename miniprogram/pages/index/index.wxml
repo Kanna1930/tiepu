@@ -33,10 +33,16 @@
         <view wx:if="{{!photoPath && !match}}" class="lens-placeholder">
           <image wx:if="{{heroThumbnail}}" class="hero-illustration" src="{{heroThumbnail}}" mode="aspectFit" binderror="onHeroImageError" aria-label="器械推胸教学插画" />
           <view wx:else class="hero-image-fallback"><image src="/images/tab_category.png" class="hero-fallback-icon" aria-hidden="true" /><text>器械教学</text></view>
-          <view class="placeholder-copy">{{cameraUnavailable ? '试试相册，或搜索器械名称' : '对准器械，快速看调节步骤与动作图'}}</view>
+          <view class="placeholder-copy">{{cameraUnavailable ? '试试相册，或搜索器械名称' : '斜侧 45° 拍全器械，尽量拍到机身铭牌或动作贴纸'}}</view>
         </view>
         <view wx:if="{{busy && !match}}" class="scan-line"></view>
       </view>
+
+      <scroll-view wx:if="{{!match && !candidates.length}}" scroll-x show-scrollbar="{{false}}" class="vf-area-scroll">
+        <view class="vf-area-track" role="tablist" aria-label="可选训练部位缩小识别范围">
+          <view role="tab" wx:for="{{bodyAreas}}" wx:key="id" class="vf-area-pill {{bodyArea === item.id ? 'is-active' : ''}}" data-id="{{item.id}}" bindtap="onSelectBodyArea" aria-selected="{{bodyArea === item.id}}">{{item.label}}</view>
+        </view>
+      </scroll-view>
 
       <recognition-hud id="recognition-hud" class="recognition-hud" wx:if="{{match}}" match="{{match}}" confidence-text="{{confidenceText}}" photo-size="{{photoSize}}" photo-path="{{photoPath}}" busy="{{busy}}" confirming="{{confirming}}" error-text="{{errorText}}" bindconfirm="onConfirmMatch" bindreject="onBackToCandidates" />
 
@@ -47,7 +53,8 @@
 
   <view wx:if="{{candidates.length && !match}}" class="candidate-panel">
     <view class="section-title">选出你拍的器械</view>
-    <view class="candidate-hint">{{candidates.length === 3 ? '这 3 台器械最接近，按相似程度排列。' : '目前只找到 ' + candidates.length + ' 个有依据的候选。'}}对照把手、座椅与连接结构选择；AI 可能认错。</view>
+    <view wx:if="{{resultClue}}" class="candidate-clue">识别线索：{{resultClue}}</view>
+    <view class="candidate-hint">这 {{candidates.length}} 台器械最接近，按相似程度排列。对照把手、座椅与连接结构选择；AI 可能认错。</view>
     <button wx:for="{{candidates}}" wx:key="id" class="candidate-option" data-id="{{item.id}}" bindtap="onSelectCandidate" disabled="{{busy || confirming}}" aria-label="{{item.name}}，选择这台器械">
       <image wx:if="{{item.thumbnail}}" class="candidate-thumb" src="{{item.thumbnail}}" mode="aspectFit" lazy-load="{{true}}" data-id="{{item.id}}" binderror="onCandidateImageError" aria-label="{{item.name}}教学参考插画" />
       <view wx:else class="candidate-thumb candidate-thumb--empty"><text>{{index + 1}}</text></view>
@@ -84,7 +91,7 @@
     <view class="sheet-title">识别前，确认照片用途</view>
     <view class="sheet-copy">只拍器械，避开人脸。识别需联网；照片会上传云端并发送智谱进行识别。</view>
     <checkbox-group bindchange="onConsentChange">
-      <label class="photo-consent-row"><checkbox class="photo-consent-check" value="agree" checked="{{consent}}" color="#E05219" /><text>我同意上述照片用途；仅在我确认器械后，将压缩照片及标签保存为训练样本，用于改善器械识别。</text></label>
+      <label class="photo-consent-row"><checkbox class="photo-consent-check" value="agree" checked="{{consent}}" color="#C94612" /><text>我同意上述照片用途；仅在我确认器械后，将压缩照片及标签保存为训练样本，用于改善器械识别。</text></label>
     </checkbox-group>
     <view class="sheet-note">候选需你核对并确认；取消或未确认不加入训练集。</view>
     <view wx:if="{{consentError}}" class="consent-error" role="alert">{{consentError}}</view>

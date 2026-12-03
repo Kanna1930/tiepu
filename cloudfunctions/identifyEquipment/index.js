@@ -64,10 +64,12 @@ async function handlePrepare(db, requests, openid, event) {
   // Server-issued path binds uploaded media to the current WeChat account.
   const id = crypto.randomBytes(16).toString('hex')
   const path = 'recognition_uploads/' + digest(openid).slice(0, 24) + '/' + id + '.jpg'
+  const bodyArea = vision.normalizeBodyArea(event.bodyArea)
   await requests.doc(id).set({
     data: {
       _openid: openid,
       uploadPath: path,
+      bodyArea,
       status: 'pending',
       expiresAt: Date.now() + 10 * 60 * 1000,
       createdAt: db.serverDate(),
@@ -80,6 +82,7 @@ async function handlePrepare(db, requests, openid, event) {
     success: true,
     ticketId: id,
     uploadPath: path,
+    bodyArea,
     catalogVersion: vision.CATALOG_VERSION,
     promptVersion: vision.PROMPT_VERSION,
     equipmentCount: catalog.length,
@@ -139,8 +142,42 @@ async function handleIdentify(db, requests, openid, ticket, event, state) {
   if (!isValidUploadFileId(event.fileID, ticket.uploadPath)) return failure('INVALID_FILE', '照片路径无效')
   const image = await cloud.downloadFile({ fileID: event.fileID })
   if (!validImage(image.fileContent)) return failure('INVALID_IMAGE', '请上传不超过2MB的真实JPEG或PNG照片')
-  // Send the exact validated bytes instead of depending on a third-party fetch
-  // of an expiring cloud URL. GLM-4.6V-FlashX supports image data URLs.
+  const imageHash = digest(image.fileContent)
+  const cachedSample = await db.collection('training_dataset').where({ _openid: openid, imageHash }).limit(1).get()
+  const prior = cachedSample.data && cachedSample.data[0]
+  const priorEntry = prior && catalog.find(item => item.id === prior.verified_label)
+  if (priorEntry) {
+    const cachedResult = {
+      is_matched: true,
+      equipment_id: priorEntry.id,
+      equipment_name: priorEntry.name,
+      confidence: 0.99,
+      resistance_path: priorEntry.resistancePath,
+      reason: 'clear',
+      clue: '命中本账号已确认的同款照片缓存',
+      candidates: [{ equipment_id: priorEntry.id, equipment_name: priorEntry.name, confidence: 0.99 }],
+      selection_required: true,
+      selection_mode: 'top4-user-confirmed',
+      cache_hit: true
+    }
+    const cachedUpdate = await requests.where({ _id: ticket._id, _openid: openid, status: 'pending' }).update({
+      data: {
+        status: 'recognized',
+        fileID: event.fileID,
+        imageHash,
+        imageBytes: image.fileContent.length,
+        result: cachedResult,
+        elapsedMs: 0,
+        cacheHit: true,
+        bodyArea: ticket.bodyArea || 'auto',
+        catalogVersion: vision.CATALOG_VERSION,
+        promptVersion: vision.PROMPT_VERSION,
+        model: vision.MODEL
+      }
+    })
+    if (!cachedUpdate.stats.updated) return failure('PROCESSING', '识别正在处理或已取消')
+    return { success: true, ticketId: ticket._id, result: cachedResult, elapsedMs: 0, cacheHit: true }
+  }
   const mime = image.fileContent[0] === 255 ? 'image/jpeg' : 'image/png'
   const imageInput = 'data:' + mime + ';base64,' + image.fileContent.toString('base64')
   // Claim before the billed model request; concurrent retries must not issue another call.
@@ -150,16 +187,19 @@ async function handleIdentify(db, requests, openid, ticket, event, state) {
   state.recognizing = true
   await quota.reserve(db, openid, 'identify')
   const started = Date.now()
-  const result = await vision.identify(imageInput, process.env.ZHIPU_API_KEY)
+  const bodyArea = vision.normalizeBodyArea(ticket.bodyArea)
+  const result = await vision.identify(imageInput, process.env.ZHIPU_API_KEY, { bodyArea })
   const elapsedMs = Date.now() - started
   const updated = await requests.where({ _id: ticket._id, _openid: openid, status: 'processing' }).update({
     data: {
       status: 'recognized',
       fileID: event.fileID,
-      imageHash: digest(image.fileContent),
+      imageHash,
       imageBytes: image.fileContent.length,
       result,
       elapsedMs,
+      cacheHit: false,
+      bodyArea,
       catalogVersion: vision.CATALOG_VERSION,
       promptVersion: vision.PROMPT_VERSION,
       model: vision.MODEL

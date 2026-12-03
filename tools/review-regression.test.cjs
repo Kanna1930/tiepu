@@ -281,3 +281,114 @@ test('real plan and category bridge payloads shrink against the supplied baselin
   assert.equal(newPlan.data.plan.weeklySchedule, undefined)
   delete global.wx
 })
+
+test('single-stage vision prompt covers all 55 catalog entries, filters by body area cleanly, and parses wrapped JSON/clues', () => {
+  const vision = require('../cloudfunctions/identifyEquipment/vision')
+  const catalog = require('../cloudfunctions/identifyEquipment/catalog')
+  assert.equal(vision.PROMPT_VERSION, 'hardware-single-v12')
+  for (const item of catalog) {
+    assert.ok(vision.CATALOG_META[item.id], 'missing CATALOG_META for ' + item.id)
+    assert.ok(Array.isArray(vision.CATALOG_META[item.id].areas) && vision.CATALOG_META[item.id].areas.length > 0)
+  }
+  const fullPrompt = vision.buildPrompt('auto')
+  const chestPrompt = vision.buildPrompt('chest')
+  assert.ok(chestPrompt.length < fullPrompt.length * 0.5)
+  assert.match(chestPrompt, /eq_chest_press/)
+  assert.match(chestPrompt, /mc_smith/)
+  assert.match(chestPrompt, /mc_cable_station/)
+  const parsed = vision.parseResult('<|begin_of_box|>```json\n' + JSON.stringify({
+    is_matched: false,
+    equipment_id: 'eq_lat_pulldown',
+    confidence: 0.55,
+    resistance_path: 'cable',
+    reason: 'ambiguous',
+    clue: '铭牌LAT PULLDOWN\n+高位滑轮',
+    candidates: [
+      { equipment_id: 'eq_lat_pulldown', confidence: 0.55 },
+      { equipment_id: 'mc_lever_pulldown', confidence: 0.42 },
+      { equipment_id: 'mc_cable_station', confidence: 0.3 },
+      { equipment_id: 'eq_seated_cable_row', confidence: 0.2 }
+    ]
+  }) + '\n```<|end_of_box|>')
+  assert.equal(parsed.is_matched, false)
+  assert.equal(parsed.candidates.length, 4)
+  assert.equal(parsed.clue, '铭牌LAT PULLDOWN +高位滑轮')
+  assert.equal(vision.normalizeBodyArea('invalid_area'), 'auto')
+})
+
+test('identifyEquipment reuses confirmed imageHash cache at zero model cost and forwards bodyArea on cache miss', async () => {
+  const crypto = require('node:crypto')
+  const jpegBytes = Buffer.from([255, 216, 255, 224, 0, 16, 74, 70, 73, 70])
+  const jpegHash = crypto.createHash('sha256').update(jpegBytes).digest('hex')
+  const dbMap = new Map()
+  let visionCalls = [], quotaCalls = 0
+  const collection = name => ({
+    where: query => ({
+      limit: () => ({
+        get: async () => ({
+          data: [...dbMap.entries()]
+            .filter(([k, r]) => k.startsWith(name + '/') && Object.entries(query).every(([f, v]) => r[f] === v))
+            .map(([, r]) => clone(r))
+        })
+      }),
+      update: async ({ data }) => {
+        let count = 0
+        for (const [k, r] of dbMap.entries()) {
+          if (k.startsWith(name + '/') && Object.entries(query).every(([f, v]) => r[f] === v)) {
+            dbMap.set(k, { ...r, ...clone(data) })
+            count++
+          }
+        }
+        return { stats: { updated: count } }
+      }
+    }),
+    doc: id => ({
+      set: async ({ data }) => dbMap.set(name + '/' + id, { _id: id, ...clone(data) }),
+      update: async ({ data }) => {
+        const key = name + '/' + id
+        if (dbMap.has(key)) dbMap.set(key, { ...dbMap.get(key), ...clone(data) })
+      }
+    })
+  })
+  const realVision = require('../cloudfunctions/identifyEquipment/vision')
+  const api = evaluate('cloudfunctions/identifyEquipment/index.js', {
+    'wx-server-sdk': {
+      init() {}, DYNAMIC_CURRENT_ENV: 'test',
+      getWXContext: () => ({ OPENID: 'user-recog' }),
+      database: () => ({ createCollection: async () => {}, collection, serverDate: () => 1 }),
+      downloadFile: async () => ({ fileContent: jpegBytes }),
+      deleteFile: async () => {}
+    },
+    './recognition-quota': { COLLECTION: 'recognition_quota', reserve: async () => { quotaCalls++ } },
+    './vision': {
+      ...realVision,
+      identify: async (_url, _key, opts) => {
+        visionCalls.push(opts)
+        return {
+          is_matched: true, equipment_id: 'eq_chest_press', equipment_name: '坐姿平推胸机',
+          confidence: 0.9, resistance_path: 'fixed_machine', reason: 'clear', clue: '前推摆臂',
+          candidates: [{ equipment_id: 'eq_chest_press', equipment_name: '坐姿平推胸机', confidence: 0.9 }]
+        }
+      }
+    }
+  }, { process: { ...process, env: { ...process.env, ZHIPU_API_KEY: 'test-key' } }, console: { warn() {}, error() {}, log() {} } })
+
+  const p1 = await api.main({ action: 'prepare', consent: true, bodyArea: 'chest' })
+  assert.equal(p1.success, true)
+  assert.equal(p1.bodyArea, 'chest')
+  const r1 = await api.main({ action: 'identify', ticketId: p1.ticketId, fileID: 'cloud://env/' + p1.uploadPath })
+  assert.equal(r1.success, true)
+  assert.equal(quotaCalls, 2)
+  assert.equal(visionCalls.length, 1)
+  assert.equal(visionCalls[0].bodyArea, 'chest')
+
+  // Seed training_dataset with the same imageHash for the same openid -> hits cache at 0 quota / 0 model calls.
+  dbMap.set('training_dataset/prior1', { _id: 'prior1', _openid: 'user-recog', imageHash: jpegHash, verified_label: 'eq_lat_pulldown' })
+  const p2 = await api.main({ action: 'prepare', consent: true, bodyArea: 'back' })
+  const r2 = await api.main({ action: 'identify', ticketId: p2.ticketId, fileID: 'cloud://env/' + p2.uploadPath })
+  assert.equal(r2.success, true)
+  assert.equal(r2.cacheHit, true)
+  assert.equal(r2.result.equipment_id, 'eq_lat_pulldown')
+  assert.equal(quotaCalls, 3) // only prepare incremented quota, not identify!
+  assert.equal(visionCalls.length, 1)
+})

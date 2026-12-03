@@ -22,8 +22,18 @@ require('../../utils/tab-panel-definition').register('home', typeof Page === 'fu
     privacyVisible: false, consentVisible: false, consentError: '',
     equipmentCount: equipmentStore.listEquipment().length, cameraUnavailable: false,
     allEquipment: equipmentStore.listEquipment().map(function (item) { return { id: item.id, name: item.name } }),
+    bodyArea: 'auto',
+    bodyAreas: [
+      { id: 'auto', label: '自动' },
+      { id: 'chest', label: '胸' },
+      { id: 'back', label: '背' },
+      { id: 'legs', label: '腿臀' },
+      { id: 'shoulders_arms', label: '肩臂' },
+      { id: 'core', label: '核心' },
+      { id: 'cardio', label: '有氧' }
+    ],
     consent: false, busy: false, statusText: '', errorText: '',
-    photoPath: '', photoSize: '', match: null, candidates: [], confidenceText: '', confirming: false, heroThumbnail: '', manualPick: false
+    photoPath: '', photoSize: '', match: null, candidates: [], resultClue: '', confidenceText: '', confirming: false, heroThumbnail: '', manualPick: false
   },
 
   onShow: function () {
@@ -98,7 +108,7 @@ require('../../utils/tab-panel-definition').register('home', typeof Page === 'fu
           content: result.tapIndex === 0 ?
             '器械照片需联网上传云端并发送智谱进行识别。只有你核对并确认器械后，压缩照片及标签才会保存为训练样本，供后续评估改善；取消或未确认不加入训练集。保存样本不会自动训练模型。请只拍器械，避开人脸。' :
             '本小程序提供一般训练教学，不提供医疗诊断或治疗，也不替代医生或教练的评估。首次训练从轻重量开始；出现锐痛、胸闷或麻木时立即停止。',
-          showCancel: false, confirmText: '我知道了', confirmColor: '#E05219'
+          showCancel: false, confirmText: '我知道了', confirmColor: '#C94612'
         })
       }
     })
@@ -108,6 +118,11 @@ require('../../utils/tab-panel-definition').register('home', typeof Page === 'fu
   onPrivacyAgree: function (event) { privacy.agree(this, event.detail.buttonId) },
   onPrivacyReject: function () { privacy.cancel(this) },
   onOpenPrivacy: function () { privacy.open(this) },
+  onSelectBodyArea: function (event) {
+    if (this.data.busy || this.data.confirming) return
+    var id = event.currentTarget.dataset.id
+    if (id) this.setData({ bodyArea: id })
+  },
   onTakePhoto: function () { return this.recognize(['camera']) },
   onChoosePhoto: function () { return this.recognize(['album']) },
 
@@ -160,7 +175,7 @@ require('../../utils/tab-panel-definition').register('home', typeof Page === 'fu
       if (this._unloaded) throw new Error('cancel')
       this.setData({ photoPath: photo.path, photoSize: Math.ceil(photo.bytes / 1024) + 'KB', statusText: '正在识别器械…',
         cameraUnavailable: sourceType[0] === 'camera' ? false : this.data.cameraUnavailable })
-      var prepared = await cloudCall({ action: 'prepare', consent: true })
+      var prepared = await cloudCall({ action: 'prepare', consent: true, bodyArea: this.data.bodyArea || 'auto' })
       this._ticketId = prepared.ticketId
       if (prepared.catalogVersion !== equipmentStore.VERSION) throw new Error('云端识别目录尚未更新，请管理员重新部署 identifyEquipment；暂时可使用器械库。')
       var awaitingUpload = true
@@ -186,16 +201,16 @@ require('../../utils/tab-panel-definition').register('home', typeof Page === 'fu
       var candidates = candidateSelection.rankedCandidates(result, equipmentStore)
       if (!candidates.length) {
         this._noSuggestion = true
-        var reasons = { multiple: '画面中有多个主体，请只拍一台器械。', unsupported: '这台器械暂不在识别目录中，可在下方手动选择。', unclear: '关键结构不清晰，请拍全座椅、把手、滑轨或滑轮，或在下方手动选择。' }
+        var reasons = { multiple: '画面中有多个主体，请只拍一台器械。', unsupported: '这台器械暂不在识别目录中，可在下方手动选择。', unclear: '关键结构不清晰，请斜侧 45° 拍全器械或拍到机身铭牌，或在下方手动选择。' }
         throw new Error(reasons[result.reason] || '暂时无法判断，请换侧前方角度重拍，或在下方手动选择器械。')
       }
-      if (!this._unloaded) this.setData({ match: null, candidates: candidates, errorText: '' })
+      if (!this._unloaded) this.setData({ match: null, candidates: candidates, resultClue: result.clue || '', errorText: '' })
       this.loadCandidateThumbnails()
     } catch (error) {
       await this.cleanupRecognition()
       var cancelled = /cancel/i.test(error.errMsg || error.message || '')
       var cameraFailed = pickingPhoto && sourceType[0] === 'camera' && !cancelled
-      if (!this._unloaded) this.setData({ photoPath: '', photoSize: '', manualPick: !!this._noSuggestion,
+      if (!this._unloaded) this.setData({ photoPath: '', photoSize: '', resultClue: '', manualPick: !!this._noSuggestion,
         cameraUnavailable: cameraFailed || this.data.cameraUnavailable,
         errorText: cancelled ? '' : cameraFailed ? '相机暂时无法使用。可以从相册选图，或到器械库搜索名称。' :
           pickingPhoto ? '相册暂时无法使用，请检查微信权限，或到器械库搜索名称。' :
@@ -251,7 +266,7 @@ require('../../utils/tab-panel-definition').register('home', typeof Page === 'fu
     this.setData({ busy: true })
     var cancelled = await this.cleanupRecognition()
     if (!this._unloaded) {
-      if (cancelled) this.setData({ match: null, candidates: [], photoPath: '', photoSize: '', busy: false,
+      if (cancelled) this.setData({ match: null, candidates: [], resultClue: '', photoPath: '', photoSize: '', busy: false,
         errorText: '已取消，该照片不会加入训练集。可以重新拍照。' })
       else this.setData({ busy: false, errorText: '云端尚未确认取消，请稍后重试；若刚才已经确认保存，请联系管理员撤回样本。' })
     }
@@ -275,7 +290,7 @@ require('../../utils/tab-panel-definition').register('home', typeof Page === 'fu
       this.setData({ busy: false, errorText: '云端尚未确认取消，请稍后重试；照片暂未加入训练集。' })
       return
     }
-    this.setData({ match: null, candidates: [], photoPath: '', photoSize: '', busy: false, errorText: '' })
+    this.setData({ match: null, candidates: [], resultClue: '', photoPath: '', photoSize: '', busy: false, errorText: '' })
     wx.navigateTo({ url: '/pages/exercises/exercises?equipmentId=' + encodeURIComponent(item.id) })
   },
   onConfirmMatch: async function () {
@@ -286,7 +301,7 @@ require('../../utils/tab-panel-definition').register('home', typeof Page === 'fu
       var result = await cloudCall({ action: 'confirm', ticketId: this._ticketId, equipmentId: confirmedId })
       this._ticketId = ''; this._uploadedFileID = ''
       if (!this._unloaded) {
-        this.setData({ match: null, candidates: [], photoPath: '', photoSize: '' })
+        this.setData({ match: null, candidates: [], resultClue: '', photoPath: '', photoSize: '' })
         wx.navigateTo({ url: '/pages/exercises/exercises?equipmentId=' + encodeURIComponent(result.equipment_id || confirmedId) })
       }
     } catch (error) {
