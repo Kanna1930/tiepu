@@ -3,7 +3,7 @@
   <view wx:if="{{loggedIn || restoring}}" class="bezel-tray profile-tray">
     <view class="bezel-well dot-surface flex-row profile-card">
       <view class="profile-avatar-frame">
-        <image wx:if="{{avatarPath && !restoring}}" class="avatar-image {{avatarReady ? 'feed-reveal-avatar' : 'feed-media-pending'}}" src="{{avatarPath}}" mode="aspectFill" data-src="{{avatarPath}}" bindload="onAvatarLoad" binderror="onAvatarError" />
+        <image wx:if="{{avatarPath && !restoring}}" class="avatar-image {{avatarReady ? 'feed-reveal-avatar' : 'feed-media-pending'}}" src="{{avatarPath}}" mode="aspectFill" data-src="{{avatarPath}}" aria-label="用户头像" bindload="onAvatarLoad" binderror="onAvatarError" />
         <view wx:if="{{!restoring && !avatarPath}}" class="avatar-placeholder flex-center {{profileArrival ? 'feed-reveal-avatar' : ''}}">铁</view>
         <view wx:if="{{restoring || avatarPath}}" class="feed-media-placeholder feed-skeleton-region {{!restoring && avatarReady ? 'feed-skeleton-done-avatar' : 'is-loading'}}" data-shape="avatar" aria-hidden="true"></view>
       </view>
@@ -111,14 +111,14 @@
         <view class="profile-field">
           <view class="field-label">头像</view>
           <button class="avatar-chooser" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar" disabled="{{saving}}">
-            <image wx:if="{{draftAvatar || avatarPath}}" class="avatar-preview" src="{{draftAvatar || avatarPath}}" mode="aspectFill" binderror="onAvatarError" />
+            <image wx:if="{{draftAvatar || avatarPath}}" class="avatar-preview" src="{{draftAvatar || avatarPath}}" mode="aspectFill" aria-label="已选头像预览" binderror="onAvatarError" />
             <text wx:else>选择头像</text>
           </button>
           <view class="muted field-hint">点击使用微信头像或选择图片</view>
         </view>
         <view class="profile-field">
           <view class="field-label">昵称</view>
-          <input class="nickname-input" name="nickname" type="nickname" placeholder="请输入昵称" maxlength="20" value="{{draftNickname}}" bindinput="onNicknameInput" bindblur="onNicknameInput" adjust-position="{{false}}" disabled="{{saving}}" />
+          <input class="nickname-input" name="nickname" type="nickname" placeholder="请输入昵称" aria-label="微信昵称" maxlength="20" value="{{draftNickname}}" bindinput="onNicknameInput" bindblur="onNicknameInput" adjust-position="{{false}}" disabled="{{saving}}" />
         </view>
         <view class="muted login-note">点击昵称框，可使用微信昵称填写；头像可保留默认。</view>
         <view wx:if="{{errorText}}" class="login-error">{{errorText}}</view>

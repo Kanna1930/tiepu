@@ -2,15 +2,15 @@
 .sketch { padding: 28rpx; background: var(--card-bg); border: 1rpx solid var(--control-bg); border-radius: 24rpx; margin-bottom: 24rpx; }
 .sketch-heading { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; color: var(--text-primary); font-size: 32rpx; font-weight: 700; margin-bottom: 20rpx; }
 .view-tag { color: var(--text-body); font-size: 24rpx; font-weight: 400; }
-.sketch-stage { width: 100%; height: 240px; background: #FFFFFF; border-radius: var(--radius-control); overflow: hidden; position: relative; }
+.sketch-stage { width: 100%; height: 240px; background: var(--media-stage-bg); border-radius: var(--radius-control); overflow: hidden; position: relative; }
 .sketch-stage--large { height: 320px; }
 .sketch-canvas, .sketch-poster { width: 100%; height: 100%; }
-.sketch-error { padding: 48rpx 24rpx; color: #202B33; font-size: 28rpx; }
+.sketch-error { padding: 48rpx 24rpx; color: var(--text-primary); font-size: 28rpx; }
 .sketch-cue { color: var(--text-body); font-size: 28rpx; line-height: 1.6; margin: 18rpx 0; }
 .sketch-controls { display: flex; gap: 12rpx; margin-top: 14rpx; }
 .sketch-controls button { flex: 1; width: auto !important; min-width: 0; min-height: 48px; margin: 0 !important; padding: 10rpx 8rpx !important; font-size: 24rpx !important; line-height: 1.5 !important; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-control); }
 .sketch-control { color: var(--text-body); background: var(--control-bg); }
-.sketch-play { color: var(--text-primary); background: var(--accent-orange); font-weight: 700; }
+.sketch-play { color: var(--accent-foreground); background: var(--accent-orange); font-weight: 700; }
 .sketch-play[disabled] { color: var(--disabled-text) !important; background: var(--control-bg) !important; }
 .sketch-controls--secondary button { background: transparent; border: 1rpx solid var(--line-soft); }
 .sketch-note { margin-top: 18rpx; color: var(--text-muted); font-size: 23rpx; line-height: 1.7; }

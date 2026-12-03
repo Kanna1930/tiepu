@@ -1,10 +1,10 @@
 <view class="page beginner-page simple-page">
   <view class="page-title">新手视频教学</view><view class="body-text introduction">按部位认识器械、学习动作。</view>
   <scroll-view scroll-x show-scrollbar="{{false}}" class="lesson-scroll"><view class="lesson-track"><button wx:for="{{categories}}" wx:key="id" class="lesson-tab {{selectedCategory === item.id ? 'lesson-tab--active' : ''}}" data-id="{{item.id}}" bindtap="onCategory">{{item.name}} {{item.count}}</button></view></scroll-view>
-  <input class="course-search" value="{{query}}" placeholder="搜索视频名称或部位" bindinput="onSearch" maxlength="60" />
+  <input class="course-search" value="{{query}}" placeholder="搜索视频名称或部位" aria-label="搜索视频名称或部位" bindinput="onSearch" maxlength="60" />
   <view class="course-summary muted">{{matchedCount}} 节视频 · 已看 {{watchedCount}} 节</view>
   <button wx:for="{{visibleLessons}}" wx:key="id" class="lesson-card" data-id="{{item.id}}" bindtap="onOpen" aria-label="打开{{item.title}}教学视频">
-    <view class="poster-frame"><image wx:if="{{!item.posterFailed}}" class="course-poster" src="{{item.posterPath}}" mode="aspectFit" lazy-load="{{true}}" data-id="{{item.id}}" binderror="onPosterError" /><text wx:else class="poster-fallback">预览暂不可用</text><text class="duration-label">{{item.durationLabel}}</text></view>
+    <view class="poster-frame"><image wx:if="{{!item.posterFailed}}" class="course-poster" src="{{item.posterPath}}" mode="aspectFit" lazy-load="{{true}}" data-id="{{item.id}}" aria-hidden="true" binderror="onPosterError" /><text wx:else class="poster-fallback">预览暂不可用</text><text class="duration-label">{{item.durationLabel}}</text></view>
     <view class="course-copy"><view class="course-name">{{item.title}}</view><view class="course-meta">{{item.group}} · 视频教学</view><text wx:if="{{item.watched}}" class="watched-badge">已看过</text></view><view class="row-chevron" aria-hidden="true"></view>
   </button>
   <view wx:if="{{!visibleLessons.length}}" class="muted no-lessons">没有匹配的视频，请更换分类或关键词。</view>

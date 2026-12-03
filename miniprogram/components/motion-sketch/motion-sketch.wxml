@@ -2,7 +2,7 @@
   <view class="sketch-heading"><text>简笔动作示意</text><text class="view-tag">{{sketch.view}} · 预览</text></view>
   <view class="sketch-stage {{expanded ? 'sketch-stage--large' : ''}}">
     <canvas wx:if="{{!canvasFailed}}" id="sketch-canvas" type="2d" class="sketch-canvas" />
-    <image wx:if="{{canvasFailed && !posterFailed}}" class="sketch-poster" src="{{pose === 1 ? sketch.endPoster : sketch.poster}}" mode="aspectFit" binderror="onPosterError" />
+    <image wx:if="{{canvasFailed && !posterFailed}}" class="sketch-poster" src="{{pose === 1 ? sketch.endPoster : sketch.poster}}" mode="aspectFit" aria-label="动作发力轨迹示意图" binderror="onPosterError" />
     <view wx:if="{{canvasFailed && posterFailed}}" class="sketch-error">示意图暂不可用，下方原教学仍可查看。</view>
   </view>
   <view class="sketch-cue">{{sketch.cue}}</view>

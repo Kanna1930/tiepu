@@ -2,7 +2,7 @@
   <view wx:if="{{diagram}}" class="diagram-panel">
     <view class="diagram-caption">点橙色标记，找到要调的部位</view>
     <view wx:if="{{!diagramFailed}}" class="diagram-canvas">
-      <image class="diagram-image" src="{{diagram.image}}" mode="aspectFit" binderror="onDiagramError" />
+      <image class="diagram-image" src="{{diagram.image}}" mode="aspectFit" aria-label="动作步骤分解图" binderror="onDiagramError" />
       <button wx:for="{{diagram.parts}}" wx:key="id" data-part="{{item.id}}" bindtap="onPartTap"
         class="part-target {{activePart === item.id ? 'part-target--active' : ''}} {{locating && activePart === item.id ? 'part-target--locating' : ''}}"
         style="left:{{item.x}}%;top:{{item.y}}%;" aria-label="{{item.label}}，查看调节步骤">

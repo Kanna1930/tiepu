@@ -8,12 +8,12 @@ page {
   --card-bg: #FFFFFF;
   --card-raised: #FFFFFF;
   --control-bg: #ECE9E4;
-  --accent-orange: #E05219;
+  --accent-orange: #C94612;
   --accent-foreground: #FFFFFF;
   --accent-soft: #FDECE3;
   --button-lip: #B83E0E;
   --lime-bg: #FDECE3;
-  --lime-ink: #C94612;
+  --lime-ink: #B63B0A;
   --lime-lip: #D9B7A6;
   --state-green: #1C6D50;
   --state-green-soft: rgba(28, 109, 80, 0.12);
@@ -21,8 +21,8 @@ page {
   --state-red-soft: rgba(179, 38, 58, 0.11);
   --text-primary: #292724;
   --text-body: #4E4A45;
-  --text-muted: #6E6A65;
-  --text-accent: #C94612;
+  --text-muted: #65615C;
+  --text-accent: #B63B0A;
   --line-soft: #E2DDD5;
   --glass-line: #FFFFFF;
   --glass-blur: 32px;

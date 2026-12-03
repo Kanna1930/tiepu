@@ -2,7 +2,7 @@
   <view class="compare-panel compare-panel--correct">
     <view class="panel-label">✓ {{generic ? '通用控制要点' : '正确要点'}}</view>
     <view class="panel-content">
-      <image wx:if="{{correctImage && !correctImageFailed}}" class="compare-image" src="{{correctImage}}" mode="aspectFit" lazy-load="{{true}}" binderror="onCorrectImageError" />
+      <image wx:if="{{correctImage && !correctImageFailed}}" class="compare-image" src="{{correctImage}}" mode="aspectFit" lazy-load="{{true}}" aria-label="正确动作示范图" binderror="onCorrectImageError" />
       <view class="panel-copy">{{correctText || mnemonic || '请结合动作步骤和现场指导，确认姿势。'}}</view>
     </view>
     <view wx:if="{{correctImageFailed}}" class="media-note">示范图暂不可用，文字要点仍可查看。</view>
@@ -10,7 +10,7 @@
   <button class="compare-panel compare-panel--wrong {{warningActive ? 'compare-panel--warning' : ''}}" bindtap="onWrongTap" aria-label="常见误区，点击触发轻震提醒">
     <view class="panel-label">× 常见误区</view>
     <view class="panel-content">
-      <image wx:if="{{wrongImage && !wrongImageFailed}}" class="compare-image" src="{{wrongImage}}" mode="aspectFit" lazy-load="{{true}}" binderror="onWrongImageError" />
+      <image wx:if="{{wrongImage && !wrongImageFailed}}" class="compare-image" src="{{wrongImage}}" mode="aspectFit" lazy-load="{{true}}" aria-label="常见错误动作对照图" binderror="onWrongImageError" />
       <view class="panel-copy">{{wrongText}}</view>
     </view>
     <view class="media-note">{{wrongImage && !wrongImageFailed ? '错误姿势参考' : '文字提醒 · 非错误姿势实拍'}} · 点击轻震提醒</view>

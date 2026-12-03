@@ -3,7 +3,7 @@
     <view class="page-title">{{lesson.title}}</view><view class="body-text">{{lesson.group}} · 购买的教学视频</view>
     <view class="player-card card">
       <video wx:if="{{src}}" id="lesson-video" class="lesson-video" src="{{src}}" data-src="{{src}}" poster="{{lesson.posterPath}}" initial-time="{{initialTime}}" autoplay="{{true}}" controls="{{true}}" show-progress="{{true}}" enable-progress-gesture="{{true}}" show-center-play-btn="{{false}}" object-fit="contain" bindplay="onPlaying" bindpause="onPause" bindended="onPause" bindtimeupdate="onTimeUpdate" binderror="onVideoError" />
-      <view wx:else class="player-placeholder"><image class="loading-poster" src="{{lesson.posterPath}}" mode="aspectFit" /><text class="loading-label">{{loading ? '正在加载本节视频…' : '视频暂不可用，请稍后重试'}}</text></view>
+      <view wx:else class="player-placeholder"><image class="loading-poster" src="{{lesson.posterPath}}" mode="aspectFit" aria-hidden="true" /><text class="loading-label">{{loading ? '正在加载本节视频…' : '视频暂不可用，请稍后重试'}}</text></view>
       <view wx:if="{{error}}" class="video-error" role="alert">{{error}}</view>
       <button wx:if="{{error}}" class="play-button button-primary" bindtap="onRetry">重新加载视频</button>
       <view class="section-title before-try">练习前先确认</view><view wx:for="{{lesson.tips}}" wx:key="*this" class="lesson-tip">{{index + 1}}. {{item}}</view>

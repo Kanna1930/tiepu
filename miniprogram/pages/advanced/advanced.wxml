@@ -111,8 +111,8 @@
           </view>
         </view>
         <view class="bw-input-row">
-          <input class="training-input bw-input" type="digit" placeholder="今日体重 kg" value="{{weightDraftKg}}" bindinput="onBodyWeightInput" />
-          <input class="training-input bw-input" type="digit" placeholder="目标 kg (可选)" value="{{weightTargetDraft}}" bindinput="onBodyWeightTargetInput" />
+          <input class="training-input bw-input" type="digit" placeholder="今日体重 kg" aria-label="今日体重（千克）" value="{{weightDraftKg}}" bindinput="onBodyWeightInput" />
+          <input class="training-input bw-input" type="digit" placeholder="目标 kg (可选)" aria-label="目标体重（千克，可选）" value="{{weightTargetDraft}}" bindinput="onBodyWeightTargetInput" />
           <view role="button" class="bw-save-btn" bindtap="onBodyWeightSave">保存</view>
         </view>
       </view>

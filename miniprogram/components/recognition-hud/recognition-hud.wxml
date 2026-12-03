@@ -2,7 +2,7 @@
   <view class="hud-status"><view class="hud-status-dot"></view><text>你选择了 · 请再核对</text></view>
   <view class="hud-summary">
     <view class="hud-summary-copy"><view class="hud-name">{{match.name}}</view><view class="hud-tags"><text class="hud-tag tag-difficulty">{{match.difficulty || '器械训练'}}</text><text class="hud-tag">{{match.category}}</text><text wx:if="{{match.targetMuscles.length}}" class="hud-tag">主练{{match.targetMuscles[0]}}</text></view></view>
-    <image wx:if="{{photoPath && !photoUnavailable}}" class="hud-photo" src="{{photoPath}}" mode="aspectFit" binderror="onPhotoError" />
+    <image wx:if="{{photoPath && !photoUnavailable}}" class="hud-photo" src="{{photoPath}}" mode="aspectFit" aria-label="已拍摄的器械照片" binderror="onPhotoError" />
   </view>
   <view class="hud-prompt">这是你拍的器械吗？AI 可能认错，请核对名称与结构。</view>
   <view wx:if="{{errorText}}" class="hud-error" role="alert">{{errorText}}</view>

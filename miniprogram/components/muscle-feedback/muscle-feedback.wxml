@@ -1,8 +1,8 @@
 <view wx:if="{{feedback}}" class="muscle-feedback {{compact ? 'muscle-feedback--compact' : ''}}">
   <view wx:if="{{!compact}}" class="feedback-heading"><text>每一组，都算数</text><text class="feedback-count">{{feedback.completedSets}} / {{feedback.totalSets}} 组</text></view>
   <view class="body-canvas">
-    <image class="body-image" src="/images/workout/body-outline.svg" mode="aspectFit" />
-    <image wx:for="{{feedback.regions}}" wx:key="id" wx:if="{{item.completed}}" class="body-image body-light {{pulsing && item.recent ? 'body-light--pulse' : ''}}" src="{{item.image}}" mode="aspectFit" style="--lit-opacity:{{item.opacity}};opacity:{{item.opacity}};" />
+    <image class="body-image" src="/images/workout/body-outline.svg" mode="aspectFit" aria-hidden="true" />
+    <image wx:for="{{feedback.regions}}" wx:key="id" wx:if="{{item.completed}}" class="body-image body-light {{pulsing && item.recent ? 'body-light--pulse' : ''}}" src="{{item.image}}" mode="aspectFit" aria-hidden="true" style="--lit-opacity:{{item.opacity}};opacity:{{item.opacity}};" />
     <view wx:if="{{compact && pulsing}}" class="compact-pop">＋1 组</view>
     <block wx:if="{{!compact}}"><view class="body-view-label body-view-label--front">正面</view><view class="body-view-label body-view-label--back">背面</view></block>
   </view>

@@ -7,5 +7,5 @@
   </view>
   <view wx:if="{{asset.source === 'opengym'}}" class="anatomy-note">© Aliaksandr Makatserchyk · Gym Visual</view>
   <button wx:if="{{error}}" class="anatomy-control" bindtap="onRetry">重新加载素材</button>
-  <button wx:elif="{{asset.mime === 'image/gif'}}" class="anatomy-control {{loading ? 'is-disabled' : ''}}" disabled="{{loading}}" bindtap="onToggle">{{stopped ? '播放动作动图' : '停止动图演示'}}</button>
+  <button wx:elif="{{asset.mime === 'image/gif' || asset.mime === 'video/mp4'}}" class="anatomy-control {{loading ? 'is-disabled' : ''}}" disabled="{{loading}}" bindtap="onToggle">{{stopped ? '继续播放演示' : '暂停动作演示'}}</button>
 </view>

@@ -2,7 +2,7 @@
   <block wx:if="{{equipment}}">
     <view class="hero-meta">
       <view class="hero-copy"><view class="chip">{{equipment.category}} · {{equipment.difficulty}}</view><view class="page-title">{{equipment.name}}</view><view class="body-text">{{equipment.subtitle}}</view></view>
-      <image wx:if="{{purchasedPoster}}" class="hero-image hero-image--anatomical" src="{{purchasedPoster}}" mode="aspectFit" />
+      <image wx:if="{{purchasedPoster}}" class="hero-image hero-image--anatomical" src="{{purchasedPoster}}" mode="aspectFit" aria-label="{{equipment.name}}教学参考图" />
     </view>
     <view class="muscle-row"><view wx:for="{{equipment.targetMuscles}}" wx:key="*this" class="muscle-chip">{{item}}</view></view>
     <anatomical-demo wx:if="{{anatomicalMedia}}" id="equipment-anatomy" exercise-id="{{equipmentId}}" bind:unavailable="onAnatomicalUnavailable" />

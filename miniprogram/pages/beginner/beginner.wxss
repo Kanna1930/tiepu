@@ -6,7 +6,7 @@
 .lesson-scroll { white-space: nowrap; width: 100%; margin: 20rpx 0; }.lesson-track { display: inline-flex; }
 .lesson-tab { flex: 0 0 auto; width: auto !important; min-width: 118rpx; min-height: 48px; margin: 0 12rpx 0 0; padding: 12rpx 22rpx; border-radius: var(--radius-control); font-size: 25rpx; color: var(--text-body); background: var(--control-bg); }
 .lesson-tab--active { background: var(--accent-soft); color: var(--text-accent); font-weight: 600; }
-.course-search { height: 88rpx; padding: 0 22rpx; background: var(--control-bg); color: var(--text-primary); border-radius: var(--radius-control); font-size: 25rpx; margin-bottom: 22rpx; }
+.course-search { display: block; width: 100%; box-sizing: border-box; min-height: 48px; padding: 10rpx 22rpx; border: 0; background: var(--control-bg); color: var(--text-primary); border-radius: var(--radius-control); font-size: 16px; margin-bottom: 22rpx; }
 .lesson-card { display: flex; align-items: center; width: 100% !important; min-height: 160rpx; gap: 20rpx; padding: 24rpx 0; margin: 0; border-radius: 0; text-align: left; line-height: 1.4; background: transparent; color: var(--text-primary); border-bottom: 1rpx solid var(--line-soft); }
 .lesson-card::after, .lesson-tab::after { border: 0; }
 .course-play-icon { flex: 0 0 72rpx; height: 72rpx; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-control); background: var(--accent-soft); color: var(--text-accent); font-size: 30rpx; }
@@ -22,8 +22,6 @@
 .media-mode--active { background: var(--accent-soft); color: var(--text-accent); }
 .media-mode::after { border: 0; }
 .course-name, .introduction { font-size: 16px; }.course-meta, .safety-note, .course-play-icon { font-size: 14px; }
-.course-search { display: block; width: 100%; border: 0; }
-.course-search { box-sizing: border-box; height: 48px; font-size: 16px; }
 .course-summary { font-size: 14px; margin: 24rpx 0 8rpx; }
 .poster-frame { position: relative; flex: 0 0 184rpx; width: 184rpx; height: 148rpx; border-radius: var(--radius-control); background: #080A0E; overflow: hidden; display: flex; align-items: center; justify-content: center; }
 .course-poster { width: 100%; height: 100%; }.poster-fallback { font-size: 12px; color: #FFFFFF; text-align: center; }

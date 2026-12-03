@@ -14,8 +14,9 @@
 .seg-thumb--4 { width: calc((100% - 12rpx) / 4); }
 .seg-thumb--5 { width: calc((100% - 12rpx) / 5); }
 .advanced-tab {
-  position: relative; z-index: 1; flex: 1; min-width: 0; height: 74rpx; line-height: 74rpx;
-  text-align: center; font-size: 25rpx; font-weight: 600; color: var(--text-muted); border-radius: 999rpx;
+  position: relative; z-index: 1; flex: 1; min-width: 0; min-height: 74rpx; padding: 8rpx 6rpx;
+  display: flex; align-items: center; justify-content: center;
+  text-align: center; font-size: 25rpx; font-weight: 600; line-height: 1.3; color: var(--text-muted); border-radius: 999rpx;
 }
 .advanced-tab--compact { font-size: 22rpx; }
 .advanced-tab:active { opacity: 0.75; }
@@ -116,16 +117,17 @@
 .bw-kpi { font-size: 40rpx; font-weight: 800; color: var(--text-primary); font-variant-numeric: tabular-nums; margin-top: 4rpx; }
 .bw-goals { display: flex; gap: 10rpx; }
 .bw-goal-pill {
-  flex: 1; min-width: 0; height: 60rpx; line-height: 60rpx; text-align: center; border-radius: 999rpx;
-  background: var(--slot-bg); border: 1rpx solid var(--line-soft); font-size: 23rpx; font-weight: 600; color: var(--text-muted);
+  flex: 1; min-width: 0; min-height: 60rpx; padding: 6rpx 8rpx; text-align: center; border-radius: 999rpx;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--slot-bg); border: 1rpx solid var(--line-soft); font-size: 23rpx; line-height: 1.3; font-weight: 600; color: var(--text-muted);
 }
 .bw-goal-pill.is-active { background: var(--accent-soft); border-color: var(--accent-orange); color: var(--text-accent); font-weight: 700; }
 .bw-input-row { display: flex; align-items: center; gap: 10rpx; }
 .bw-input { flex: 1; min-width: 0; width: 0; padding: 12rpx 16rpx; }
 .bw-save-btn {
-  flex-shrink: 0; height: 72rpx; padding: 0 28rpx; border-radius: 999rpx;
+  flex-shrink: 0; min-height: 72rpx; padding: 8rpx 28rpx; border-radius: 999rpx;
   background: var(--accent-orange); color: var(--accent-foreground);
-  font-size: 24rpx; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 24rpx; line-height: 1.3; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
 }
 .bw-save-btn:active { opacity: 0.85; }
 .simple-page.advanced-workspace { padding-top: 20rpx; }

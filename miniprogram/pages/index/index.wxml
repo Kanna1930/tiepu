@@ -23,7 +23,7 @@
         <view class="vf-corner vf-tr"></view>
         <view class="vf-corner vf-bl"></view>
         <view class="vf-corner vf-br"></view>
-        <image wx:if="{{photoPath && !match}}" class="photo-preview" src="{{photoPath}}" mode="aspectFit" binderror="onPreviewError" />
+        <image wx:if="{{photoPath && !match}}" class="photo-preview" src="{{photoPath}}" mode="aspectFit" aria-label="待识别的器械照片预览" binderror="onPreviewError" />
         <view wx:if="{{!photoPath && !match}}" class="lens-placeholder">
           <image wx:if="{{heroThumbnail}}" class="hero-illustration" src="{{heroThumbnail}}" mode="aspectFit" binderror="onHeroImageError" aria-label="器械推胸教学插画" />
           <view wx:else class="hero-image-fallback"><image src="/images/tab_category.png" class="hero-fallback-icon" aria-hidden="true" /><text>器械教学</text></view>

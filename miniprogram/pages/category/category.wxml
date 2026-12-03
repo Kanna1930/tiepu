@@ -9,7 +9,7 @@
     <view class="machine-grid">
       <view wx:for="{{machines}}" wx:key="id" class="machine-card" role="button" aria-label="{{item.name}}，{{item.actionCount}} 个动作" data-id="{{item.id}}" bindtap="onOpenMachine" hover-class="machine-card--pressed">
         <view class="machine-image feed-media-frame">
-          <image wx:if="{{item.thumbnail}}" class="feed-media-image {{item.posterReady ? 'feed-reveal-image' : 'feed-media-pending'}}" src="{{item.thumbnail}}" mode="aspectFit" lazy-load="{{true}}" data-id="{{item.id}}" data-src="{{item.thumbnail}}" bindload="onMachinePosterLoad" binderror="onMachineImageError" />
+          <image wx:if="{{item.thumbnail}}" class="feed-media-image {{item.posterReady ? 'feed-reveal-image' : 'feed-media-pending'}}" src="{{item.thumbnail}}" mode="aspectFit" lazy-load="{{true}}" data-id="{{item.id}}" data-src="{{item.thumbnail}}" aria-hidden="true" bindload="onMachinePosterLoad" binderror="onMachineImageError" />
           <view wx:if="{{item.thumbnail || !item.posterFailed}}" class="feed-media-placeholder feed-skeleton-region {{item.posterReady ? 'feed-skeleton-done-image' : 'is-loading'}}" aria-hidden="true"></view>
           <view wx:else class="feed-media-fallback machine-image--empty"><text>{{item.initial}}</text></view>
         </view>
@@ -34,7 +34,7 @@
   <view wx:if="{{visibleItems.length}}" class="exercise-list">
   <view wx:for="{{visibleItems}}" wx:key="id" class="exercise-card" role="button" aria-label="{{item.name}}，查看动作教学" data-id="{{item.id}}" data-type="{{item.type}}" bindtap="onOpenTutorial" hover-class="exercise-card--pressed">
     <view class="exercise-thumbnail feed-media-frame">
-      <image wx:if="{{item.anatomicalSrc}}" class="feed-media-image {{item.posterReady ? 'feed-reveal-image' : 'feed-media-pending'}}" src="{{item.anatomicalSrc}}" mode="aspectFit" lazy-load="{{true}}" data-id="{{item.id}}" data-src="{{item.anatomicalSrc}}" bindload="onExercisePosterLoad" binderror="onAnatomyError" />
+      <image wx:if="{{item.anatomicalSrc}}" class="feed-media-image {{item.posterReady ? 'feed-reveal-image' : 'feed-media-pending'}}" src="{{item.anatomicalSrc}}" mode="aspectFit" lazy-load="{{true}}" data-id="{{item.id}}" data-src="{{item.anatomicalSrc}}" aria-hidden="true" bindload="onExercisePosterLoad" binderror="onAnatomyError" />
       <view wx:if="{{item.anatomicalSrc || item.thumbnailLabel === '插画加载中'}}" class="feed-media-placeholder feed-skeleton-region {{item.posterReady ? 'feed-skeleton-done-image' : 'is-loading'}}" aria-hidden="true"></view>
       <view wx:else class="feed-media-fallback exercise-thumbnail--empty"><text class="thumbnail-fallback-copy">{{item.thumbnailLabel}}</text></view>
     </view>

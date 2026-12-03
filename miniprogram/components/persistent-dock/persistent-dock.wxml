@@ -9,7 +9,7 @@
       </button>
     </view>
     <view class="dock-tint-row {{motionClass}}" style="{{moving ? '' : tintStatic}}" aria-hidden="true">
-      <view wx:for="{{list}}" wx:key="key" class="dock-paint-item"><view class="dock-icon-frame"><image class="dock-icon" src="{{experienceMode === 'B' ? '/images/navigation/blue-' + (theme === 'dark' ? 'dark-' : '') + item.key + '.svg' : '/images/tab_' + item.key + (theme === 'dark' ? '_dark' : '') + '_active.png'}}" /></view><text class="dock-label">{{item.text}}</text></view>
+      <view wx:for="{{list}}" wx:key="key" class="dock-paint-item"><view class="dock-icon-frame"><image class="dock-icon" src="{{experienceMode === 'B' ? '/images/navigation/blue-' + (theme === 'dark' ? 'dark-' : '') + item.key + '.svg' : '/images/tab_' + item.key + (theme === 'dark' ? '_dark' : '') + '_active.png'}}" aria-hidden="true" /></view><text class="dock-label">{{item.text}}</text></view>
     </view>
   </view>
 </view>
