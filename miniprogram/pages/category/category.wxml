@@ -52,7 +52,7 @@
   <view wx:else class="empty-result"><view class="section-title">没有找到匹配动作</view><view class="muted empty-copy">试试更短的关键词，或重置筛选查看全部动作。</view><button class="button-primary" bindtap="onResetFilters">查看全部动作</button></view>
   <view wx:if="{{matchedCount}}" class="pagination"><button class="pagination-button {{catalogLoading || pageIndex === 0 ? 'is-disabled' : ''}}" disabled="{{catalogLoading || pageIndex === 0}}" bindtap="onPrevious">上一页</button><button class="pagination-button {{catalogLoading || pageIndex + 1 >= pageCount ? 'is-disabled' : ''}}" disabled="{{catalogLoading || pageIndex + 1 >= pageCount}}" bindtap="onNext">下一页</button></view>
   </block>
-  <navigator class="beginner-entry" url="/pages/beginner/beginner"><view><view class="section-title">第一次进健身房？</view><view class="muted">按部位查看新手教学视频</view></view><view class="row-chevron" aria-hidden="true"></view></navigator>
+  <navigator class="beginner-entry" url="/pkg-learn/pages/beginner/beginner"><view><view class="section-title">第一次进健身房？</view><view class="muted">按部位查看新手教学视频</view></view><view class="row-chevron" aria-hidden="true"></view></navigator>
   </view>
 </view>
 <feed-skeleton id="feed-skeleton" />

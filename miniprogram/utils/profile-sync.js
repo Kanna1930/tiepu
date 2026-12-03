@@ -64,12 +64,13 @@ function enterGuest() {
     owner: previous, profile: storage.safeGet('USER_PROFILE', {}), activePlan: storage.safeGet('CURRENT_USER_PLAN', null),
     updatedAt: Date.now(), pending: true
   }
+  if (!previous && !snapshot && !storage.safeGet('USER_PROFILE', null) && !storage.safeGet('GUEST_PROFILE', null)) return true
   if (snapshot) {
     var key = snapshot.owner ? 'ACCOUNT_PROFILE_' + snapshot.owner : 'GUEST_PROFILE'
     if (!storage.safeSet(key, snapshot)) return false
   }
   if (!applySnapshot(storage.safeGet('GUEST_PROFILE', null))) return false
-  if (!storage.safeSet('USER_OPENID', '')) { applySnapshot(snapshot); return false }
+  if (previous && !storage.safeSet('USER_OPENID', '')) { applySnapshot(snapshot); return false }
   return true
 }
 

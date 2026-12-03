@@ -5,19 +5,33 @@
     "pages/plan/plan",
     "pages/category/category",
     "pages/mine/mine",
-    "pages/detail/detail",
-    "pages/assessment/assessment",
-    "pages/exercises/exercises",
-    "pages/exercise/exercise",
-    "pages/beginner/beginner",
-    "pages/video/video",
-    "pages/follow/follow",
-    "pages/advanced/advanced",
-    "pages/routine/routine",
-    "pages/workout/workout",
-    "pages/history/history",
-    "pages/training-tools/training-tools",
-    "pages/warmup/warmup"
+    "pages/advanced/advanced"
+  ],
+  "subpackages": [
+    {
+      "root": "pkg-learn",
+      "name": "learn",
+      "pages": [
+        "pages/detail/detail",
+        "pages/exercises/exercises",
+        "pages/exercise/exercise",
+        "pages/beginner/beginner",
+        "pages/video/video",
+        "pages/follow/follow"
+      ]
+    },
+    {
+      "root": "pkg-training",
+      "name": "training",
+      "pages": [
+        "pages/assessment/assessment",
+        "pages/routine/routine",
+        "pages/workout/workout",
+        "pages/history/history",
+        "pages/training-tools/training-tools",
+        "pages/warmup/warmup"
+      ]
+    }
   ],
   "window": {
     "backgroundTextStyle": "@backgroundTextStyle",

@@ -66,7 +66,9 @@ function resolve(asset, variant) {
     var result = response && response.result
     if (!result || !result.success || result.id !== key || result.hash !== selected.sha256 || result.bytes !== selected.bytes ||
         result.mime !== selected.mime || typeof result.url !== 'string' || result.url.length > 4096 || !/^https:\/\/[^/]+\//.test(result.url)) return ''
-    urls[key] = { url: result.url, expires: Date.now() + 4 * 60 * 1000 }
+    var keys = Object.keys(urls)
+    while (keys.length >= 240) delete urls[keys.shift()]
+    urls[key] = { url: result.url, expires: Date.now() + 30 * 60 * 1000 }
     return result.url
   }).catch(function () { return '' }).then(function (url) { delete running[key]; return url })
   return running[key]

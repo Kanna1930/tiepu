@@ -35,7 +35,7 @@ function harness(shared = { records: new Map(), queue: Promise.resolve() }) {
     if (modules.has(file)) return modules.get(file).exports
     const module = { exports: {} }; modules.set(file, module)
     const localRequire = createRequire(file)
-    const requireLocal = name => name === 'wx-server-sdk' ? cloud : name === './storage' ? storage : name === './request-timeout' ? { run: fn => Promise.resolve().then(fn) } :
+    const requireLocal = name => name === 'wx-server-sdk' ? cloud : (name === './storage' || name === '../../utils/storage' || name === '../../../utils/storage') ? storage : name === './request-timeout' ? { run: fn => Promise.resolve().then(fn) } :
       name.startsWith('.') ? load(path.relative(root, localRequire.resolve(name))) : localRequire(name)
     vm.runInNewContext(fs.readFileSync(file, 'utf8'), { module, exports: module.exports, require: requireLocal, wx, getApp: () => app,
       console: { warn() {}, error() {}, log() {} }, Buffer, Date, Math, setTimeout, clearTimeout, setInterval, clearInterval, Page(definition) { pages.set(relative, definition) }, Component(definition) { components.set(relative, definition) } }, { filename: file })
@@ -191,8 +191,8 @@ test('discomfort stays in history and an explicit current readiness confirmation
 test('saved action-specific feedback restores its target, and an account change clears the displayed workout', () => {
   const h = harness(), j = h.load('miniprogram/utils/training-store.js'), item = complete(j, j.start(spec()).session)
   j.feedback(item.id, 'hard', item.exercises[0].id)
-  h.load('miniprogram/pages/workout/workout.js')
-  const definition = h.pages.get('miniprogram/pages/workout/workout.js'), page = { ...definition, data: clone(definition.data), setData(patch) { Object.assign(this.data, clone(patch)) } }
+  h.load('miniprogram/pkg-training/pages/workout/workout.js')
+  const definition = h.pages.get('miniprogram/pkg-training/pages/workout/workout.js'), page = { ...definition, data: clone(definition.data), setData(patch) { Object.assign(this.data, clone(patch)) } }
   page.onLoad({ id: item.id })
   assert.equal(page.data.feedbackTargetIndex, 1)
   h.setOwner('user-b'); page.onShow()
@@ -266,8 +266,8 @@ test('template drafts work without assessment, stay editable and do not create r
     j.abandon(item.id)
   }
   assert.throws(() => templates.create('missing'), /模板不存在/)
-  h.load('miniprogram/pages/routine/routine.js')
-  const definition = h.pages.get('miniprogram/pages/routine/routine.js')
+  h.load('miniprogram/pkg-training/pages/routine/routine.js')
+  const definition = h.pages.get('miniprogram/pkg-training/pages/routine/routine.js')
   const page = { ...definition, data: clone(definition.data), setData(patch) { Object.assign(this.data, clone(patch)) } }
   page.onLoad({ templates: '1' }); page.onTemplate({ currentTarget: { dataset: { id: 'lower-machines' } } })
   assert.equal(page.data.exercises.length, 3); assert.equal(page.data.fromTemplate, true)
@@ -278,8 +278,8 @@ test('template drafts work without assessment, stay editable and do not create r
 
 test('history corrections preserve IDs, recalculate summaries and cannot finish with invalid input', () => {
   const h = harness(), j = h.load('miniprogram/utils/training-store.js'), item = complete(j, j.start(spec()).session)
-  h.load('miniprogram/pages/workout/workout.js')
-  const definition = h.pages.get('miniprogram/pages/workout/workout.js')
+  h.load('miniprogram/pkg-training/pages/workout/workout.js')
+  const definition = h.pages.get('miniprogram/pkg-training/pages/workout/workout.js')
   const page = { ...definition, data: clone(definition.data), setData(patch) { Object.assign(this.data, clone(patch)) } }
   page.onLoad({ id: item.id }); page.onEditHistory()
   const ex = item.exercises[0], row = ex.rows[0], event = value => ({ currentTarget: { dataset: { entry: ex.id, row: row.id, field: 'weight' } }, detail: { value } })
@@ -410,8 +410,8 @@ test('workout restores rest only for a completed row and stops display on accoun
   j.editRow(item.id, ex.id, row.id, 'done', true)
   const legacyState = j.read(); delete legacyState.sessions[0].restState; j.write(legacyState)
   rest.save(item.id, { running: true, deadline: Date.now() + 60000, totalSeconds: 60, label: '继续休息' }, row.id)
-  h.load('miniprogram/pages/workout/workout.js')
-  const definition = h.pages.get('miniprogram/pages/workout/workout.js'), calls = []
+  h.load('miniprogram/pkg-training/pages/workout/workout.js')
+  const definition = h.pages.get('miniprogram/pkg-training/pages/workout/workout.js'), calls = []
   const timer = { restore(saved) { calls.push(saved) }, stop() { calls.push('stop') } }
   const page = { ...definition, data: clone(definition.data), setData(patch) { Object.assign(this.data, clone(patch)) }, selectComponent() { return timer } }
   page.onLoad({ id: item.id }); page.onReady()
@@ -637,8 +637,8 @@ test('legacy choices and changed rule versions require reconfirmation while reta
 test('a changed target can be reloaded in place and requires a fresh readiness confirmation and decision', () => {
   const h = harness(), j = h.load('miniprogram/utils/training-store.js'), plans = h.load('miniprogram/utils/training-plan.js')
   const routine = j.saveRoutine({ title: '原课表', exercises: [exercise()] }), first = complete(j, j.start(plans.fromRoutine(routine.id)).session)
-  j.feedback(first.id, 'hard'); h.load('miniprogram/pages/workout/workout.js')
-  const definition = h.pages.get('miniprogram/pages/workout/workout.js'), page = { ...definition, data: clone(definition.data), setData(patch) { Object.assign(this.data, clone(patch)) } }
+  j.feedback(first.id, 'hard'); h.load('miniprogram/pkg-training/pages/workout/workout.js')
+  const definition = h.pages.get('miniprogram/pkg-training/pages/workout/workout.js'), page = { ...definition, data: clone(definition.data), setData(patch) { Object.assign(this.data, clone(patch)) } }
   page.onLoad({ routine: routine.id }); page.onPrepared({ detail: { value: ['ready'] } }); page.onDecision({ currentTarget: { dataset: { value: 'apply' } } })
   j.saveRoutine({ id: routine.id, title: '新版课表', exercises: [exercise('press', { sets: 4 })] })
   page.onShow(); assert.equal(page.data.specChanged, true)
@@ -747,8 +747,8 @@ test('prefill and weight references never cross set kinds or known recording con
 })
 
 function weightPage(h, item) {
-  h.load('miniprogram/pages/workout/workout.js')
-  const definition = h.pages.get('miniprogram/pages/workout/workout.js')
+  h.load('miniprogram/pkg-training/pages/workout/workout.js')
+  const definition = h.pages.get('miniprogram/pkg-training/pages/workout/workout.js')
   const page = { ...definition, data: clone(definition.data), setData(patch) {
     for (const [key, value] of Object.entries(clone(patch))) {
       const parts = key.split('.'); let target = this.data
@@ -938,7 +938,7 @@ test('routine editor mirrors paired round types and reloads mixed kinds without 
   const h = harness(), j = h.load('miniprogram/utils/training-store.js')
   const routine = j.saveRoutine({ title: 'pair', exercises: [exercise('press', { group: 'pair' }), exercise('pull', { group: 'pair' })] })
   const old = complete(j, j.start(spec(routine.exercises)).session), before = JSON.stringify(j.session(old.id))
-  h.load('miniprogram/pages/routine/routine.js'); const definition = h.pages.get('miniprogram/pages/routine/routine.js')
+  h.load('miniprogram/pkg-training/pages/routine/routine.js'); const definition = h.pages.get('miniprogram/pkg-training/pages/routine/routine.js')
   const page = { ...definition, data: clone(definition.data), setData(patch) { Object.assign(this.data, clone(patch)) } }
   page.onLoad({ id: routine.id })
   page.onSetKind({ currentTarget: { dataset: { index: 1, position: 0 } }, detail: { value: 1 } })
@@ -1260,8 +1260,8 @@ test('mixed schedule revisions are explicitly marked and unknown formats remain 
 function mountWorkout(h) {
   h.wx.showToast = () => {}
   h.wx.showModal = opts => { h.modalCalls = (h.modalCalls || 0) + 1; if (opts.success) opts.success({ confirm: true }) }
-  h.load('miniprogram/pages/workout/workout.js')
-  const definition = h.pages.get('miniprogram/pages/workout/workout.js')
+  h.load('miniprogram/pkg-training/pages/workout/workout.js')
+  const definition = h.pages.get('miniprogram/pkg-training/pages/workout/workout.js')
   const timer = { data: { visible: false }, calls: [], restore(saved) { this.deadline = saved.deadline; this.data.visible = true; this.calls.push(saved) }, stop() { this.data.visible = false; this.calls.push('stop') } }
   const page = { ...definition, data: clone(definition.data), selectComponent() { return timer }, setData(patch) {
     for (const [key, value] of Object.entries(clone(patch))) {
@@ -1384,8 +1384,8 @@ test('follow remembers readiness per account, keeps safety checks, and allows lo
   h.wx.showToast = () => {}
   h.wx.getStorageSync = key => h.storage.safeGet(key, '')
   h.wx.setStorageSync = (key, value) => h.storage.safeSet(key, value)
-  h.load('miniprogram/pages/follow/follow.js')
-  const def = h.pages.get('miniprogram/pages/follow/follow.js')
+  h.load('miniprogram/pkg-learn/pages/follow/follow.js')
+  const def = h.pages.get('miniprogram/pkg-learn/pages/follow/follow.js')
   const timer = { start() {}, stop() {} }
   const mountFollow = () => ({ ...def, data: clone(def.data), selectComponent() { return timer }, setData(patch) { Object.assign(this.data, clone(patch)) } })
 
@@ -1739,8 +1739,8 @@ test('analytics translates all taxonomy target muscles and history/filters use �
   })), true)
   assert.equal(filters.equipmentTypes.find(t => t.id === 'stability ball').name, '瑞士球')
 
-  h.load('miniprogram/pages/history/history.js')
-  const historyDef = h.pages.get('miniprogram/pages/history/history.js')
+  h.load('miniprogram/pkg-training/pages/history/history.js')
+  const historyDef = h.pages.get('miniprogram/pkg-training/pages/history/history.js')
   const j = h.load('miniprogram/utils/training-store.js')
   const s = j.start({ title: '球', source: { type: 'routine', id: 'r_ball', version: 1 }, exercises: [exercise('stability_ball_leg_curl', { equipment: 'stability_ball', repsMeaning: 'total', name: '瑞士球腿弯举' })] }).session
   j.editRow(s.id, s.exercises[0].id, s.exercises[0].rows[0].id, 'weight', 10)
@@ -1757,8 +1757,8 @@ test('routine.js strips UI index fields on save and generates non-colliding supe
   const h = harness(), j = h.load('miniprogram/utils/training-store.js')
   h.wx.showToast = () => {}
   h.wx.navigateBack = () => {}
-  h.load('miniprogram/pages/routine/routine.js')
-  const def = h.pages.get('miniprogram/pages/routine/routine.js')
+  h.load('miniprogram/pkg-training/pages/routine/routine.js')
+  const def = h.pages.get('miniprogram/pkg-training/pages/routine/routine.js')
   const page = { ...def, data: clone(def.data), setData(patch) { Object.assign(this.data, clone(patch)) } }
   page.onLoad({})
   page.onTitle({ detail: { value: '超级组测试' } })
@@ -1928,8 +1928,8 @@ test('routine searchable picker filters by Chinese keywords & recent exercises, 
   j.editRow(finished.id, finished.exercises[0].id, finished.exercises[0].rows[0].id, 'done', true)
   j.finish(finished.id)
 
-  h.load('miniprogram/pages/routine/routine.js')
-  const def = h.pages.get('miniprogram/pages/routine/routine.js')
+  h.load('miniprogram/pkg-training/pages/routine/routine.js')
+  const def = h.pages.get('miniprogram/pkg-training/pages/routine/routine.js')
   const page = { ...def, data: clone(def.data), setData(patch) { Object.assign(this.data, clone(patch)) } }
   page.onLoad({ add: 'lat_pulldown_machine' })
   assert.equal(page.data.exercises.length, 1)
@@ -1950,8 +1950,8 @@ test('warmup guided countdown runs sequentially, pauses on hide, releases keepSc
   h.wx.setKeepScreenOn = opts => { screenCalls.push(opts.keepScreenOn); if (opts.success) opts.success() }
   h.wx.vibrateShort = () => {}
   h.wx.vibrateLong = () => {}
-  h.load('miniprogram/pages/warmup/warmup.js')
-  const def = h.pages.get('miniprogram/pages/warmup/warmup.js')
+  h.load('miniprogram/pkg-training/pages/warmup/warmup.js')
+  const def = h.pages.get('miniprogram/pkg-training/pages/warmup/warmup.js')
   const page = { ...def, data: clone(def.data), setData(patch) { Object.assign(this.data, clone(patch)) } }
   try {
     page.onLoad({ focus: 'chest' })
@@ -1992,21 +1992,21 @@ test('warmup-routines builds focus-matched pre-workout URLs and warmup gate skip
   assert.equal(wr.recommendedFocusFor(['lat_pulldown_machine', 'seated_row_machine']), 'back')
   assert.equal(wr.recommendedFocusFor(['leg_press_machine', 'leg_curl_machine']), 'legs')
   assert.equal(wr.recommendedFocusFor(['chest_press_machine', 'lat_pulldown_machine', 'leg_press_machine']), 'fullbody')
-  const url = wr.buildPreWorkoutUrl({ workoutUrl: '/pages/workout/workout?week=0&session=1', exerciseIds: ['lat_pulldown_machine'], title: '背部训练日' })
-  assert.match(url, /^\/pages\/warmup\/warmup\?focus=back&next=/)
+  const url = wr.buildPreWorkoutUrl({ workoutUrl: '/pkg-training/pages/workout/workout?week=0&session=1', exerciseIds: ['lat_pulldown_machine'], title: '背部训练日' })
+  assert.match(url, /^\/pkg-training\/pages\/warmup\/warmup\?focus=back&next=/)
 
   const redirects = []
   h.wx.redirectTo = opts => redirects.push(opts.url)
-  h.load('miniprogram/pages/warmup/warmup.js')
-  const def = h.pages.get('miniprogram/pages/warmup/warmup.js')
+  h.load('miniprogram/pkg-training/pages/warmup/warmup.js')
+  const def = h.pages.get('miniprogram/pkg-training/pages/warmup/warmup.js')
   const page = { ...def, data: clone(def.data), setData(patch) { Object.assign(this.data, clone(patch)) } }
   try {
-    page.onLoad({ focus: 'back', next: encodeURIComponent('/pages/workout/workout?week=0&session=1'), title: encodeURIComponent('背部训练日') })
+    page.onLoad({ focus: 'back', next: encodeURIComponent('/pkg-training/pages/workout/workout?week=0&session=1'), title: encodeURIComponent('背部训练日') })
     assert.equal(page.data.preWorkout, true)
     assert.equal(page.data.selectedId, 'back')
     assert.equal(page.data.nextTitle, '背部训练日')
     page.onSkipToWorkout()
-    assert.equal(redirects.at(-1), '/pages/workout/workout?week=0&session=1')
+    assert.equal(redirects.at(-1), '/pkg-training/pages/workout/workout?week=0&session=1')
     page.onBackToTrain()
     assert.equal(redirects.length, 2)
     assert.equal(j.read().sessions.length, 0)
@@ -2035,20 +2035,20 @@ test('training-plan strips activation warmups from formal sessions, tracks inlin
   const urls = []
   h.wx.navigateTo = opts => urls.push(opts.url)
   entry.openCurrent()
-  assert.match(urls.at(-1), /^\/pages\/warmup\/warmup\?/)
+  assert.match(urls.at(-1), /^\/pkg-training\/pages\/warmup\/warmup\?/)
   assert.match(decodeURIComponent(urls.at(-1)), /week=0&session=1/)
 
   const active = j.start(plans.fromPlan(0, 1)).session
   entry.openCurrent()
-  assert.equal(urls.at(-1), '/pages/workout/workout?id=' + active.id)
+  assert.equal(urls.at(-1), '/pkg-training/pages/workout/workout?id=' + active.id)
 })
 
 test('follow auto-rotates push -> pull -> legs -> push on next day and stays on completed day same-day per account', () => {
   const h = harness(), training = h.load('miniprogram/utils/training-progress.js')
   h.wx.getStorageSync = key => h.values.has(key) ? clone(h.values.get(key)) : undefined
   h.wx.setStorageSync = (key, val) => { h.values.set(key, clone(val)) }
-  h.load('miniprogram/pages/follow/follow.js')
-  const def = h.pages.get('miniprogram/pages/follow/follow.js')
+  h.load('miniprogram/pkg-learn/pages/follow/follow.js')
+  const def = h.pages.get('miniprogram/pkg-learn/pages/follow/follow.js')
   const mountFollow = () => ({ ...def, data: clone(def.data), selectComponent() { return null }, setData(patch) { Object.assign(this.data, clone(patch)) } })
 
   const p1 = mountFollow()
@@ -2341,4 +2341,24 @@ test('assessment profile recommends matching OpenGym-style programmes without eq
   assert.equal(hipThrustEntry.mediaId, 'og_2146')
   const afterInstall = clone(progs.recommendForProfile({ training_environment: 'gym', gender: 'female', days_per_week: 3, training_mode: 'full_body', daily_activity: 'mixed', primary_goal: 'general_fitness', fitness_level: 'beginner' }, 2))
   assert.equal(afterInstall[0].installed, true)
+})
+
+test('app.js onPageNotFound redirects legacy moved page routes into subpackages with query preserved', () => {
+  const appFile = path.join(root, 'miniprogram/app.js')
+  const redirects = [], relaunches = []
+  let appDef
+  const localReq = createRequire(appFile)
+  vm.runInNewContext(fs.readFileSync(appFile, 'utf8'), {
+    module: { exports: {} }, exports: {},
+    require: n => n === './utils/storage' ? { safeGet: () => '', safeSet: () => true } : n === './utils/profile-sync' ? { enterGuest: () => true } : localReq(n),
+    App(def) { appDef = def },
+    wx: { redirectTo({ url }) { redirects.push(url) }, reLaunch({ url }) { relaunches.push(url) } },
+    console: { warn() {}, error() {}, log() {} }
+  }, { filename: appFile })
+  appDef.onPageNotFound({ path: 'pages/exercise/exercise', query: { id: 'ax_0001' } })
+  assert.equal(redirects.at(-1), '/pkg-learn/pages/exercise/exercise?id=ax_0001')
+  appDef.onPageNotFound({ path: '/pages/workout/workout', query: {} })
+  assert.equal(redirects.at(-1), '/pkg-training/pages/workout/workout')
+  appDef.onPageNotFound({ path: 'pages/nonexistent/nonexistent', query: {} })
+  assert.equal(relaunches.at(-1), '/pages/shell/shell')
 })

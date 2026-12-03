@@ -42,7 +42,7 @@ async function main() {
     await panel('onScheduleEdit'); await panel('onScheduleMode', event({ mode: 'rotation' })); await panel('onScheduleMove', event({ id: s.routines[1].id, direction: -1 })); await panel('onScheduleSave')
     s = await data(); assert.equal(s.schedule.next.id, s.routines[1].id); report.rotationOrderSaved = true
     if (compact) {
-      await route('/pages/routine/routine?id=' + s.routines[0].id)
+      await route('/pkg-training/pages/routine/routine?id=' + s.routines[0].id)
       let editor = await app.evaluate(() => getCurrentPages().slice(-1)[0].data)
       assert.equal(!!editor.exercises[0].advancedOpen, false); await capture('routine-editor')
       await method('onAdvanced', event({ index: 0 })); editor = await app.evaluate(() => getCurrentPages().slice(-1)[0].data); assert.equal(editor.exercises[0].advancedOpen, true)

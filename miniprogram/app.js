@@ -2,6 +2,20 @@ const { cloudEnvId } = require('./config/env')
 const profileSync = require('./utils/profile-sync')
 const storage = require('./utils/storage')
 const SESSION_KEY = 'EXPLICIT_LOGIN_SESSION_V1'
+const LEGACY_PAGE_REDIRECTS = {
+  'pages/detail/detail': '/pkg-learn/pages/detail/detail',
+  'pages/exercises/exercises': '/pkg-learn/pages/exercises/exercises',
+  'pages/exercise/exercise': '/pkg-learn/pages/exercise/exercise',
+  'pages/beginner/beginner': '/pkg-learn/pages/beginner/beginner',
+  'pages/video/video': '/pkg-learn/pages/video/video',
+  'pages/follow/follow': '/pkg-learn/pages/follow/follow',
+  'pages/assessment/assessment': '/pkg-training/pages/assessment/assessment',
+  'pages/routine/routine': '/pkg-training/pages/routine/routine',
+  'pages/workout/workout': '/pkg-training/pages/workout/workout',
+  'pages/history/history': '/pkg-training/pages/history/history',
+  'pages/training-tools/training-tools': '/pkg-training/pages/training-tools/training-tools',
+  'pages/warmup/warmup': '/pkg-training/pages/warmup/warmup'
+}
 
 function validOpenid(value) { return typeof value === 'string' && value.length > 0 && value.length <= 128 }
 
@@ -166,6 +180,23 @@ App({
     this.globalData.loginPromise = null
     this.globalData.sessionRestorePromise = Promise.resolve({ success: false, reason: 'LOGGED_OUT' })
     return true
+  },
+
+  onPageNotFound(res) {
+    const rawPath = String(res && res.path || '').replace(/^\/+/, '')
+    const target = LEGACY_PAGE_REDIRECTS[rawPath]
+    if (target) {
+      const query = res && res.query && typeof res.query === 'object'
+        ? Object.entries(res.query).filter(([, v]) => v !== undefined && v !== null)
+          .map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(String(v))).join('&')
+        : ''
+      const url = query ? target + '?' + query : target
+      if (typeof wx !== 'undefined' && wx.redirectTo) {
+        wx.redirectTo({ url, fail: () => { if (wx.reLaunch) wx.reLaunch({ url: '/pages/shell/shell' }) } })
+        return
+      }
+    }
+    if (typeof wx !== 'undefined' && wx.reLaunch) wx.reLaunch({ url: '/pages/shell/shell' })
   },
 
   globalData: {

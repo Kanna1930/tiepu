@@ -42,7 +42,7 @@ require('../../utils/tab-panel-definition').register('advanced', typeof Page ===
   openRoutineWithWarmup(routineId) {
     if (journal.active()) return entry.openCurrent()
     const routine = journal.read().routines.find(r => r.id === routineId)
-    const workoutUrl = '/pages/workout/workout?routine=' + encodeURIComponent(routineId)
+    const workoutUrl = '/pkg-training/pages/workout/workout?routine=' + encodeURIComponent(routineId)
     const isWarmupOnly = routine && Array.isArray(routine.exercises) && routine.exercises.length &&
       routine.exercises.every(ex => ex.kind === 'warmup')
     if (!routine || isWarmupOnly) return wx.navigateTo({ url: workoutUrl })
@@ -62,15 +62,15 @@ require('../../utils/tab-panel-definition').register('advanced', typeof Page ===
     entry.openCurrent()
   } catch (error) { this.setData({ errorText: error.message }) } },
   onNext() { this.onResume() },
-  onCreate() { wx.navigateTo({ url: '/pages/routine/routine' }) },
-  onTemplate() { wx.navigateTo({ url: '/pages/routine/routine?templates=1' }) },
+  onCreate() { wx.navigateTo({ url: '/pkg-training/pages/routine/routine' }) },
+  onTemplate() { wx.navigateTo({ url: '/pkg-training/pages/routine/routine?templates=1' }) },
   onRoutine(event) { this.openRoutineWithWarmup(event.currentTarget.dataset.id) },
-  onEdit(event) { wx.navigateTo({ url: '/pages/routine/routine?id=' + event.currentTarget.dataset.id }) },
-  onHistory() { wx.navigateTo({ url: '/pages/history/history' }) },
-  onOpen(event) { wx.navigateTo({ url: '/pages/workout/workout?id=' + event.currentTarget.dataset.id }) },
+  onEdit(event) { wx.navigateTo({ url: '/pkg-training/pages/routine/routine?id=' + event.currentTarget.dataset.id }) },
+  onHistory() { wx.navigateTo({ url: '/pkg-training/pages/history/history' }) },
+  onOpen(event) { wx.navigateTo({ url: '/pkg-training/pages/workout/workout?id=' + event.currentTarget.dataset.id }) },
   onPlan() { require('../../utils/tab-router').open(1, wx) },
-  onTools() { wx.navigateTo({ url: '/pages/training-tools/training-tools' }) },
-  onWarmup() { wx.navigateTo({ url: '/pages/warmup/warmup' }) },
+  onTools() { wx.navigateTo({ url: '/pkg-training/pages/training-tools/training-tools' }) },
+  onWarmup() { wx.navigateTo({ url: '/pkg-training/pages/warmup/warmup' }) },
   onDisclosure(event) { const key = event.currentTarget.dataset.key; if (['showCalendar', 'showTemplates', 'showDistribution', 'showBodyWeight', 'showStatsHelp', 'showMore'].includes(key)) this.setData({ [key]: !this.data[key] }) },
   onMuscleMode(event) { const m = event.currentTarget.dataset.mode; const idx = this.data.muscleModeChoices.findIndex(c => c.id === m); if (idx >= 0) { this.setData({ muscleMode: m, muscleModeIndex: idx }); this.refreshTrainingEntry() } },
   onBodyWeightInput(event) { this.setData({ weightDraftKg: event.detail.value }) },

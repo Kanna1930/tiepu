@@ -38,20 +38,20 @@ async function main() {
       wx.setStorageSync('EXPERIENCE_MODE_V1_' + qa, { mode: 'B', chosen: true })
     }, qa)
     await app.send('App.mockWxMethod', { method: 'showModal', result: { confirm: true, cancel: false } }); mocks.add('showModal')
-    await route('/pages/routine/routine?templates=1'); await method('onTemplate', { currentTarget: { dataset: { id: 'upper-machines' } } })
+    await route('/pkg-training/pages/routine/routine?templates=1'); await method('onTemplate', { currentTarget: { dataset: { id: 'upper-machines' } } })
     await method('onTitle', { detail: { value: '演示 · 超级组休息与跳过' } })
     for (const index of [0, 1]) await method('onField', { currentTarget: { dataset: { index, field: 'sets' } }, detail: { value: '2' } })
     await method('onGroup', { currentTarget: { dataset: { index: 0 } } })
     for (const [field, value] of [['betweenRestSeconds', '15'], ['roundRestSeconds', '60']]) await method('onGroupRest', { currentTarget: { dataset: { index: 0, field } }, detail: { value } })
     await capture('separate-rest-settings', '#superset-rest-0'); await method('onSave')
     const routine = await app.evaluate(qa => wx.getStorageSync('TRAINING_JOURNAL_V1_' + qa).routines[0].id, qa)
-    await route('/pages/workout/workout?routine=' + routine); await method('onPrepared', { detail: { value: ['ready'] } }); await method('onStart')
+    await route('/pkg-training/pages/workout/workout?routine=' + routine); await method('onPrepared', { detail: { value: ['ready'] } }); await method('onStart')
     let s = await state(); const first = s.workout, [a, b] = first.exercises
     await field(a.id, a.rows[0].id, 'weight', '20'); await field(a.id, a.rows[0].id, 'reps', '10'); await method('onToggle', rowEvent(a.id, a.rows[0].id))
     s = await state(); const firstDeadline = s.workout.restState.active.deadline
     if (!s.resting || s.workout.restState.active.phase !== 'between' || s.timer.totalSeconds !== 15 || s.next.rowId !== b.rows[0].id) throw Error('Between-action rest or alternating target is wrong')
     report.separateRestPhases = true; await capture('between-action-rest')
-    await route('/pages/workout/workout?id=' + first.id); s = await state()
+    await route('/pkg-training/pages/workout/workout?id=' + first.id); s = await state()
     if (!s.resting || s.deadline !== firstDeadline || s.workout.restState.active.deadline !== firstDeadline) throw Error('Reopen restarted instead of restoring the deadline')
     report.deadlineSurvivesReopen = true
     await stopRest(); await method('skipRow', b.id, b.rows[0].id, true); s = await state()
@@ -69,14 +69,14 @@ async function main() {
     await stopRest(); await method('onFinish'); s = await state()
     if (s.workout.status !== 'finished' || s.summary.done !== 2 || s.summary.skipped !== 2 || s.workout.restState.active !== null) throw Error('Partial finish lost actual state')
     report.partialFinishPreservesFacts = true; await capture('partial-finish')
-    await route('/pages/workout/workout?repeat=' + first.id); await method('onPrepared', { detail: { value: ['ready'] } }); await method('onStart'); s = await state()
+    await route('/pkg-training/pages/workout/workout?repeat=' + first.id); await method('onPrepared', { detail: { value: ['ready'] } }); await method('onStart'); s = await state()
     if (s.workout.exercises.some(ex => ex.rows.some(row => row.skipped || row.done)) || s.workout.exercises[0].rows[1].weight !== null || s.workout.exercises[0].betweenRestSeconds !== 15 || s.workout.exercises[1].roundRestSeconds !== 60) throw Error('Repeat copied skip/completion or lost settings')
     report.repeatResetsStates = true
     const next = s.workout, ex = next.exercises[0]
     await method('onToggle', rowEvent(ex.id, ex.rows[0].id)); const savedDeadline = (await state()).workout.restState.active.deadline
     await app.evaluate(qa => wx.setStorageSync('USER_OPENID', qa + '-other'), qa); await method('onShow'); s = await state()
     if (s.workout || s.resting) throw Error('Account change retained training data or timer UI')
-    await app.evaluate(qa => wx.setStorageSync('USER_OPENID', qa), qa); await route('/pages/workout/workout?id=' + next.id); s = await state()
+    await app.evaluate(qa => wx.setStorageSync('USER_OPENID', qa), qa); await route('/pkg-training/pages/workout/workout?id=' + next.id); s = await state()
     if (!s.resting || s.deadline !== savedDeadline) throw Error('Account switch erased or reset original rest')
     report.accountChangeRetainsOriginalDeadline = true; await stopRest(); await method('onAbandon')
     report.success = true

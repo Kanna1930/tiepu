@@ -146,9 +146,9 @@ function pageDefinition(file, overrides = {}, base = root) {
 test('exercise poster completion uses scalar patches; returning keeps loaded rows', async () => {
   let requests = 0, pending = 0, maximum = 0
   const actions = Array.from({ length: 24 }, (_, i) => ({ id: 'ax_' + i, name: '动作' + i, targetMuscles: [] }))
-  const definition = pageDefinition('miniprogram/pages/exercises/exercises.js', {
-    '../../utils/recognition-catalog': { getEquipmentById: () => ({ id: 'family' }), actions: () => actions },
-    '../../utils/purchased-media': { animation: id => id, invalidate() {}, resolvePoster: async id => {
+  const definition = pageDefinition('miniprogram/pkg-learn/pages/exercises/exercises.js', {
+    '../../../utils/recognition-catalog': { getEquipmentById: () => ({ id: 'family' }), actions: () => actions },
+    '../../../utils/purchased-media': { animation: id => id, invalidate() {}, resolvePoster: async id => {
       requests++; maximum = Math.max(maximum, ++pending); await Promise.resolve(); pending--; return 'https://test/' + id
     } }
   })
@@ -162,26 +162,26 @@ test('exercise poster completion uses scalar patches; returning keeps loaded row
   assert.equal(requests, 24)
 })
 test('follow missing data and detail rejected requests expose recoverable states', async () => {
-  const follow = mount(pageDefinition('miniprogram/pages/follow/follow.js'))
+  const follow = mount(pageDefinition('miniprogram/pkg-learn/pages/follow/follow.js'))
   follow._plan = { weeklySchedule: [] }
   assert.doesNotThrow(() => follow.refreshTraining())
   assert.match(follow.data.courseError, /暂不可用/)
   assert.equal(follow.data.activeLesson, null)
-  const detail = mount(pageDefinition('miniprogram/pages/detail/detail.js', {
-    '../../data/equipment': { getEquipmentById: () => ({ id: 'eq_test', name: '测试', atlasExerciseId: 'missing', setupSteps: [] }) },
-    '../../utils/purchased-media': { animation: () => null },
-    '../../utils/exercise-library': { find: () => null, detail: () => Promise.reject(Error('unavailable')) },
-    '../../utils/screen': { enableKeepScreenOn: async () => {} }
+  const detail = mount(pageDefinition('miniprogram/pkg-learn/pages/detail/detail.js', {
+    '../../../data/equipment': { getEquipmentById: () => ({ id: 'eq_test', name: '测试', atlasExerciseId: 'missing', setupSteps: [] }) },
+    '../../../utils/purchased-media': { animation: () => null },
+    '../../../utils/exercise-library': { find: () => null, detail: () => Promise.reject(Error('unavailable')) },
+    '../../../utils/screen': { enableKeepScreenOn: async () => {} }
   }))
   await detail.onLoad({ id: 'eq_test' }); await new Promise(resolve => setImmediate(resolve))
   assert.match(detail.data.actionError, /暂不可用/)
 })
 test('detail can show instructions when its index entry is missing', async () => {
-  const detail = mount(pageDefinition('miniprogram/pages/detail/detail.js', {
-    '../../data/equipment': { getEquipmentById: () => ({ name: '测试器械', atlasExerciseId: 'missing', setupSteps: [] }) },
-    '../../utils/purchased-media': { animation: () => null },
-    '../../utils/exercise-library': { find: () => null, detail: async () => ({ success: true, item: { instructions: ['步骤一'] } }) },
-    '../../utils/screen': { enableKeepScreenOn: async () => {} }
+  const detail = mount(pageDefinition('miniprogram/pkg-learn/pages/detail/detail.js', {
+    '../../../data/equipment': { getEquipmentById: () => ({ name: '测试器械', atlasExerciseId: 'missing', setupSteps: [] }) },
+    '../../../utils/purchased-media': { animation: () => null },
+    '../../../utils/exercise-library': { find: () => null, detail: async () => ({ success: true, item: { instructions: ['步骤一'] } }) },
+    '../../../utils/screen': { enableKeepScreenOn: async () => {} }
   }))
   await detail.onLoad({ id: 'eq_test' })
   assert.equal(detail.data.actionName, '测试器械')
@@ -407,4 +407,147 @@ test('identifyEquipment reuses confirmed imageHash cache at zero model cost and 
   assert.equal(r2.result.equipment_id, 'eq_lat_pulldown')
   assert.equal(quotaCalls, 3) // only prepare incremented quota, not identify!
   assert.equal(visionCalls.length, 1)
+})
+
+test('storage.js caches reads including empty keys, isolates object mutations, and handles set failures safely', () => {
+  const backing = new Map([['OBJ', { a: 1 }]])
+  let gets = 0, sets = 0, failSet = false
+  const storage = evaluate('miniprogram/utils/storage.js', {}, {
+    wx: {
+      getStorageSync(key) { gets++; return backing.has(key) ? backing.get(key) : '' },
+      setStorageSync(key, value) { sets++; if (failSet) throw Error('quota'); backing.set(key, value) }
+    },
+    console: { warn() {} }
+  })
+  const first = storage.safeGet('OBJ', null)
+  first.a = 999
+  const second = storage.safeGet('OBJ', null)
+  assert.equal(second.a, 1)
+  assert.equal(gets, 1)
+
+  // Missing/empty key is also cached so repeated reads do not hit getStorageSync again.
+  assert.equal(storage.safeGet('USER_OPENID', ''), '')
+  assert.equal(storage.safeGet('USER_OPENID', ''), '')
+  assert.equal(gets, 2)
+
+  // Successful safeSet updates cache; failed safeSet leaves previous cache intact.
+  assert.equal(storage.safeSet('OBJ', { a: 2 }), true)
+  assert.equal(storage.safeGet('OBJ', null).a, 2)
+  assert.equal(gets, 2)
+  failSet = true
+  assert.equal(storage.safeSet('OBJ', { a: 3 }), false)
+  assert.equal(storage.safeGet('OBJ', null).a, 2)
+
+  // clearCache forces fresh read.
+  storage.clearCache('OBJ')
+  assert.equal(storage.safeGet('OBJ', null).a, 2)
+  assert.equal(gets, 3)
+  assert.equal(sets, 2)
+})
+
+test('profile-sync enterGuest avoids redundant setStorageSync writes on clean guest launch', () => {
+  const backing = new Map()
+  let sets = 0
+  const storage = evaluate('miniprogram/utils/storage.js', {}, {
+    wx: {
+      getStorageSync: key => backing.has(key) ? backing.get(key) : '',
+      setStorageSync: (key, value) => { sets++; backing.set(key, value) }
+    },
+    console: { warn() {} }
+  })
+  const ps = evaluate('miniprogram/utils/profile-sync.js', { './storage': storage }, {
+    getApp: () => ({ globalData: {} }),
+    console: { warn() {} }
+  })
+  assert.equal(ps.enterGuest(), true)
+  assert.equal(sets, 0)
+
+  // Switching out of a logged-in account still persists account profile and clears USER_OPENID.
+  storage.safeSet('USER_OPENID', 'user-1')
+  storage.safeSet('PROFILE_SNAPSHOT', { owner: 'user-1', profile: { height: 170 }, activePlan: { planId: 'p1' }, updatedAt: 10 })
+  sets = 0
+  assert.equal(ps.enterGuest(), true)
+  assert.ok(sets > 0)
+  assert.equal(storage.safeGet('USER_OPENID', ''), '')
+  assert.equal(storage.safeGet('ACCOUNT_PROFILE_user-1', null).activePlan.planId, 'p1')
+})
+
+test('category.js caps simultaneous in-flight poster loads to 3 and clears waiters on hide', async () => {
+  const actions = Array.from({ length: 8 }, (_, i) => ({
+    id: 'ax_' + i, name: '动作' + i, nameEn: 'act ' + i, categoryId: 'chest',
+    equipmentType: 'barbell', equipmentLabel: '杠铃', targetMuscles: ['胸肌']
+  }))
+  let resolved = []
+  const definition = pageDefinition('miniprogram/pages/category/category.js', {
+    '../../utils/exercise-library': { list: () => actions, find: () => null, canonical: id => id },
+    '../../utils/opengym-library': { load: async () => false, list: () => [] },
+    '../../utils/recognition-catalog': { listEquipment: () => [], find: () => null },
+    '../../utils/tab-motion': { remaining: () => false },
+    '../../utils/purchased-media': {
+      animation: id => ({ id }),
+      invalidate() {},
+      resolvePoster: async asset => { resolved.push(asset.id); return 'https://img/' + asset.id }
+    }
+  })
+  const page = mount(definition)
+  page._visible = true
+  page.onLoad()
+  // Allow microtasks for the first wave of 3 workers to resolve URLs and wait for bindload.
+  await new Promise(resolve => setTimeout(resolve, 20))
+  assert.equal(resolved.length, 3)
+
+  // Firing bindload for the first item advances exactly 1 more item.
+  page.onExercisePosterLoad({ currentTarget: { dataset: { id: 'ax_0', src: 'https://img/ax_0' } } })
+  await new Promise(resolve => setTimeout(resolve, 20))
+  assert.equal(resolved.length, 4)
+
+  // onHide resolves and clears all remaining waiters immediately (no lingering timers).
+  page.onHide()
+  await page._anatomyPromise
+  assert.equal(Object.keys(page._posterWaiters || {}).length, 0)
+})
+
+test('purchased-media caches resolved signed URLs for 30 minutes and invalidates immediately on error', async () => {
+  const manifest = require('../miniprogram/data/purchased-media')
+  const sample = manifest.animations[0]
+  let now = 1_700_000_000_000
+  let calls = 0
+  const RealDate = Date
+  class FakeDate extends RealDate {
+    static now() { return now }
+  }
+  const api = evaluate('miniprogram/utils/purchased-media.js', {
+    './request-timeout': { run: fn => Promise.resolve().then(fn) }
+  }, {
+    Date: FakeDate,
+    wx: {
+      getNetworkType: ({ success }) => success({ networkType: 'wifi' }),
+      cloud: {
+        init() {},
+        callFunction: async ({ data }) => {
+          calls++
+          const entry = data.variant === 'poster' ? sample.poster : sample
+          return { result: { success: true, id: sample.id + (data.variant === 'poster' ? ':poster' : ''), hash: entry.sha256, bytes: entry.bytes, mime: entry.mime, url: 'https://example.invalid/' + calls } }
+        }
+      }
+    }
+  })
+  const u1 = await api.resolvePoster(sample)
+  assert.equal(u1, 'https://example.invalid/1')
+  assert.equal(calls, 1)
+
+  // 10 minutes later: still cached (previously expired after 4 minutes).
+  now += 10 * 60 * 1000
+  assert.equal(await api.resolvePoster(sample), 'https://example.invalid/1')
+  assert.equal(calls, 1)
+
+  // 31 minutes from start: expired, fetches fresh URL.
+  now += 21 * 60 * 1000
+  assert.equal(await api.resolvePoster(sample), 'https://example.invalid/2')
+  assert.equal(calls, 2)
+
+  // invalidate() forces immediate refetch.
+  api.invalidate(sample)
+  assert.equal(await api.resolvePoster(sample), 'https://example.invalid/3')
+  assert.equal(calls, 3)
 })

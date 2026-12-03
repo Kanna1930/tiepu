@@ -48,7 +48,7 @@ require('../../utils/tab-panel-definition').register('home', typeof Page === 'fu
     if (this.data.busy || this.data.confirming || this.data.consentVisible || this.data.privacyVisible) return
     try { trainingEntry.openCurrent() } catch (error) { this.setData({ trainingEntryError: error.message }) }
   },
-  onTrainingHistory: function () { wx.navigateTo({ url: '/pages/history/history' }) },
+  onTrainingHistory: function () { wx.navigateTo({ url: '/pkg-training/pages/history/history' }) },
   syncTabBar: function () {
     var tabBar = this._panelDock || (this.getTabBar && this.getTabBar())
     if (tabBar) {
@@ -94,7 +94,7 @@ require('../../utils/tab-panel-definition').register('home', typeof Page === 'fu
     this.setData({ consentVisible: false, consent: false, consentError: '' })
     this.syncTabBar()
   },
-  onOpenAssessment: function () { wx.navigateTo({ url: '/pages/assessment/assessment' }) },
+  onOpenAssessment: function () { wx.navigateTo({ url: '/pkg-training/pages/assessment/assessment' }) },
   onOpenLibrary: function () { require('../../utils/tab-router').open(2, wx) },
   onLensInfo: function () {
     var page = this
@@ -313,7 +313,7 @@ require('../../utils/tab-panel-definition').register('home', typeof Page === 'fu
       return
     }
     this.setData({ match: null, candidates: [], resultClue: '', photoPath: '', photoSize: '', busy: false, errorText: '' })
-    wx.navigateTo({ url: '/pages/exercises/exercises?equipmentId=' + encodeURIComponent(item.id) })
+    wx.navigateTo({ url: '/pkg-learn/pages/exercises/exercises?equipmentId=' + encodeURIComponent(item.id) })
   },
   onConfirmMatch: async function () {
     if (!this.data.match || this.data.confirming || this.data.busy || !this._ticketId) return
@@ -324,7 +324,7 @@ require('../../utils/tab-panel-definition').register('home', typeof Page === 'fu
       this._ticketId = ''; this._uploadedFileID = ''
       if (!this._unloaded) {
         this.setData({ match: null, candidates: [], resultClue: '', photoPath: '', photoSize: '' })
-        wx.navigateTo({ url: '/pages/exercises/exercises?equipmentId=' + encodeURIComponent(result.equipment_id || confirmedId) })
+        wx.navigateTo({ url: '/pkg-learn/pages/exercises/exercises?equipmentId=' + encodeURIComponent(result.equipment_id || confirmedId) })
       }
     } catch (error) {
       if (!this._unloaded) this.setData({ errorText: error.message || '样本保存失败，请重试确认或取消。' })

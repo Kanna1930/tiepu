@@ -18,10 +18,10 @@ function read() {
 function openCurrent() {
   // Re-read at the moment of the tap, so a restored account or newly edited plan is respected.
   const entry = read()
-  if (entry.activeWorkout) return wx.navigateTo({ url: '/pages/workout/workout?id=' + entry.activeWorkout.id })
+  if (entry.activeWorkout) return wx.navigateTo({ url: '/pkg-training/pages/workout/workout?id=' + entry.activeWorkout.id })
   if (entry.nextLocation) {
     const spec = plans.fromPlan(entry.nextLocation.weekIndex, entry.nextLocation.sessionIndex)
-    const workoutUrl = '/pages/workout/workout?week=' + entry.nextLocation.weekIndex + '&session=' + entry.nextLocation.sessionIndex
+    const workoutUrl = '/pkg-training/pages/workout/workout?week=' + entry.nextLocation.weekIndex + '&session=' + entry.nextLocation.sessionIndex
     return wx.navigateTo({ url: warmupRoutines.buildPreWorkoutUrl({ workoutUrl, exerciseIds: spec.exercises.map(ex => ex.id), title: spec.title }) })
   }
   return require('./tab-router').open(1, wx)

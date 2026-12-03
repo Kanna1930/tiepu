@@ -143,8 +143,32 @@ require('../../utils/tab-panel-definition').register('plan', typeof Page === 'fu
     })
   },
 
-  onHide() { this._visible = false; tabWork.cancel(this); this._posterToken = (this._posterToken || 0) + 1 },
+  onHide() { this._visible = false; tabWork.cancel(this); this._posterToken = (this._posterToken || 0) + 1; this.clearPosterWaiters() },
   onUnload() { this.onHide() },
+  waitForPoster(id) {
+    this._posterWaiters = this._posterWaiters || Object.create(null)
+    if (this._posterWaiters[id]) this.settlePosterWaiter(id)
+    return new Promise(resolve => {
+      const timer = setTimeout(() => this.settlePosterWaiter(id), 1500)
+      this._posterWaiters[id] = { resolve, timer }
+    })
+  },
+  settlePosterWaiter(id) {
+    if (!id || !this._posterWaiters || !this._posterWaiters[id]) return
+    const entry = this._posterWaiters[id]
+    delete this._posterWaiters[id]
+    clearTimeout(entry.timer)
+    entry.resolve()
+  },
+  clearPosterWaiters() {
+    if (!this._posterWaiters) return
+    const waiters = this._posterWaiters
+    this._posterWaiters = Object.create(null)
+    Object.keys(waiters).forEach(key => {
+      clearTimeout(waiters[key].timer)
+      waiters[key].resolve()
+    })
+  },
   async onResolveConflict(event) {
     if (this._resolvingConflict) return
     this._resolvingConflict = true
@@ -232,6 +256,7 @@ require('../../utils/tab-panel-definition').register('plan', typeof Page === 'fu
     if (this._posterLoading === this._posterToken && this._posterKey === key && this._posterPromise) return this._posterPromise
     const token = this._posterToken = (this._posterToken || 0) + 1
     this._posterLoading = token; this._posterKey = key
+    this.clearPosterWaiters()
     const queue = ids.filter(id => !this.data.teachingPosters[id])
     const needsSupplement = queue.some(id => supplement.idPattern.test(id) && !purchased.animation(id))
     let cursor = 0
@@ -239,18 +264,26 @@ require('../../utils/tab-panel-definition').register('plan', typeof Page === 'fu
       while (this._visible && token === this._posterToken && cursor < queue.length) {
         const id = queue[cursor++]
         const src = await purchased.resolvePoster(purchased.animation(id)).catch(() => '')
-        if (src && this._visible && token === this._posterToken) this.setData({ ['teachingPosters.' + id]: src })
+        if (src && this._visible && token === this._posterToken) {
+          this.setData({ ['teachingPosters.' + id]: src })
+          if (cursor < queue.length) await this.waitForPoster(id)
+        }
       }
     }
     const ready = needsSupplement ? supplement.load().catch(() => false) : Promise.resolve(true)
     this._posterPromise = ready.then(() => {
       if (!this._visible || token !== this._posterToken) return
-      return Promise.all([worker(), worker(), worker(), worker()])
+      return Promise.all([worker(), worker(), worker()])
     }).then(() => { if (this._posterLoading === token) { this._posterLoading = null; this._posterPromise = null } })
     return this._posterPromise
   },
+  onPosterLoad(event) {
+    const id = event && event.currentTarget && event.currentTarget.dataset && event.currentTarget.dataset.id
+    this.settlePosterWaiter(id)
+  },
   onPosterError(event) {
     const id = event.currentTarget.dataset.id
+    this.settlePosterWaiter(id)
     if (Object.prototype.hasOwnProperty.call(this.data.teachingPosters, id)) this.setData({ ['teachingPosters.' + id]: '' })
   },
 
@@ -272,14 +305,14 @@ require('../../utils/tab-panel-definition').register('plan', typeof Page === 'fu
   },
   onOpenTutorial(event) {
     const exercise = this.findTeachingExercise(event.currentTarget.dataset.key)
-    if (exercise && exercise.atlasTeaching && !exercise.atlasTeaching.supplemental) wx.navigateTo({ url: '/pages/exercise/exercise?id=' + encodeURIComponent(exercise.atlasTeaching.id) })
-    else if (exercise && exercise.teaching) wx.navigateTo({ url: '/pages/detail/detail?id=' + encodeURIComponent(exercise.teaching.id) })
+    if (exercise && exercise.atlasTeaching && !exercise.atlasTeaching.supplemental) wx.navigateTo({ url: '/pkg-learn/pages/exercise/exercise?id=' + encodeURIComponent(exercise.atlasTeaching.id) })
+    else if (exercise && exercise.teaching) wx.navigateTo({ url: '/pkg-learn/pages/detail/detail?id=' + encodeURIComponent(exercise.teaching.id) })
   },
   onStartAssessment() {
     const open = () => {
       const timer = this.selectComponent && this.selectComponent('#rest-timer')
       if (this.data.resting && timer) try { timer.stop() } catch (_) {}
-      wx.navigateTo({ url: '/pages/assessment/assessment' })
+      wx.navigateTo({ url: '/pkg-training/pages/assessment/assessment' })
     }
     if (!this.data.hasPlan) return open()
     wx.showModal({
@@ -296,11 +329,11 @@ require('../../utils/tab-panel-definition').register('plan', typeof Page === 'fu
     let activeWorkout = null
     try { activeWorkout = journal.active() } catch (_) {}
     if (activeWorkout) {
-      wx.navigateTo({ url: '/pages/workout/workout?id=' + encodeURIComponent(activeWorkout.id) })
+      wx.navigateTo({ url: '/pkg-training/pages/workout/workout?id=' + encodeURIComponent(activeWorkout.id) })
       return
     }
     const spec = trainingPlan.fromPlan(weekIndex, sessionIndex)
-    const workoutUrl = '/pages/workout/workout?week=' + weekIndex + '&session=' + sessionIndex
+    const workoutUrl = '/pkg-training/pages/workout/workout?week=' + weekIndex + '&session=' + sessionIndex
     wx.navigateTo({
       url: warmupRoutines.buildPreWorkoutUrl({
         workoutUrl,
@@ -311,7 +344,7 @@ require('../../utils/tab-panel-definition').register('plan', typeof Page === 'fu
   },
   onOpenWarmupZone() {
     const focus = (this.data.todayCard && this.data.todayCard.warmupFocus) || 'chest'
-    wx.navigateTo({ url: '/pages/warmup/warmup?focus=' + encodeURIComponent(focus) })
+    wx.navigateTo({ url: '/pkg-training/pages/warmup/warmup?focus=' + encodeURIComponent(focus) })
   },
   onStartTodayWorkout() {
     const w = this.data.nextWeekIndex >= 0 ? this.data.nextWeekIndex : 0

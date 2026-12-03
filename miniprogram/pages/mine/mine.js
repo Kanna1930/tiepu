@@ -82,7 +82,7 @@ require('../../utils/tab-panel-definition').register('profile', typeof Page === 
       page.refreshAccount(); require('../../utils/tab-router').open(0, wx)
     } })
   },
-  onTrainingHistory: function () { wx.navigateTo({ url: '/pages/history/history' }) },
+  onTrainingHistory: function () { wx.navigateTo({ url: '/pkg-training/pages/history/history' }) },
   onLoginPrompt: function () {
     this.setData({ errorText: '请先在上方勾选说明并点击「微信登录」，登录后即可备份 4 周训练计划。' })
     if (wx.pageScrollTo) wx.pageScrollTo({ scrollTop: 0 })

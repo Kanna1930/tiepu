@@ -193,7 +193,7 @@ function recommendedFocusFor(exerciseIds) {
 
 function buildPreWorkoutUrl({ workoutUrl, exerciseIds, title } = {}) {
   const focus = recommendedFocusFor(exerciseIds)
-  let url = '/pages/warmup/warmup?focus=' + encodeURIComponent(focus)
+  let url = '/pkg-training/pages/warmup/warmup?focus=' + encodeURIComponent(focus)
   if (workoutUrl) url += '&next=' + encodeURIComponent(workoutUrl)
   if (title) url += '&title=' + encodeURIComponent(title)
   return url

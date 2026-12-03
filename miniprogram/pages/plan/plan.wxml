@@ -75,7 +75,7 @@
         <view class="phase-title"><text class="phase-dot phase-dot--{{section.type}}"></text>{{section.type === 'main' ? '正式训练' : '整理拉伸'}}</view>
         <view wx:for="{{section.exercises}}" wx:key="id" wx:for-item="exercise" wx:for-index="exerciseIndex" class="exercise-block">
           <view class="exercise-heading">
-            <image wx:if="{{exercise.mediaId && teachingPosters[exercise.mediaId]}}" class="exercise-poster" src="{{teachingPosters[exercise.mediaId]}}" mode="aspectFit" lazy-load="{{true}}" data-id="{{exercise.mediaId}}" binderror="onPosterError" aria-label="{{exercise.name}}动作插画" />
+            <image wx:if="{{exercise.mediaId && teachingPosters[exercise.mediaId]}}" class="exercise-poster" src="{{teachingPosters[exercise.mediaId]}}" mode="aspectFit" lazy-load="{{true}}" data-id="{{exercise.mediaId}}" bindload="onPosterLoad" binderror="onPosterError" aria-label="{{exercise.name}}动作插画" />
             <view class="exercise-heading-copy"><view class="exercise-name">{{exercise.name}}</view><view wx:if="{{exercise.targetText}}" class="exercise-target">练到：{{exercise.targetText}}</view></view>
           </view>
           <view class="exercise-meta">{{exercise.prescriptionText}}</view>

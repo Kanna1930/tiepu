@@ -6,6 +6,8 @@ var filters = require('../../data/atlas-filters')
 var recognition = require('../../utils/recognition-catalog')
 var motion = require('../../utils/tab-motion')
 var tabWork = require('../../utils/tab-work')
+var POSTER_CONCURRENCY = 3
+var POSTER_WAIT_TIMEOUT = 1500
 // Machine families shown as a picture grid; same catalog the photo finder suggests from.
 // Built on first use so the exercise list never pays for it.
 var machineList = null
@@ -95,6 +97,32 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
     this._machineToken = (this._machineToken || 0) + 1
     this._machinesLoading = false
     this._pendingViewPatch = null
+    this.clearPosterWaiters()
+  },
+  waitForPoster: function (key) {
+    var page = this
+    this._posterWaiters = this._posterWaiters || Object.create(null)
+    if (this._posterWaiters[key]) this.settlePosterWaiter(key)
+    return new Promise(function (resolve) {
+      var timer = setTimeout(function () { page.settlePosterWaiter(key) }, POSTER_WAIT_TIMEOUT)
+      page._posterWaiters[key] = { resolve: resolve, timer: timer }
+    })
+  },
+  settlePosterWaiter: function (key) {
+    if (!this._posterWaiters || !this._posterWaiters[key]) return
+    var entry = this._posterWaiters[key]
+    delete this._posterWaiters[key]
+    clearTimeout(entry.timer)
+    entry.resolve()
+  },
+  clearPosterWaiters: function () {
+    if (!this._posterWaiters) return
+    var waiters = this._posterWaiters
+    this._posterWaiters = Object.create(null)
+    Object.keys(waiters).forEach(function (key) {
+      clearTimeout(waiters[key].timer)
+      waiters[key].resolve()
+    })
   },
   onUnload: function () { this._unloaded = true; this.onHide() },
   onReady: function () { this.refreshSkeleton() },
@@ -136,6 +164,7 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
     this._initPending = false
     this._anatomyToken = (this._anatomyToken || 0) + 1
     this._pendingViewPatch = null
+    this.clearPosterWaiters()
     if (!this._searchText) {
       this._searchText = Object.create(null)
       var searchIndex = this._searchText
@@ -184,10 +213,12 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
       return purchased.resolvePoster(item.anatomicalAsset).catch(function () { return '' }).then(function (src) {
         if (page._unloaded || page._anatomyToken !== token) return
         page.patchPoster(next.index, src || '', src ? '' : '联网查看插画')
+        var alreadyLoaded = !!(src && page._loadedPosters && page._loadedPosters[item.id] === src)
+        if (src && !alreadyLoaded && cursor < queue.length) return page.waitForPoster('visibleItems:' + item.id).then(worker)
         return worker()
       })
     }
-    this._anatomyPromise = Promise.all([worker(), worker(), worker(), worker()]).then(function () {
+    this._anatomyPromise = Promise.all(Array.from({ length: POSTER_CONCURRENCY }, worker)).then(function () {
       if (page._anatomyLoading === token) { page._anatomyLoading = null; page._anatomyPromise = null }
     })
     return this._anatomyPromise
@@ -218,6 +249,7 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
   onAnatomyError: function (event) {
     if (this._unloaded) return Promise.resolve()
     var page = this, dataset = event.currentTarget.dataset, id = dataset.id
+    this.settlePosterWaiter('visibleItems:' + id)
     var index = this.data.visibleItems.map(function (item) { return item.id }).indexOf(id)
     var selected = this.data.visibleItems[index]
     if (!selected || dataset.src && selected.anatomicalSrc !== dataset.src) return Promise.resolve()
@@ -247,6 +279,7 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
       return { id: item.id, name: item.name, actionCount: item.actionCount, initial: item.initial, thumbnail: '', posterReady: false, posterFailed: !item.asset, hidden: false }
     })
     this.setData(patch, () => this.refreshSkeleton())
+    this.clearPosterWaiters()
     if (mode === 'equipment') {
       this._anatomyToken = (this._anatomyToken || 0) + 1
       return this.loadMachineThumbnails()
@@ -268,14 +301,16 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
       return purchased.resolvePoster(item.asset).catch(function () { return '' }).then(function (src) {
         if (page._unloaded || page._visible === false || page._machineToken !== token) return
         var patch = {}
+        var alreadyLoaded = !!(src && page._loadedPosters && page._loadedPosters[item.id] === src)
         patch['machines[' + next.index + '].thumbnail'] = src || ''
         patch['machines[' + next.index + '].posterFailed'] = !src
-        patch['machines[' + next.index + '].posterReady'] = !!(src && page._loadedPosters && page._loadedPosters[item.id] === src)
+        patch['machines[' + next.index + '].posterReady'] = alreadyLoaded
         page.queuePosterPatch(patch)
+        if (src && !alreadyLoaded && cursor < queue.length) return page.waitForPoster('machines:' + item.id).then(worker)
         return worker()
       })
     }
-    return Promise.all([worker(), worker(), worker(), worker()]).then(function () {
+    return Promise.all(Array.from({ length: POSTER_CONCURRENCY }, worker)).then(function () {
       if (page._machineToken !== token) return
       page._machinesLoading = false
       page._machinesLoaded = !page._unloaded
@@ -285,6 +320,7 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
   onMachineImageError: function (event) {
     if (this._unloaded) return
     var dataset = event.currentTarget.dataset, id = dataset.id
+    this.settlePosterWaiter('machines:' + id)
     this._machinesLoaded = false
     var index = this.data.machines.map(function (row) { return row.id }).indexOf(id)
     if (index < 0 || dataset.src && this.data.machines[index].thumbnail !== dataset.src) return
@@ -303,6 +339,7 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
   recordPosterLoad: function (event, list) {
     if (this._unloaded) return
     var data = event.currentTarget.dataset, rows = this.data[list]
+    this.settlePosterWaiter(list + ':' + data.id)
     var index = rows.map(function (row) { return row.id }).indexOf(data.id), row = rows[index]
     if (!row || (list === 'machines' ? row.thumbnail : row.anatomicalSrc) !== data.src || row.posterReady) return
     this._loadedPosters = this._loadedPosters || Object.create(null)
@@ -335,13 +372,13 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
   },
   onOpenMachine: function (event) {
     var id = event.currentTarget.dataset.id
-    if (recognition.find(id)) wx.navigateTo({ url: '/pages/exercises/exercises?equipmentId=' + encodeURIComponent(id) })
+    if (recognition.find(id)) wx.navigateTo({ url: '/pkg-learn/pages/exercises/exercises?equipmentId=' + encodeURIComponent(id) })
   },
   onPrevious: function () { if (this.data.pageIndex > 0) { this.setData({ pageIndex: this.data.pageIndex - 1 }); this.applyFilter(false); if (this.scrollToTop) this.scrollToTop(); else wx.pageScrollTo({ scrollTop: 0 }) } },
   onNext: function () { if (this.data.pageIndex + 1 < this.data.pageCount) { this.setData({ pageIndex: this.data.pageIndex + 1 }); this.applyFilter(false); if (this.scrollToTop) this.scrollToTop(); else wx.pageScrollTo({ scrollTop: 0 }) } },
   onOpenTutorial: function (event) {
     var id = event.currentTarget.dataset.id, type = event.currentTarget.dataset.type
-    if (type === 'equipment' && equipment.getEquipmentById(id)) wx.navigateTo({ url: '/pages/detail/detail?id=' + encodeURIComponent(id) })
-    else if (library.find(id)) wx.navigateTo({ url: '/pages/exercise/exercise?id=' + encodeURIComponent(library.canonical(id)) })
+    if (type === 'equipment' && equipment.getEquipmentById(id)) wx.navigateTo({ url: '/pkg-learn/pages/detail/detail?id=' + encodeURIComponent(id) })
+    else if (library.find(id)) wx.navigateTo({ url: '/pkg-learn/pages/exercise/exercise?id=' + encodeURIComponent(library.canonical(id)) })
   }
 })

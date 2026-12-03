@@ -23,12 +23,12 @@ async function main() {
     fs.mkdirSync(folder, { recursive: true }); await app.screenshot(path.join(folder, name + '.png')); console.log('capture ' + name)
   }
   async function createRoutine() {
-    await route('/pages/routine/routine?templates=1'); await method('onTemplate', { currentTarget: { dataset: { id: 'upper-machines' } } })
+    await route('/pkg-training/pages/routine/routine?templates=1'); await method('onTemplate', { currentTarget: { dataset: { id: 'upper-machines' } } })
     await method('onTitle', { detail: { value: '演示 · 助力重量录入' } })
     await method('onMeaning', { currentTarget: { dataset: { index: 0 } }, detail: { value: '3' } }); await method('onSave')
     return app.evaluate(() => wx.getStorageSync('TRAINING_JOURNAL_V1_' + wx.getStorageSync('USER_OPENID')).routines[0].id)
   }
-  async function start(routine) { await route('/pages/workout/workout?routine=' + routine); await method('onPrepared', { detail: { value: ['ready'] } }); await method('onStart'); return (await state()).workout }
+  async function start(routine) { await route('/pkg-training/pages/workout/workout?routine=' + routine); await method('onPrepared', { detail: { value: ['ready'] } }); await method('onStart'); return (await state()).workout }
   async function rowField(entry, row, field, value) { await method('onField', { currentTarget: { dataset: { entry, row, field } }, detail: { value } }) }
   async function data(owner) { return app.evaluate(owner => JSON.stringify(wx.getStorageSync('TRAINING_JOURNAL_V1_' + owner)), owner) }
   try {
@@ -72,12 +72,12 @@ async function main() {
     copied = (await state()).workout.exercises[0].rows[1]
     if (copied.weight !== null || copied.reps !== null || copied.rir !== null || copied.done) throw Error('Explicit clear failed')
     report.copyAndClear = true
-    await route('/pages/workout/workout?id=' + current.id); await method('onWeightTools', { currentTarget: { dataset: { entry: ex.id } } })
+    await route('/pkg-training/pages/workout/workout?id=' + current.id); await method('onWeightTools', { currentTarget: { dataset: { entry: ex.id } } })
     s = await state(); if (s.tools.step !== 0.2 || s.tools.common.join(',') !== '0.3,20') throw Error('Local preferences did not survive page recreation')
     report.preferencesRestored = true
     const beforeSwitch = await data(qa)
     await app.evaluate(qa => wx.setStorageSync('EXPERIENCE_MODE_V1_' + qa, { mode: 'A', chosen: true }), qa)
-    await route('/pages/workout/workout?id=' + current.id)
+    await route('/pkg-training/pages/workout/workout?id=' + current.id)
     if ((await state()).mode !== 'A' || await data(qa) !== beforeSwitch) throw Error('Mode switch changed training facts')
     report.beginnerReadsSameHistory = true
     await app.evaluate((qa, other) => { wx.setStorageSync('USER_OPENID', other); wx.setStorageSync('EXPERIENCE_MODE_V1_' + other, { mode: 'B', chosen: true }) }, qa, other)

@@ -63,8 +63,8 @@ function buildRoutineExercise(info) {
 
 function routineQueryUrl(info) {
   const taxId = atlasToTaxonomyId(info && info.atlasId)
-  if (taxId) return '/pages/routine/routine?add=' + encodeURIComponent(taxId)
-  return '/pages/routine/routine?add=' + encodeURIComponent(info.atlasId) +
+  if (taxId) return '/pkg-training/pages/routine/routine?add=' + encodeURIComponent(taxId)
+  return '/pkg-training/pages/routine/routine?add=' + encodeURIComponent(info.atlasId) +
     '&addName=' + encodeURIComponent(info.name || info.atlasId) +
     '&addEquip=' + encodeURIComponent(mapAtlasEquipment(info.equipmentType)) +
     '&addMedia=' + encodeURIComponent(info.atlasId)

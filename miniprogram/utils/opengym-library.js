@@ -74,7 +74,7 @@ function resolve(value, variant = 'media') {
     const mime = variant === 'poster' ? 'image/webp' : value.mime
     if (result.id !== value.id || result.mime !== mime || !/^[a-f0-9]{64}$/.test(result.hash) || !Number.isSafeInteger(result.bytes) || result.bytes < 1 || result.bytes > 20 * 1024 * 1024 || typeof result.url !== 'string' || result.url.length > 4096 || !/^https:\/\/[^/]+\//.test(result.url)) return ''
     if (urls.size >= 160) urls.delete(urls.keys().next().value)
-    urls.set(key, { url: result.url, expires: Date.now() + 4 * 60 * 1000 })
+    urls.set(key, { url: result.url, expires: Date.now() + 30 * 60 * 1000 })
     return result.url
   }).catch(() => '').finally(() => requests.delete(key))
   requests.set(key, task)

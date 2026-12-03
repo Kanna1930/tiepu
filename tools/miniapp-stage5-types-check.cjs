@@ -38,7 +38,7 @@ async function main() {
       wx.setStorageSync('EXPERIENCE_MODE_V1_' + qa, { mode: 'B', chosen: true })
     }, qa)
     await mock('showModal', { confirm: true, cancel: false })
-    await route('/pages/routine/routine?templates=1'); await method('onTemplate', { currentTarget: { dataset: { id: 'upper-machines' } } })
+    await route('/pkg-training/pages/routine/routine?templates=1'); await method('onTemplate', { currentTarget: { dataset: { id: 'upper-machines' } } })
     await method('onTitle', { detail: { value: '演示 · 热身与正式分开记录' } })
     for (const index of [0, 1]) {
       await method('onField', { currentTarget: { dataset: { index, field: 'sets' } }, detail: { value: '4' } })
@@ -52,7 +52,7 @@ async function main() {
     await method('onSave')
     const routine = await app.evaluate(qa => wx.getStorageSync('TRAINING_JOURNAL_V1_' + qa).routines[0].id, qa)
     report.routineKindsAndPairMirroring = true
-    await route('/pages/workout/workout?routine=' + routine); await method('onPrepared', { detail: { value: ['ready'] } }); await method('onStart')
+    await route('/pkg-training/pages/workout/workout?routine=' + routine); await method('onPrepared', { detail: { value: ['ready'] } }); await method('onStart')
     s = await state(); const first = s.workout, ex = first.exercises[0], originalRowIds = ex.rows.map(row => row.id).join(',')
     for (const [index, weight] of [[0, '20'], [1, '40'], [2, '50'], [3, '5']]) {
       await rowField(ex.id, ex.rows[index].id, 'weight', weight); await rowField(ex.id, ex.rows[index].id, 'reps', '10')
@@ -62,10 +62,10 @@ async function main() {
     if (s.summary.work !== 2 || s.summary.warmup !== 1 || s.summary.cooldown !== 1 || !s.workout.exercises[0].loadText.includes('900 kg')) throw Error('Mixed set summary or volume is wrong')
     report.mixedSummaryAndVolume = true
     await capture('mixed-set-rows', '#set-' + ex.rows[0].id)
-    await route('/pages/history/history?exercise=' + ex.exerciseId); s = await state()
+    await route('/pkg-training/pages/history/history?exercise=' + ex.exerciseId); s = await state()
     if (s.records.length !== 1 || s.records[0].weight !== 50 || s.records[0].reps !== 10 || s.entries[0].sets !== 2) throw Error('Record mixed in warmups or wrong repetitions')
     report.formalRecordOnly = true; await capture('formal-record-and-volume')
-    await route('/pages/workout/workout?id=' + first.id); await method('onEditHistory')
+    await route('/pkg-training/pages/workout/workout?id=' + first.id); await method('onEditHistory')
     // Both sheets deliberately select index 2: open type menu, then choose cooldown.
     await mock('showActionSheet', { tapIndex: 2 })
     await method('onSetMenu', { currentTarget: { dataset: { entry: ex.id, row: ex.rows[2].id } } })
@@ -73,10 +73,10 @@ async function main() {
     await method('setRowKind', ex.id, ex.rows[2].id, 'warmup'); s = await state()
     if (s.summary.work !== 1 || s.summary.warmup !== 2 || s.workout.exercises[0].rows.map(row => row.id).join(',') !== originalRowIds || !s.workout.exercises[0].rows[2].done) throw Error('Correction lost row identity or completion')
     await method('onEditHistory'); await method('onFeedback', event('hard'))
-    await route('/pages/history/history?exercise=' + ex.exerciseId); s = await state()
+    await route('/pkg-training/pages/history/history?exercise=' + ex.exerciseId); s = await state()
     if (s.records.length !== 1 || s.records[0].weight !== 40 || !s.entries[0].loadText.includes('400 kg') || s.entries[0].sets !== 1) throw Error('Correction did not recalculate history')
     report.correctionRecalculatesFacts = true; await capture('corrected-record')
-    await route('/pages/workout/workout?routine=' + routine); await method('onRecovery', event('good')); await method('onDecision', event('apply'))
+    await route('/pkg-training/pages/workout/workout?routine=' + routine); await method('onRecovery', event('good')); await method('onDecision', event('apply'))
     await method('onPrepared', { detail: { value: ['ready'] } }); await method('onStart'); s = await state()
     if (!s.workout.appliedAdjustment || !s.workout.exercises.slice(0, 2).every(ex => ex.rows.map(row => row.kind).join(',') === 'warmup,work,cooldown')) throw Error('Lighter plan removed a non-formal row')
     report.lighterKeepsWarmupsAndCooldown = true
@@ -86,7 +86,7 @@ async function main() {
     s = await state(); if (s.tools.kind !== 'work' || s.tools.history.length !== 1 || s.tools.history[0].weight !== 40) throw Error('Weight tools mixed warmup history into a formal row')
     report.weightReferenceUsesSelectedKind = true; await method('onAbandon')
     await app.evaluate(qa => wx.setStorageSync('EXPERIENCE_MODE_V1_' + qa, { mode: 'A', chosen: true }), qa)
-    await route('/pages/workout/workout?id=' + first.id); s = await state()
+    await route('/pkg-training/pages/workout/workout?id=' + first.id); s = await state()
     if (s.mode !== 'A' || s.summary.work !== 1 || s.summary.warmup !== 2) throw Error('Beginner view could not read mixed types')
     report.beginnerReadsMixedTypes = true; report.success = true
   } finally {

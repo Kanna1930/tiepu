@@ -71,15 +71,15 @@
   <view wx:if="{{errorText && !match}}" class="lens-error" role="alert">{{errorText}}</view>
 
   <view class="bezel-tray follow-tray">
-    <navigator class="bezel-well follow-entry" url="/pages/follow/follow" aria-label="打开谭成义训练教学专栏">
+    <navigator class="bezel-well follow-entry" url="/pkg-learn/pages/follow/follow" aria-label="打开谭成义训练教学专栏">
       <view class="follow-entry-copy"><view class="follow-entry-title">谭成义 · 跟练专栏</view><view class="follow-entry-summary">推、拉、腿 · 逐组记录与休息计时</view></view><view class="follow-entry-action">开始<view class="follow-entry-arrow" aria-hidden="true"></view></view>
     </navigator>
   </view>
   <view class="quick-entries">
     <view role="button" class="quick-entry library-quick" bindtap="onOpenLibrary" aria-label="进入器械库搜索"><view class="quick-title">器械速查</view><text class="quick-copy">搜全部器械</text></view>
-    <navigator class="quick-entry history-entry" url="/pages/history/history"><view class="quick-title">训练记录</view><text class="quick-copy">历史与备份</text></navigator>
-    <navigator class="quick-entry assessment-entry" url="/pages/assessment/assessment"><view class="quick-title">制定计划</view><text class="quick-copy">4 周课表</text></navigator>
-    <navigator class="quick-entry beginner-entry" url="/pages/beginner/beginner"><view class="quick-title">新手教学</view><text class="quick-copy">部位动作</text></navigator>
+    <navigator class="quick-entry history-entry" url="/pkg-training/pages/history/history"><view class="quick-title">训练记录</view><text class="quick-copy">历史与备份</text></navigator>
+    <navigator class="quick-entry assessment-entry" url="/pkg-training/pages/assessment/assessment"><view class="quick-title">制定计划</view><text class="quick-copy">4 周课表</text></navigator>
+    <navigator class="quick-entry beginner-entry" url="/pkg-learn/pages/beginner/beginner"><view class="quick-title">新手教学</view><text class="quick-copy">部位动作</text></navigator>
   </view>
   <button class="lens-info" bindtap="onLensInfo"><text>使用说明与照片用途</text></button>
   </view>
