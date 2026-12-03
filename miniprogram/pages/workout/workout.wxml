@@ -38,6 +38,7 @@
         <view wx:if="{{resting}}" role="button" class="notch-skip" bindtap="onSkipRest">跳过</view>
       </view>
       <view class="focus-top-actions">
+        <view role="button" class="focus-top-btn {{gymMode ? 'is-active' : ''}}" bindtap="onGymModeToggle" aria-pressed="{{gymMode}}">{{gymMode ? '标准' : '极简'}}</view>
         <view role="button" class="focus-top-btn" bindtap="onFocusModeToggle">组表</view>
         <view role="button" class="focus-top-btn" bindtap="onSessionOptions" aria-expanded="{{showSessionOptions}}">{{showSessionOptions ? '收起' : '设置'}}</view>
       </view>
@@ -66,7 +67,7 @@
 
     <!-- Single-Set Zero-Keyboard Focus Mode -->
     <block wx:if="{{focusMode && workout.status === 'active' && focusState}}">
-      <scroll-view wx:if="{{focusState.exerciseTabs.length > 1}}" scroll-x show-scrollbar="{{false}}" class="focus-exercise-scroll">
+      <scroll-view wx:if="{{!gymMode && focusState.exerciseTabs.length > 1}}" scroll-x show-scrollbar="{{false}}" class="focus-exercise-scroll">
         <view class="focus-exercise-track">
           <view role="button" wx:for="{{focusState.exerciseTabs}}" wx:key="id" class="focus-ex-pill {{item.active ? 'is-active' : ''}} {{item.allDone ? 'is-done' : ''}}" data-entry="{{item.id}}" bindtap="onFocusExercise">
             <text>{{item.name}}</text>
@@ -83,7 +84,7 @@
               <view class="focus-title">{{focusState.exerciseName}}</view>
               <view class="focus-meta">目标 {{focusState.targetReps}}{{focusState.isSimpleSet ? (focusState.isWarmup ? ' · 热身无需选重量' : ' · 拉伸放松') : ' · ' + focusState.weightMeaningLabel}}{{focusState.swappedFrom ? ' · 替换自 ' + focusState.swappedFrom : ''}}</view>
             </view>
-            <view class="focus-head-actions">
+            <view wx:if="{{!gymMode}}" class="focus-head-actions">
               <view wx:if="{{focusState.isBarbell}}" role="button" class="micro-pill focus-teach-pill" bindtap="onOpenPlateCalc">配片</view>
               <view role="button" class="micro-pill focus-teach-pill" data-id="{{focusState.entryId}}" bindtap="onSwapExercise">换动作</view>
               <view wx:if="{{focusState.mediaId}}" role="button" class="micro-pill focus-teach-pill" bindtap="onToggleFocusDemo" aria-expanded="{{showFocusDemo}}">{{showFocusDemo ? '收起示范' : '看示范'}}</view>
@@ -95,17 +96,29 @@
             <text class="focus-pr-close">知道了</text>
           </view>
 
-          <view wx:if="{{focusState.cue || (showFocusDemo && focusState.mediaId)}}" class="training-caption">
-            <view wx:if="{{focusState.cue}}" class="training-note">{{focusState.cue}}</view>
-            <anatomical-demo wx:if="{{showFocusDemo && focusState.mediaId}}" exercise-id="{{focusState.mediaId}}" embedded="{{true}}" />
+          <view wx:if="{{(!gymMode && focusState.cue) || ((gymMode || showFocusDemo) && focusState.mediaId)}}" class="training-caption">
+            <view wx:if="{{!gymMode && focusState.cue}}" class="training-note">{{focusState.cue}}</view>
+            <anatomical-demo wx:if="{{(gymMode || showFocusDemo) && focusState.mediaId}}" exercise-id="{{focusState.mediaId}}" embedded="{{true}}" />
           </view>
 
           <!-- Single-Row Set Progress Pills -->
-          <view class="focus-set-pills">
+          <view wx:if="{{!gymMode}}" class="focus-set-pills">
             <view role="button" wx:for="{{focusState.setPills}}" wx:key="id" class="focus-set-pill {{item.active ? 'is-active' : ''}} {{item.done ? 'is-done' : ''}} {{item.skipped ? 'is-skipped' : ''}}" data-row="{{item.id}}" bindtap="onFocusRow">{{item.label}}</view>
           </view>
 
-          <view wx:if="{{focusState.isSimpleSet && !showWarmupAdjust && !forceShowWeight}}" class="focus-simple-bar">
+          <view wx:if="{{gymMode && !gymAdjustOpen}}" class="gym-readout-card">
+            <view class="gym-readout-main">
+              <view class="gym-readout-label">第 {{focusState.setIndex + 1}} / {{focusState.setTotal}} 组 · {{focusState.setKindLabel}}</view>
+              <view wx:if="{{focusState.isSimpleSet}}" class="gym-readout-value">推荐 {{focusState.simpleDefaultLabel}}</view>
+              <view wx:else class="gym-readout-value">
+                <text>{{focusState.weight !== null ? focusState.weight + ' kg' : (focusState.hideWeightByDefault ? '徒手' : '未记重量')}}</text>
+                <text class="gym-readout-sep"> × </text>
+                <text>{{focusState.isTimed ? (focusState.seconds !== null ? focusState.seconds + ' 秒' : focusState.targetReps) : (focusState.reps !== null ? focusState.reps + ' 次' : focusState.targetReps)}}</text>
+              </view>
+            </view>
+            <view role="button" class="focus-simple-adjust" bindtap="onToggleGymAdjust" aria-expanded="{{gymAdjustOpen}}">调重量/次数</view>
+          </view>
+          <view wx:elif="{{focusState.isSimpleSet && !showWarmupAdjust && !forceShowWeight && !gymMode}}" class="focus-simple-bar">
             <view class="focus-simple-copy">
               <view class="focus-simple-title">第 {{focusState.setIndex + 1}} 组 · 按推荐 {{focusState.simpleDefaultLabel}}</view>
               <view class="focus-simple-sub">新手免选重量，点下方直接打卡；也可自调</view>
@@ -126,14 +139,14 @@
               <view class="focus-control-readout">{{focusState.weight === null ? '未记' : focusState.weight}}<text wx:if="{{focusState.weight !== null}}" class="focus-control-unit">kg</text></view>
             </view>
             <view class="focus-slider-row">
-              <view role="button" class="focus-paddle" data-direction="-1" bindtap="onFocusWeightStep" aria-label="重量减少{{focusState.step}}千克">−</view>
+              <view role="button" class="focus-paddle" data-kind="weight" data-direction="-1" bindtap="onFocusWeightStep" bindlongpress="onPaddleLongPress" bindtouchend="onPaddleTouchEnd" bindtouchcancel="onPaddleTouchEnd" aria-label="重量减少{{focusState.step}}千克">−</view>
               <view id="focus-weight-track" class="capsule-slider {{draggingCapsule === 'weight' ? 'is-stretching' : ''}}" data-kind="weight" catchtouchstart="onCapsuleTouchStart" catchtouchmove="onCapsuleTouchMove" catchtouchend="onCapsuleTouchEnd" catchtouchcancel="onCapsuleTouchEnd" aria-label="滑动调整重量">
                 <view class="capsule-ticks"></view>
                 <view class="capsule-fill capsule-fill--weight {{focusState.weight > 0 ? 'has-value' : ''}}" style="width:{{focusState.weightPercent}}%;">
                   <view wx:if="{{focusState.weight > 0}}" class="capsule-thumb {{experienceMode === 'B' ? 'capsule-thumb--auto' : ''}}"></view>
                 </view>
               </view>
-              <view role="button" class="focus-paddle" data-direction="1" bindtap="onFocusWeightStep" aria-label="重量增加{{focusState.step}}千克">+</view>
+              <view role="button" class="focus-paddle" data-kind="weight" data-direction="1" bindtap="onFocusWeightStep" bindlongpress="onPaddleLongPress" bindtouchend="onPaddleTouchEnd" bindtouchcancel="onPaddleTouchEnd" aria-label="重量增加{{focusState.step}}千克">+</view>
             </view>
             <view class="focus-quick-bar">
               <view class="focus-quick-row">
@@ -156,14 +169,14 @@
               <view class="focus-control-readout">{{focusState.seconds === null ? '未记' : focusState.seconds}}<text wx:if="{{focusState.seconds !== null}}" class="focus-control-unit">秒</text></view>
             </view>
             <view class="focus-slider-row">
-              <view role="button" class="focus-paddle" data-direction="-1" bindtap="onFocusSecondsStep" aria-label="时长减少 5 秒">−</view>
+              <view role="button" class="focus-paddle" data-kind="seconds" data-direction="-1" bindtap="onFocusSecondsStep" bindlongpress="onPaddleLongPress" bindtouchend="onPaddleTouchEnd" bindtouchcancel="onPaddleTouchEnd" aria-label="时长减少 5 秒">−</view>
               <view id="focus-seconds-track" class="capsule-slider {{draggingCapsule === 'seconds' ? 'is-stretching' : ''}}" data-kind="seconds" catchtouchstart="onCapsuleTouchStart" catchtouchmove="onCapsuleTouchMove" catchtouchend="onCapsuleTouchEnd" catchtouchcancel="onCapsuleTouchEnd" aria-label="滑动调整保持时长">
                 <view class="capsule-ticks"></view>
                 <view class="capsule-fill capsule-fill--reps {{focusState.seconds > 0 ? 'has-value' : ''}}" style="width:{{focusState.secondsPercent}}%;">
                   <view wx:if="{{focusState.seconds > 0}}" class="capsule-thumb capsule-thumb--dark"></view>
                 </view>
               </view>
-              <view role="button" class="focus-paddle" data-direction="1" bindtap="onFocusSecondsStep" aria-label="时长增加 5 秒">+</view>
+              <view role="button" class="focus-paddle" data-kind="seconds" data-direction="1" bindtap="onFocusSecondsStep" bindlongpress="onPaddleLongPress" bindtouchend="onPaddleTouchEnd" bindtouchcancel="onPaddleTouchEnd" aria-label="时长增加 5 秒">+</view>
             </view>
           </view>
           <view wx:else class="focus-control-block">
@@ -172,17 +185,20 @@
               <view class="focus-control-readout">{{focusState.reps === null ? '未记' : focusState.reps}}<text wx:if="{{focusState.reps !== null}}" class="focus-control-unit">次</text></view>
             </view>
             <view class="focus-slider-row">
-              <view role="button" class="focus-paddle" data-direction="-1" bindtap="onFocusRepsStep" aria-label="次数减 1">−</view>
+              <view role="button" class="focus-paddle" data-kind="reps" data-direction="-1" bindtap="onFocusRepsStep" bindlongpress="onPaddleLongPress" bindtouchend="onPaddleTouchEnd" bindtouchcancel="onPaddleTouchEnd" aria-label="次数减 1">−</view>
               <view id="focus-reps-track" class="capsule-slider {{draggingCapsule === 'reps' ? 'is-stretching' : ''}}" data-kind="reps" catchtouchstart="onCapsuleTouchStart" catchtouchmove="onCapsuleTouchMove" catchtouchend="onCapsuleTouchEnd" catchtouchcancel="onCapsuleTouchEnd" aria-label="滑动调整次数">
                 <view class="capsule-ticks"></view>
                 <view class="capsule-fill capsule-fill--reps {{focusState.reps > 0 ? 'has-value' : ''}}" style="width:{{focusState.repsPercent}}%;">
                   <view wx:if="{{focusState.reps > 0}}" class="capsule-thumb capsule-thumb--dark"></view>
                 </view>
               </view>
-              <view role="button" class="focus-paddle" data-direction="1" bindtap="onFocusRepsStep" aria-label="次数加 1">+</view>
+              <view role="button" class="focus-paddle" data-kind="reps" data-direction="1" bindtap="onFocusRepsStep" bindlongpress="onPaddleLongPress" bindtouchend="onPaddleTouchEnd" bindtouchcancel="onPaddleTouchEnd" aria-label="次数加 1">+</view>
             </view>
           </view>
-          <view wx:if="{{focusState.isSimpleSet}}" class="focus-simple-footer">
+          <view wx:if="{{gymMode && gymAdjustOpen}}" class="gym-adjust-footer">
+            <view role="button" class="focus-simple-adjust" bindtap="onToggleGymAdjust">收起调节</view>
+          </view>
+          <view wx:elif="{{focusState.isSimpleSet}}" class="focus-simple-footer">
             <view role="button" class="focus-inline-add" data-entry="{{focusState.entryId}}" bindtap="onAppendSet">+ 加一组</view>
             <view role="button" class="focus-simple-adjust" bindtap="onToggleWarmupAdjust">收起自调</view>
           </view>
@@ -199,14 +215,14 @@
               <view wx:if="{{focusState.allSettled && focusState.done}}" role="button" class="focus-alt-link" bindtap="onFocusComplete">取消本组完成</view>
               <view role="button" class="focus-alt-link" data-entry="{{focusState.entryId}}" data-row="{{focusState.rowId}}" bindtap="onSetMenu">更多操作</view>
               <view wx:if="{{!focusState.allSettled}}" role="button" class="focus-alt-link is-accent" bindtap="onFinish">结束并保存</view>
-              <view role="button" class="focus-alt-link" bindtap="onAbandon">放弃</view>
+              <view wx:if="{{!gymMode}}" role="button" class="focus-alt-link" bindtap="onAbandon">放弃</view>
             </view>
           </view>
         </view>
       </view>
 
       <!-- Next Exercise Double-Bezel Preview Card -->
-      <view wx:if="{{focusState.nextExercise}}" class="bezel-tray">
+      <view wx:if="{{!gymMode && focusState.nextExercise}}" class="bezel-tray">
         <view class="bezel-well focus-next-card" data-entry="{{focusState.nextExercise.id}}" bindtap="onFocusExercise" role="button">
           <view class="flex-1">
             <view class="focus-next-kicker">接下来</view>

@@ -13,6 +13,10 @@
         correct-image="{{purchasedPoster}}" correct-text="{{item.correctText || item.mnemonic}}" wrong-text="{{item.wrongText}}" consequence="{{item.consequence}}" mnemonic="{{item.mnemonic}}" />
     </view>
     <view class="card safety-card"><view class="section-title">安全提醒</view><view wx:for="{{equipment.safetyTips}}" wx:key="*this" class="safety-row"><view class="safety-dot"></view><view class="safety-text">{{item}}</view></view></view>
+    <view class="detail-action-row">
+      <button class="detail-action-btn" bindtap="onFindSimilar">同类替代动作</button>
+      <button class="button-primary detail-action-primary" bindtap="onAddToRoutine">加入自定义课表</button>
+    </view>
   </block>
   <view wx:else class="empty-state"><view class="section-title">没有找到该器械</view><view class="muted empty-copy">请返回新动作图鉴重新选择。</view><button class="button-primary" bindtap="onBackToLibrary">返回器械库</button></view>
 </view>

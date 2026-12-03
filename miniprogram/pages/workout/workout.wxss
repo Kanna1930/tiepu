@@ -28,6 +28,17 @@
   display: inline-flex; align-items: center; justify-content: center;
 }
 .focus-top-btn:active { transform: scale(0.96); }
+.focus-top-btn.is-active { background: var(--notch-bg); border-color: transparent; color: var(--notch-ink); }
+.gym-readout-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 14rpx;
+  margin-bottom: 22rpx; padding: 20rpx 22rpx; border-radius: 24rpx;
+  background: var(--slot-bg); border: 1rpx solid var(--line-soft);
+}
+.gym-readout-main { flex: 1; min-width: 0; }
+.gym-readout-label { font-size: 22rpx; font-weight: 600; color: var(--text-muted); }
+.gym-readout-value { font-size: 34rpx; font-weight: 800; color: var(--text-primary); margin-top: 6rpx; font-variant-numeric: tabular-nums; }
+.gym-readout-sep { color: var(--text-muted); font-weight: 600; }
+.gym-adjust-footer { display: flex; justify-content: flex-end; margin-bottom: 18rpx; }
 
 /* Focus Blind-Tap Mode */
 .focus-exercise-scroll { width: 100%; white-space: nowrap; margin-bottom: 14rpx; }

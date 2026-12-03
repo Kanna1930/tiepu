@@ -5,6 +5,67 @@ const templates = require('../../utils/routine-templates')
 const units = require('../../utils/training-units')
 const setTypes = require('../../utils/training-sets')
 const flow = require('../../utils/training-flow')
+
+const EQUIPMENT_LABELS = {
+  machine: '固定器械',
+  pin_loaded_machine: '插销器械',
+  plate_loaded_machine: '挂片器械',
+  assisted_machine: '助力器械',
+  barbell: '杠铃',
+  dumbbell: '哑铃',
+  cable: '绳索',
+  bodyweight: '徒手',
+  resistance_band: '弹力带',
+  stability_ball: '瑞士球'
+}
+const MUSCLE_LABELS = {
+  chest: '胸部', triceps: '肱三头肌', biceps: '肱二头肌', front_deltoid: '肩前侧', front_shoulder: '肩前侧',
+  rear_deltoid: '肩后侧', side_deltoid: '肩中侧', shoulders: '肩部', upper_back: '上背', lats: '背阔肌',
+  quadriceps: '股四头肌', glutes: '臀部', hamstrings: '腿后侧', calves: '小腿',
+  ankle_stabilizers: '踝稳定', hip_flexors: '髋屈肌', lower_back: '下背', core: '核心', external_rotators: '肩外旋'
+}
+
+function buildAllChoices() {
+  return taxonomy.EXERCISES.map(ex => {
+    const equipmentLabel = EQUIPMENT_LABELS[ex.equipment] || ex.equipment || ''
+    const musclesLabel = (ex.targetMuscles || []).map(m => MUSCLE_LABELS[m] || m).join(' / ')
+    const searchText = [ex.name, ex.id, equipmentLabel, musclesLabel].join(' ').toLowerCase()
+    return { id: ex.id, name: ex.name, equipmentLabel, musclesLabel, searchText }
+  })
+}
+
+function collectRecentIds() {
+  const validSet = new Set(taxonomy.EXERCISES.map(ex => ex.id))
+  const seen = []
+  const seenSet = new Set()
+  for (const s of journal.finished()) {
+    for (const ex of (s.exercises || [])) {
+      const id = ex.exerciseId
+      if (id && validSet.has(id) && !seenSet.has(id)) {
+        seenSet.add(id)
+        seen.push(id)
+        if (seen.length >= 15) return seen
+      }
+    }
+  }
+  return seen
+}
+
+function filterPickerItems(choices, recentIds, exercises, pickerTab, pickerQuery) {
+  const addedSet = new Set((exercises || []).map(e => e.id))
+  const q = String(pickerQuery || '').trim().toLowerCase()
+  let pool
+  if (q) {
+    pool = choices.filter(item => item.searchText.includes(q))
+  } else if (pickerTab === 'recent' && recentIds.length) {
+    const byId = new Map(choices.map(c => [c.id, c]))
+    pool = recentIds.map(id => byId.get(id)).filter(Boolean)
+  } else {
+    pool = choices
+  }
+  return pool.map(item => ({ ...item, added: addedSet.has(item.id) }))
+}
+
 function editor(ex) {
   const kinds = Number.isInteger(ex.sets) && ex.sets > 0 && ex.sets <= 20 ? setTypes.planned(ex) : []
   return { ...units.editorExercise(ex), kindIndex: setTypes.values.indexOf(ex.kind), mixedKinds: new Set(kinds).size > 1, setRows: kinds.map((kind, index) => ({ index, label: setTypes.label(kind), kindIndex: Math.max(0, setTypes.values.indexOf(kind)) })) }
@@ -14,16 +75,107 @@ function editList(exercises) { return exercises.map((ex, index) => {
   return { ...editor(ex), groupLead: !!first, groupBetween: rest ? rest.between : 0, groupRound: rest ? rest.round : 0 }
 }) }
 Page({
-  data: { title: '', exercises: [], choices: [], errorText: '', meaningOptions: ['器械显示重量／杠铃总重', '每只哑铃重量', '额外负重（徒手为 0）', '助力重量（越大越省力）'], kindOptions: ['正式组', '热身组', '整理活动'] },
-  onLoad(options) {
+  data: { title: '', exercises: [], choices: [], pickerOpen: false, pickerTab: 'all', pickerQuery: '', pickerItems: [], recentIds: [], prefillNote: '', errorText: '', meaningOptions: ['器械显示重量／杠铃总重', '每只哑铃重量', '额外负重（徒手为 0）', '助力重量（越大越省力）'], kindOptions: ['正式组', '热身组', '整理活动'] },
+  onLoad(options = {}) {
     require('../../utils/experience-mode').applyPage(this)
     this._owner = journal.owner(); this._id = options.id || ''
-    const choices = taxonomy.EXERCISES.map(ex => ({ id: ex.id, name: ex.name }))
+    const choices = buildAllChoices()
+    const recentIds = collectRecentIds()
+    const pickerTab = recentIds.length ? 'recent' : 'all'
     const existing = this._id && journal.read().routines.find(row => row.id === this._id)
     if (this._id && !existing) { this.setData({ errorText: '课表不存在，请返回重新打开。' }); return }
-    this.setData({ isEditing: !!existing, choices, repsOptions: units.repsOptions, templates: options.templates ? templates.list() : [], title: existing ? existing.title : '', exercises: existing ? editList(existing.exercises) : [] })
+    const exercises = existing ? editList(existing.exercises) : []
+    this.setData({
+      isEditing: !!existing,
+      choices,
+      recentIds,
+      pickerTab,
+      pickerOpen: false,
+      pickerQuery: '',
+      pickerItems: filterPickerItems(choices, recentIds, exercises, pickerTab, ''),
+      prefillNote: '',
+      repsOptions: units.repsOptions,
+      templates: options.templates ? templates.list() : [],
+      title: existing ? existing.title : '',
+      exercises
+    })
+    if (options.add) {
+      const addId = decodeURIComponent(options.add)
+      const fallback = options.addName ? {
+        id: addId,
+        name: decodeURIComponent(options.addName),
+        equipment: options.addEquip ? decodeURIComponent(options.addEquip) : 'machine',
+        mediaId: options.addMedia ? decodeURIComponent(options.addMedia) : addId
+      } : null
+      this.addExerciseById(addId, fallback, true)
+    }
   },
   onShow() { require('../../utils/experience-mode').applyPage(this) },
+  refreshPickerItems(nextExercises, nextTab, nextQuery) {
+    const exercises = nextExercises !== undefined ? nextExercises : this.data.exercises
+    const pickerTab = nextTab !== undefined ? nextTab : this.data.pickerTab
+    const pickerQuery = nextQuery !== undefined ? nextQuery : this.data.pickerQuery
+    this.setData({
+      pickerTab,
+      pickerQuery,
+      pickerItems: filterPickerItems(this.data.choices, this.data.recentIds, exercises, pickerTab, pickerQuery)
+    })
+  },
+  onTogglePicker() {
+    this.setData({ pickerOpen: !this.data.pickerOpen })
+    this.refreshPickerItems()
+  },
+  onPickerTab(event) {
+    const tab = event.currentTarget.dataset.tab
+    if (tab === 'recent' || tab === 'all') this.refreshPickerItems(undefined, tab, undefined)
+  },
+  onPickerSearch(event) {
+    this.refreshPickerItems(undefined, undefined, event.detail.value || '')
+  },
+  onPickerClear() {
+    this.refreshPickerItems(undefined, undefined, '')
+  },
+  onPickExercise(event) {
+    const id = event.currentTarget.dataset.id
+    if (id) this.addExerciseById(id)
+  },
+  addExerciseById(exId, fallbackMeta, isPrefill = false) {
+    try {
+      this.guard()
+      if (this.data.exercises.length >= 40) throw Error('一张课表最多 40 个动作。')
+      const ex = taxonomy.getExerciseById(exId)
+      if (!ex && !fallbackMeta) throw Error('未找到指定的动作。')
+      const targetId = ex ? ex.id : fallbackMeta.id
+      if (this.data.exercises.some(row => row.id === targetId)) throw Error('这个动作已在课表中。')
+      const exercise = ex ? (() => {
+        const p = ex.prescription || {}, meaning = plans.meaning(ex)
+        return {
+          id: ex.id, name: ex.name, equipment: ex.equipment, weightMeaning: meaning,
+          sets: Math.min(20, p.sets || 3), targetReps: String(p.reps || (p.durationSeconds ? p.durationSeconds + ' 秒' : '')),
+          restSeconds: 90, kind: 'work', group: '',
+          meaningIndex: Math.max(0, ['external', 'per_dumbbell', 'bodyweight_added', 'assistance'].indexOf(meaning)), kindIndex: 0
+        }
+      })() : (() => {
+        const eq = fallbackMeta.equipment || 'machine'
+        const meaning = plans.meaning({ equipment: eq })
+        return {
+          id: fallbackMeta.id, name: fallbackMeta.name, equipment: eq, weightMeaning: meaning,
+          sets: 3, targetReps: '8-12', restSeconds: 90, kind: 'work', group: '', mediaId: fallbackMeta.mediaId || '',
+          meaningIndex: Math.max(0, ['external', 'per_dumbbell', 'bodyweight_added', 'assistance'].indexOf(meaning)), kindIndex: 0
+        }
+      })()
+      const nextExercises = editList([...this.data.exercises, exercise])
+      this.setData({
+        exercises: nextExercises,
+        errorText: '',
+        ...(isPrefill ? { prefillNote: '已预选「' + exercise.name + '」，填写课表名称并保存即可。', templates: [] } : {})
+      })
+      this.refreshPickerItems(nextExercises)
+      if (!isPrefill && typeof wx !== 'undefined' && wx.showToast) {
+        wx.showToast({ title: '已添加 ' + exercise.name, icon: 'none' })
+      }
+    } catch (error) { this.setData({ errorText: error.message }) }
+  },
   onAdvanced(event) { const index = Number(event.currentTarget.dataset.index); if (this.data.exercises[index]) this.setData({ ['exercises[' + index + '].advancedOpen']: !this.data.exercises[index].advancedOpen }) },
   guard() { if (journal.owner() !== this._owner) throw Error('账号已切换，请返回重新打开。') },
   onTemplate(event) {
@@ -32,22 +184,15 @@ Page({
       // The chooser is only present on a fresh, empty editor; never replace an unsaved draft.
       if (this._id || this.data.title || this.data.exercises.length) throw Error('请先保存当前课表，再新建模板。')
       const draft = templates.create(event.currentTarget.dataset.id)
-      this.setData({ ...draft, exercises: editList(draft.exercises), templates: [], fromTemplate: true, errorText: '' })
+      const nextExercises = editList(draft.exercises)
+      this.setData({ ...draft, exercises: nextExercises, templates: [], fromTemplate: true, errorText: '' })
+      this.refreshPickerItems(nextExercises)
     } catch (error) { this.setData({ errorText: error.message }) }
   },
   onTitle(event) { this.setData({ title: event.detail.value }) },
   onAdd(event) {
-    try {
-      this.guard()
-      if (this.data.exercises.length >= 40) throw Error('一张课表最多 40 个动作。')
-      const choice = this.data.choices[Number(event.detail.value)], ex = taxonomy.getExerciseById(choice.id)
-      if (this.data.exercises.some(row => row.id === ex.id)) throw Error('这个动作已在课表中。')
-      const p = ex.prescription || {}, meaning = plans.meaning(ex)
-      const exercise = { id: ex.id, name: ex.name, equipment: ex.equipment, weightMeaning: meaning, sets: Math.min(20, p.sets || 3),
-        targetReps: String(p.reps || ''), restSeconds: 90, kind: 'work', group: '',
-        meaningIndex: Math.max(0, ['external', 'per_dumbbell', 'bodyweight_added', 'assistance'].indexOf(meaning)), kindIndex: 0 }
-      this.setData({ exercises: editList([...this.data.exercises, exercise]), errorText: '' })
-    } catch (error) { this.setData({ errorText: error.message }) }
+    const choice = this.data.choices[Number(event.detail.value)]
+    if (choice) this.addExerciseById(choice.id)
   },
   onField(event) {
     const { index, field } = event.currentTarget.dataset
@@ -119,7 +264,9 @@ Page({
     const index = Number(event.currentTarget.dataset.index), list = this.data.exercises.slice(), group = list[index].group
     list.splice(index, 1)
     if (group) list.forEach(ex => { if (ex.group === group) { ex.group = ''; delete ex.betweenRestSeconds; delete ex.roundRestSeconds } })
-    this.setData({ exercises: editList(list) })
+    const nextExercises = editList(list)
+    this.setData({ exercises: nextExercises })
+    this.refreshPickerItems(nextExercises)
   },
   onGroup(event) {
     const index = Number(event.currentTarget.dataset.index), list = this.data.exercises.map(ex => ({ ...ex })), ex = list[index], next = list[index + 1]
@@ -134,6 +281,19 @@ Page({
       journal.saveRoutine({ id: this._id || undefined, title: this.data.title.trim(), exercises: this.data.exercises.map(({ advancedOpen, setRows, showSetTypes, mixedKinds, groupLead, groupBetween, groupRound, meaningIndex, kindIndex, repsIndex, ...ex }) => ex) })
       require('../../utils/training-sync').syncNow()
       wx.showToast({ title: '课表已保存在本机', icon: 'none' }); wx.navigateBack()
+    } catch (error) { this.setData({ errorText: error.message }) }
+  },
+  onDuplicate() {
+    if (!this._id) return
+    try {
+      this.guard()
+      const copyRoutine = journal.duplicateRoutine(this._id)
+      require('../../utils/training-sync').syncNow()
+      this._id = copyRoutine.id
+      const nextExercises = editList(copyRoutine.exercises)
+      this.setData({ isEditing: true, title: copyRoutine.title, exercises: nextExercises, errorText: '' })
+      this.refreshPickerItems(nextExercises)
+      wx.showToast({ title: '已复制课表，可直接修改', icon: 'none' })
     } catch (error) { this.setData({ errorText: error.message }) }
   },
   onDelete() {

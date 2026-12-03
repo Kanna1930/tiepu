@@ -37,5 +37,15 @@
 .follow-next--disabled { background: var(--disabled-bg); color: var(--disabled-text); }
 .follow-next::after, .follow-start-button::after, .follow-teaching-toggle::after { border: 0; }
 .follow-error { color: var(--state-red); font-size: 14px; line-height: 1.7; margin-top: 16rpx; }
-.follow-completed { background: var(--accent-soft); color: var(--text-accent); padding: 20rpx; margin-top: 24rpx; border-radius: var(--radius-control); font-size: 16px; line-height: 1.7; }
+.follow-completed { background: var(--accent-soft); color: var(--text-accent); padding: 24rpx; margin-top: 24rpx; border-radius: var(--radius-control); font-size: 16px; line-height: 1.6; }
+.follow-completed-title { font-size: 32rpx; font-weight: 800; color: var(--text-accent); }
+.follow-completed-meta { font-size: 24rpx; color: var(--text-body); margin-top: 6rpx; }
+.follow-completed-actions { display: flex; flex-direction: column; gap: 12rpx; margin-top: 18rpx; }
+.follow-done-btn { margin: 0 !important; }
+.follow-home-btn {
+  width: 100% !important; min-height: 48px; margin: 0; padding: 14rpx 20rpx;
+  border-radius: var(--radius-control); background: var(--well-bg); border: 1rpx solid var(--line-soft);
+  color: var(--text-body); font-size: 26rpx; font-weight: 600; line-height: 1.5;
+  display: flex; align-items: center; justify-content: center;
+}
 .follow-list-meta { margin-top: 6rpx; }

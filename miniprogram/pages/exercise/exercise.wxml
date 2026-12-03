@@ -13,6 +13,10 @@
       <compare-card id="exercise-compare" generic="{{true}}" correct-text="{{formGuide.correct}}" wrong-text="{{formGuide.wrong}}" />
     </view>
     <view wx:if="{{exercise.safetyTips.length}}" class="card safety-card"><view class="section-title">安全提醒</view><view wx:for="{{exercise.safetyTips}}" wx:key="*this" class="safety-line">{{item}}</view></view>
+    <view class="detail-action-row">
+      <button class="detail-action-btn" bindtap="onFindSimilar">同类替代动作</button>
+      <button class="button-primary detail-action-primary" bindtap="onAddToRoutine">加入自定义课表</button>
+    </view>
     <button class="retry-button" disabled="{{watched}}" bindtap="onMarkWatched">{{watched ? '✓ 已看过 · 保存在本机' : '标记本动作已看过'}}</button>
     <button class="retry-button" disabled="{{loading}}" bindtap="onRetry">重新加载教学文字</button>
   </block>

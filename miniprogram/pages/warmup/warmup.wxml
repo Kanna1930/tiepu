@@ -18,7 +18,45 @@
     </view>
   </scroll-view>
 
-  <view wx:if="{{selected}}" class="bezel-tray">
+  <view wx:if="{{guideActive && selected}}" class="bezel-tray warmup-guide-tray">
+    <view class="bezel-well dot-surface warmup-guide-card">
+      <block wx:if="{{guideDone}}">
+        <view class="warmup-badge">热身完成 · 不产生训练记录</view>
+        <view class="warmup-title">{{selected.title}}已完成</view>
+        <view class="warmup-why">关节与目标肌群已充分唤醒，可以直接进入正式训练，无需保存多余打卡记录。</view>
+        <view class="warmup-guide-actions">
+          <view role="button" class="button-primary" bindtap="onBackToTrain">返回开始正式训练</view>
+          <view class="warmup-guide-secondary-row">
+            <view role="button" class="micro-pill" bindtap="onStartGuide">再跟练一遍</view>
+            <view role="button" class="micro-pill" bindtap="onStopGuide">回到热身列表</view>
+          </view>
+        </view>
+      </block>
+      <block wx:else>
+        <view class="warmup-guide-top">
+          <view class="warmup-badge">第 {{guideIndex + 1}} / {{selected.exerciseCount}} 个 · 跟着做</view>
+          <view class="warmup-guide-timer" role="status">{{guideRemaining}}s</view>
+        </view>
+        <view class="warmup-guide-track"><view class="warmup-guide-fill" style="width:{{guideStepPct}}%;"></view></view>
+        <view class="warmup-guide-name">{{guideExercise.name}}</view>
+        <view class="warmup-ex-meta">{{guideExercise.equipmentLabel}} · {{guideExercise.targetLabel}}（本页倒计时约 {{guideTotal}} 秒）</view>
+        <view wx:if="{{guideExercise.mediaId}}" class="warmup-demo-wrap">
+          <anatomical-demo exercise-id="{{guideExercise.mediaId}}" embedded="{{true}}" />
+        </view>
+        <view wx:if="{{guideExercise.cue}}" class="warmup-why">{{guideExercise.cue}}</view>
+        <view class="warmup-guide-controls">
+          <button class="warmup-ctrl-btn" disabled="{{guideIndex === 0}}" bindtap="onGuidePrev">上一个</button>
+          <button class="button-primary warmup-ctrl-primary" bindtap="onGuideTogglePause">{{guidePaused ? '继续倒计时' : '暂停'}}</button>
+          <button class="warmup-ctrl-btn" bindtap="onGuideNext">{{guideIndex + 1 >= selected.exerciseCount ? '完成热身' : '下一个'}}</button>
+        </view>
+        <view class="warmup-guide-exit">
+          <view role="button" class="training-link" bindtap="onStopGuide">结束热身</view>
+        </view>
+      </block>
+    </view>
+  </view>
+
+  <view wx:elif="{{selected}}" class="bezel-tray">
     <view class="bezel-well dot-surface warmup-hero">
       <view class="warmup-badge-row">
         <view class="warmup-badge">练前专项 · {{selected.durationMinutes}} 分钟</view>
@@ -27,7 +65,8 @@
       <view class="warmup-title">{{selected.title}}</view>
       <view class="warmup-subtitle">{{selected.subtitle}}</view>
       <view class="warmup-why">{{selected.why}}</view>
-      <view role="button" class="button-primary warmup-start-btn" bindtap="onStartWarmup">开始这套热身</view>
+      <view role="button" class="button-primary warmup-start-btn" bindtap="onStartGuide">跟着做 · 自动倒计时（不记入训练）</view>
+      <view role="button" class="warmup-log-btn" bindtap="onStartWarmup">记入训练日志（按组打卡）</view>
     </view>
   </view>
 

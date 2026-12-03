@@ -1,3 +1,23 @@
 @import "../../styles/training.wxss";
 .routine-group-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.routine-picker-panel {
+  margin: 12rpx 0 24rpx; padding: 20rpx; border-radius: var(--radius-control);
+  background: var(--well-bg); border: 1rpx solid var(--line-soft);
+}
+.routine-picker-search { display: flex; align-items: center; gap: 10rpx; margin-bottom: 14rpx; }
+.routine-picker-input { flex: 1; min-width: 0; width: 0; margin: 0; }
+.routine-picker-tabs { display: flex; align-items: center; gap: 10rpx; flex-wrap: wrap; margin-bottom: 12rpx; }
+.routine-picker-tabs .micro-pill.is-active { background: var(--notch-bg); border-color: transparent; color: var(--notch-ink); }
+.routine-picker-list { max-height: 520rpx; }
+.routine-picker-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 14rpx;
+  padding: 16rpx 4rpx; border-bottom: 1rpx solid var(--line-soft);
+}
+.routine-picker-row:last-child { border-bottom: 0; }
+.routine-picker-info { flex: 1; min-width: 0; }
+.routine-picker-name { font-size: 27rpx; font-weight: 700; color: var(--text-primary); line-height: 1.35; }
+.routine-picker-meta { font-size: 22rpx; color: var(--text-muted); margin-top: 4rpx; }
+.routine-picker-row .micro-pill.is-accent { background: var(--accent-soft); border-color: transparent; color: var(--text-accent); }
+.routine-picker-row .micro-pill.is-disabled { background: var(--disabled-bg); color: var(--disabled-text); border-color: transparent; }
+.routine-duplicate { width: 100% !important; margin-top: 16rpx; }
 .routine-delete { width: 100% !important; margin-top: 20rpx; color: var(--state-red); background: var(--state-red-soft); border-color: transparent; }

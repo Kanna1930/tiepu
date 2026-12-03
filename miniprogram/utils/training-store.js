@@ -310,6 +310,19 @@ function deleteRoutine(routineId) {
   write(state)
   return true
 }
+function duplicateRoutine(routineId) {
+  const source = read().routines.find(row => row.id === routineId)
+  if (!source) throw Error('未找到要复制的课表。')
+  const { id: _oldId, revision: _rev, updatedAt: _upd, programmeId: _pid, programmeDay: _pday, schedule: _sched, pending: _pend, ...rest } = copy(source)
+  const item = {
+    ...rest,
+    id: id('routine'),
+    title: String((source.title || '未命名课表') + '（副本）').slice(0, 100),
+    revision: null,
+    updatedAt: 0
+  }
+  return commit('routines', item)
+}
 function addRoutines(routines) {
   const state = read(), result = []
   for (const routine of routines) {
@@ -329,4 +342,4 @@ function nextRow(item) { return flow.nextRow(item) }
 function afterRest(item, entryId, rowId) {
   const next = flow.restAfter(item, entryId, rowId); return next ? next.totalSeconds : 0
 }
-module.exports = { owner, key, read, write, adoptGuest, start, active, session, finished, editRow, setSkipped, readRest, setRest, importLegacyRest, copyPreviousRow, appendSet, swapExercise, finish, abandon, feedback, recovery, proposal, decision, adjustedSpec, adjustmentPreview, saveRoutine, deleteRoutine, addRoutines, summary, nextRow, afterRest }
+module.exports = { owner, key, read, write, adoptGuest, start, active, session, finished, editRow, setSkipped, readRest, setRest, importLegacyRest, copyPreviousRow, appendSet, swapExercise, finish, abandon, feedback, recovery, proposal, decision, adjustedSpec, adjustmentPreview, saveRoutine, deleteRoutine, duplicateRoutine, addRoutines, summary, nextRow, afterRest }

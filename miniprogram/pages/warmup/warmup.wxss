@@ -29,6 +29,36 @@
   font-size: 24rpx; color: var(--text-muted); line-height: 1.6;
 }
 .warmup-start-btn { margin-top: 22rpx; }
+.warmup-log-btn {
+  margin-top: 12rpx; min-height: 44px; padding: 10rpx 20rpx; border-radius: var(--radius-control);
+  background: var(--slot-bg); border: 1rpx solid var(--line-soft);
+  color: var(--text-body); font-size: 25rpx; font-weight: 600; line-height: 1.4;
+  display: flex; align-items: center; justify-content: center;
+}
+.warmup-log-btn:active { opacity: 0.72; }
+.warmup-guide-tray { margin-bottom: 24rpx; }
+.warmup-guide-card { padding: 28rpx; display: flex; flex-direction: column; gap: 16rpx; }
+.warmup-guide-top { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; }
+.warmup-guide-timer {
+  font-size: 54rpx; font-weight: 800; line-height: 1; color: var(--text-accent);
+  font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
+}
+.warmup-guide-track { height: 10rpx; border-radius: 999rpx; background: var(--slot-bg); overflow: hidden; }
+.warmup-guide-fill { height: 100%; border-radius: 999rpx; background: var(--accent-orange); transition: width 220ms linear; }
+.warmup-guide-name { font-size: 36rpx; font-weight: 800; color: var(--text-primary); line-height: 1.25; }
+.warmup-guide-controls { display: flex; align-items: center; gap: 12rpx; margin-top: 8rpx; }
+.warmup-ctrl-btn {
+  width: auto !important; flex: 1; min-width: 0; min-height: 48px; margin: 0; padding: 10rpx 14rpx;
+  border-radius: var(--radius-control); background: var(--slot-bg); border: 1rpx solid var(--line-soft);
+  color: var(--text-body); font-size: 25rpx; font-weight: 600; line-height: 1.4;
+  display: flex; align-items: center; justify-content: center;
+}
+.warmup-ctrl-btn[disabled] { background: var(--disabled-bg); color: var(--disabled-text); opacity: 0.7; }
+.warmup-ctrl-primary { flex: 1.5; width: auto !important; min-width: 0; margin: 0 !important; }
+.warmup-guide-exit { display: flex; justify-content: center; }
+.warmup-guide-actions { display: flex; flex-direction: column; gap: 12rpx; margin-top: 12rpx; }
+.warmup-guide-secondary-row { display: flex; align-items: center; justify-content: center; gap: 12rpx; flex-wrap: wrap; }
+@media (prefers-reduced-motion: reduce) { .warmup-guide-fill { transition: none; } }
 
 .warmup-card-tray { margin-bottom: 18rpx; }
 .warmup-card { padding: 24rpx; display: flex; flex-direction: column; gap: 14rpx; }

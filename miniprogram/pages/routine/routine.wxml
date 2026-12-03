@@ -6,6 +6,7 @@
     <button wx:for="{{templates}}" wx:key="id" class="training-secondary" data-id="{{item.id}}" bindtap="onTemplate">使用{{item.title}}</button>
   </view>
   <view wx:if="{{fromTemplate}}" class="training-note">这是可编辑示例，沿用动作库默认组数与次数，不是个人评估结果。请按自己的安排修改，实际重量在训练时填写。</view>
+  <view wx:if="{{prefillNote}}" class="training-note" role="status">{{prefillNote}}</view>
   <input class="training-input" value="{{title}}" maxlength="100" placeholder-class="training-placeholder" placeholder="课表名称，例如：上肢 A" bindinput="onTitle" aria-label="课表名称" />
   <view wx:for="{{exercises}}" wx:key="id" wx:for-item="exercise" class="training-exercise">
     <view class="training-exercise-title">{{index + 1}}. {{exercise.name}}</view>
@@ -20,7 +21,28 @@
     <view wx:if="{{exercise.showSetTypes}}" id="routine-set-types-{{index}}"><view class="training-caption">只修改以后开始的训练。{{exercise.group ? '同一超级组会同步修改对应轮的类型。' : '每组单独保存类型，热身与正式组分别统计。'}}</view><picker wx:for="{{exercise.setRows}}" wx:for-item="setType" wx:for-index="setTypeIndex" wx:key="index" range="{{kindOptions}}" value="{{setType.kindIndex}}" data-index="{{index}}" data-position="{{setType.index}}" bindchange="onSetKind"><view class="training-secondary">第 {{setType.index + 1}} 组：{{setType.label}}</view></picker></view>
     <view class="training-actions"><button class="training-link" data-index="{{index}}" data-direction="-1" bindtap="onMove" disabled="{{index === 0}}">上移</button><button class="training-link" data-index="{{index}}" data-direction="1" bindtap="onMove" disabled="{{index === exercises.length - 1}}">下移</button><button class="training-link" data-index="{{index}}" bindtap="onGroup">{{exercise.group ? '解除超级组' : '与下个动作组成超级组'}}</button><button class="training-link" data-index="{{index}}" bindtap="onRemove">移除</button></view></block>
   </view>
-  <picker range="{{choices}}" range-key="name" bindchange="onAdd"><view class="training-secondary">添加动作</view></picker>
+  <button class="training-secondary" bindtap="onTogglePicker" aria-expanded="{{pickerOpen}}">{{pickerOpen ? '收起动作选择器' : '+ 添加动作（支持搜索 / 最近练过）'}}</button>
+  <view wx:if="{{pickerOpen}}" class="routine-picker-panel">
+    <view class="routine-picker-search">
+      <input class="training-input routine-picker-input" value="{{pickerQuery}}" placeholder="搜索动作、部位或器械，如：卧推、背部、哑铃" placeholder-class="training-placeholder" bindinput="onPickerSearch" aria-label="搜索可添加的动作" />
+      <view wx:if="{{pickerQuery}}" role="button" class="micro-pill" bindtap="onPickerClear">清空</view>
+    </view>
+    <view wx:if="{{!pickerQuery}}" class="routine-picker-tabs" role="tablist" aria-label="动作来源筛选">
+      <view wx:if="{{recentIds.length}}" role="tab" class="micro-pill {{pickerTab === 'recent' ? 'is-active' : ''}}" data-tab="recent" bindtap="onPickerTab" aria-selected="{{pickerTab === 'recent'}}">最近练过 ({{recentIds.length}})</view>
+      <view role="tab" class="micro-pill {{pickerTab === 'all' ? 'is-active' : ''}}" data-tab="all" bindtap="onPickerTab" aria-selected="{{pickerTab === 'all'}}">全部动作 ({{choices.length}})</view>
+    </view>
+    <scroll-view scroll-y class="routine-picker-list">
+      <view wx:if="{{!pickerItems.length}}" class="training-caption">没有找到匹配的动作，换个关键词试试。</view>
+      <view wx:for="{{pickerItems}}" wx:key="id" class="routine-picker-row">
+        <view class="routine-picker-info">
+          <view class="routine-picker-name">{{item.name}}</view>
+          <view class="routine-picker-meta">{{item.equipmentLabel}}{{item.musclesLabel ? ' · ' + item.musclesLabel : ''}}</view>
+        </view>
+        <view role="button" class="micro-pill {{item.added ? 'is-disabled' : 'is-accent'}}" data-id="{{item.id}}" bindtap="{{item.added ? '' : 'onPickExercise'}}">{{item.added ? '已加入' : '+ 添加'}}</view>
+      </view>
+    </scroll-view>
+  </view>
   <view wx:if="{{errorText}}" class="training-error" role="alert">{{errorText}}</view><button class="button-primary" bindtap="onSave">保存课表</button>
+  <button wx:if="{{isEditing}}" class="training-secondary routine-duplicate" bindtap="onDuplicate">复制这份课表</button>
   <button wx:if="{{isEditing}}" class="training-link routine-delete" bindtap="onDelete">删除整份课表</button>
 </view>

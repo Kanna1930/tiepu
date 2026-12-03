@@ -16,6 +16,7 @@ const taxonomy = require('../../skills/lzheng-fitness/rules/exercise-taxonomy')
 const media = require('../../utils/plan-media')
 const storage = require('../../utils/storage')
 function keepAwakePrefKey(owner) { return 'KEEP_AWAKE_PREF_' + (owner || 'guest') }
+function gymModePrefKey(owner) { return 'GYM_MODE_PREF_' + (owner || 'guest') }
 const EQUIPMENT_LABELS = { machine: '固定器械', pin_loaded_machine: '插销器械', plate_loaded_machine: '挂片器械', assisted_machine: '助力器械', barbell: '杠铃', dumbbell: '哑铃', cable: '绳索', bodyweight: '徒手', resistance_band: '弹力带', stability_ball: '瑞士球' }
 function findSwapCandidates(exerciseId, limit = 6) {
   const all = taxonomy.EXERCISES || []
@@ -148,18 +149,38 @@ function resolveFocusWeightMeta(ex, kind, workoutId, row, weightRanges) {
   const historyWeights = ref
     ? [...new Set(ref.rows.map(r => r.weight).filter(w => Number.isFinite(w) && w >= 0 && w <= 2000))].slice(0, 3)
     : []
-  const merged = [...new Set([...prefs.common, ...historyWeights])].slice(0, 5)
+  const merged = [...new Set([...prefs.common, ...historyWeights])]
   const limit = weightLimits.limitFor(ex)
   const weightRangeChoices = weightLimits.rangeChoices(limit)
   const overrideMax = weightRanges && weightRanges[ex.id]
   const sliderMaxWeight = resolveWeightRange(limit, weightRangeChoices, row, merged, overrideMax)
+  const anchor = Number.isFinite(row && row.weight) && row.weight > 0 ? row.weight : (historyWeights.length ? historyWeights[0] : null)
+  const defaults = weightLimits.quickWeightsFor(sliderMaxWeight)
+  let quickWeights
+  if (!merged.length && anchor === null) {
+    quickWeights = defaults
+  } else {
+    const step = Number(prefs.step) > 0 ? Number(prefs.step) : 2.5
+    const pool = new Set(merged)
+    if (anchor !== null) {
+      for (const offset of [0, -step, step, step * 2]) {
+        const val = Math.round((anchor + offset) * 100) / 100
+        if (val > 0 && val <= limit.max) pool.add(val)
+      }
+    }
+    for (const val of defaults) {
+      if (pool.size >= 6) break
+      if (val <= limit.max) pool.add(val)
+    }
+    quickWeights = [...pool].sort((a, b) => a - b).slice(0, 6)
+  }
   return {
     step: prefs.step,
     sliderMaxWeight,
     maxWeightCeiling: limit.max,
     maxWeightSource: limit.source,
     weightRangeChoices,
-    quickWeights: merged.length ? merged : weightLimits.quickWeightsFor(sliderMaxWeight),
+    quickWeights,
     hasSavedWeights: merged.length > 0
   }
 }
@@ -261,7 +282,7 @@ function buildFocusState(displayWorkout, next, focusEntryId, focusRowId, summary
 }
 Page({
   data: { workout: null, specTitle: '', mode: 'A', prepared: false, readinessAcknowledged: false, reconfirmRequired: false, summary: null, editingHistory: false,
-    focusMode: true, showFocusDemo: true, showWarmupAdjust: false, focusEntryId: '', focusRowId: '', focusState: null, percentDone: 0, liveVolume: 0, prBanner: null, draggingCapsule: '', forceShowWeight: false, weightRanges: {},
+    focusMode: true, gymMode: false, gymAdjustOpen: false, showFocusDemo: true, showWarmupAdjust: false, focusEntryId: '', focusRowId: '', focusState: null, percentDone: 0, liveVolume: 0, prBanner: null, draggingCapsule: '', forceShowWeight: false, weightRanges: {},
     reasonOptions: ['未补充原因', '动作或发力不熟悉', '重量或次数不合适', '整场节奏或休息不合适', '今天整体状态不同'], reasonIndex: 0,
     adjustmentState: null, adjustmentEvents: [], showAdjustmentHistory: false, showSuggestionBasis: false, showFeedbackDetail: false, specChanged: false, editingRecovery: false, recoveryText: '',
     previous: null, suggestion: null, feedbackOptions: [{ id: 'easy', text: '太轻松' }, { id: 'right', text: '刚刚好' }, { id: 'hard', text: '太累了' }, { id: 'discomfort', text: '有不适' }],
@@ -272,7 +293,8 @@ Page({
   onLoad(options) {
     this._owner = journal.owner()
     const keepAwakePref = storage.safeGet(keepAwakePrefKey(this._owner), false) === true
-    this.setData({ mode: mode.applyPage(this).mode, keepAwakePref })
+    const gymMode = storage.safeGet(gymModePrefKey(this._owner), false) === true
+    this.setData({ mode: mode.applyPage(this).mode, keepAwakePref, gymMode })
     try {
       if (options.id) {
         this._id = options.id; this.refresh()
@@ -295,8 +317,8 @@ Page({
   },
   onReady() { this._ready = true; this.restoreRest(); this.measureCapsuleTracks() },
   onShow() { this.setData({ mode: mode.applyPage(this).mode }); if (journal.owner() !== this._owner) this.fail(Error('账号已切换，请返回重新打开训练。')); else if (this._id) { this.refresh(); if (this._ready) this.restoreRest(); if (this.data.keepAwake) this.setScreenAwake(true) } else if (this._spec) this.refreshPreparation() },
-  onHide() { this.setScreenAwake(false) },
-  onUnload() { this.setScreenAwake(false) },
+  onHide() { this.stopPaddleRepeat(); this.setScreenAwake(false) },
+  onUnload() { this.stopPaddleRepeat(); this.setScreenAwake(false) },
   setScreenAwake(value) { if (typeof wx.setKeepScreenOn === 'function') wx.setKeepScreenOn({ keepScreenOn: value === true, fail: () => { if (value) this.setData({ keepAwake: false, errorText: '暂时无法保持屏幕常亮，可继续记录训练。' }) } }) },
   onKeepAwakePref(event) {
     const val = event.detail.value === true
@@ -354,8 +376,9 @@ Page({
   },
   guard() { if (journal.owner() !== this._owner) throw Error('账号已切换，请返回重新打开训练。') },
   fail(error) {
+    this.stopPaddleRepeat()
     if (journal.owner() !== this._owner) {
-      this.setScreenAwake(false); this.setData({ keepAwake: false })
+      this.setScreenAwake(false); this.setData({ keepAwake: false, gymAdjustOpen: false })
       const timer = this.selectComponent && this.selectComponent('#rest-timer')
       if (timer) timer.stop()
       this.setData({ workout: null, previous: null, specTitle: '', suggestion: null, next: null, summary: null, resting: false, restRemaining: 0, adjustmentState: null, adjustmentEvents: [], adjustmentPreview: [], specChanged: true, weightEntry: '', weightTools: null, weightStepDraft: '', customStep: false, groupProgress: [], showWeightSettings: false, showSuggestionBasis: false, showFeedbackDetail: false, reconfirmRequired: false, focusEntryId: '', focusRowId: '', focusState: null, percentDone: 0, weightRanges: {} })
@@ -463,7 +486,17 @@ Page({
       sync.syncNow()
     } catch (error) { this.fail(error) }
   },
-  onFocusModeToggle() { this.setData({ focusMode: !this.data.focusMode }, () => this.measureCapsuleTracks()) },
+  onFocusModeToggle() { this.stopPaddleRepeat(); this.setData({ focusMode: !this.data.focusMode }, () => this.measureCapsuleTracks()) },
+  onGymModeToggle() {
+    this.stopPaddleRepeat()
+    const next = !this.data.gymMode
+    storage.safeSet(gymModePrefKey(this._owner), next)
+    this.setData({ gymMode: next, gymAdjustOpen: false }, () => this.measureCapsuleTracks())
+  },
+  onToggleGymAdjust() {
+    this.stopPaddleRepeat()
+    this.setData({ gymAdjustOpen: !this.data.gymAdjustOpen }, () => this.measureCapsuleTracks())
+  },
   onToggleFocusDemo() { this.setData({ showFocusDemo: !this.data.showFocusDemo }) },
   onToggleWarmupAdjust() { this.setData({ showWarmupAdjust: !this.data.showWarmupAdjust }, () => this.measureCapsuleTracks()) },
   onOpenPlateCalc() {
@@ -493,35 +526,87 @@ Page({
   onFocusExercise(event) {
     try {
       this.guard()
+      this.stopPaddleRepeat()
       const workout = this.data.workout
       if (!workout) return
       const ex = workout.exercises.find(item => item.id === event.currentTarget.dataset.entry)
       if (!ex || !ex.rows.length) return
       const targetRow = ex.rows.find(r => !r.done && !r.skipped) || ex.rows[0]
-      this.setData({ focusEntryId: ex.id, focusRowId: targetRow.id, forceShowWeight: false, showWarmupAdjust: false }); this.refresh()
+      this.setData({ focusEntryId: ex.id, focusRowId: targetRow.id, forceShowWeight: false, showWarmupAdjust: false, gymAdjustOpen: false }); this.refresh()
     } catch (error) { this.fail(error) }
   },
   onFocusRow(event) {
     try {
       this.guard()
+      this.stopPaddleRepeat()
       const rowId = event.currentTarget.dataset.row
-      if (rowId) { this.setData({ focusRowId: rowId, forceShowWeight: false, showWarmupAdjust: false }); this.refresh() }
+      if (rowId) { this.setData({ focusRowId: rowId, forceShowWeight: false, showWarmupAdjust: false, gymAdjustOpen: false }); this.refresh() }
     } catch (error) { this.fail(error) }
   },
-  onFocusWeightStep(event) {
+  stepFocusField(kind, dir, syncNow = true) {
     try {
       this.guard()
-      if (!this.data.focusState) return
-      const { entryId, rowId, weight, step, maxWeightCeiling } = this.data.focusState
-      const dir = Number(event.currentTarget.dataset.direction)
-      if (![1, -1].includes(dir)) return
-      const ceiling = Number(maxWeightCeiling) || 2000
-      const nextVal = weight === null ? (dir > 0 ? Math.min(ceiling, step) : 0) : Math.max(0, Math.min(ceiling, 2000, Math.round((weight + dir * step) * 100) / 100))
-      journal.editRow(this._id, entryId, rowId, 'weight', nextVal)
-      delete (this._invalidFields || {})[JSON.stringify({ entry: entryId, row: rowId, field: 'weight' })]
+      const fs = this.data.focusState
+      if (!fs || ![1, -1].includes(dir)) return
+      const { entryId, rowId } = fs
+      let nextVal
+      if (kind === 'weight') {
+        const ceiling = Number(fs.maxWeightCeiling) || 2000
+        nextVal = fs.weight === null ? (dir > 0 ? Math.min(ceiling, fs.step) : 0) : Math.max(0, Math.min(ceiling, 2000, Math.round((fs.weight + dir * fs.step) * 100) / 100))
+      } else if (kind === 'seconds') {
+        const ceiling = Number(fs.maxSecondsCeiling) || 180
+        nextVal = fs.seconds === null ? (dir > 0 ? Math.min(ceiling, fs.defaultSeconds) : 0) : Math.max(0, Math.min(ceiling, 86400, fs.seconds + dir * 5))
+      } else if (kind === 'reps') {
+        const ceiling = Number(fs.maxRepsCeiling) || 30
+        nextVal = fs.reps === null ? (dir > 0 ? Math.min(ceiling, fs.defaultReps) : 0) : Math.max(0, Math.min(ceiling, 1000, fs.reps + dir))
+      } else {
+        return
+      }
+      journal.editRow(this._id, entryId, rowId, kind, nextVal)
+      delete (this._invalidFields || {})[JSON.stringify({ entry: entryId, row: rowId, field: kind })]
       this.triggerHaptic()
-      this.refresh(); this.setData({ errorText: '' }); sync.syncNow()
-    } catch (error) { this.fail(error) }
+      this.refresh()
+      this.setData({ errorText: '' })
+      if (syncNow) sync.syncNow()
+      else this._paddleDirty = true
+    } catch (error) {
+      this.stopPaddleRepeat()
+      this.fail(error)
+    }
+  },
+  stopPaddleRepeat() {
+    if (this._paddleTimer) {
+      clearInterval(this._paddleTimer)
+      this._paddleTimer = null
+    }
+    if (this._paddleDirty) {
+      this._paddleDirty = false
+      sync.syncNow()
+    }
+  },
+  onPaddleLongPress(event) {
+    this.stopPaddleRepeat()
+    const { kind, direction } = (event && event.currentTarget && event.currentTarget.dataset) || {}
+    const dir = Number(direction)
+    if (!['weight', 'reps', 'seconds'].includes(kind) || ![1, -1].includes(dir) || !this.data.focusState) return
+    this._suppressNextTap = true
+    this._paddleTicks = 0
+    this.stepFocusField(kind, dir, false)
+    this._paddleTimer = setInterval(() => {
+      this._paddleTicks = (this._paddleTicks || 0) + 1
+      if (!this.data.focusState || this._paddleTicks > 40) { this.stopPaddleRepeat(); return }
+      this.stepFocusField(kind, dir, false)
+    }, 140)
+  },
+  onPaddleTouchEnd() {
+    this.stopPaddleRepeat()
+    if (this._suppressNextTap) {
+      setTimeout(() => { this._suppressNextTap = false }, 60)
+    }
+  },
+  onFocusWeightStep(event) {
+    if (this._suppressNextTap) { this._suppressNextTap = false; return }
+    this.stepFocusField('weight', Number(event.currentTarget.dataset.direction), true)
   },
   onFocusWeightSliding(event) {
     if (!this.data.focusState) return
@@ -552,34 +637,12 @@ Page({
     } catch (error) { this.fail(error) }
   },
   onFocusRepsStep(event) {
-    try {
-      this.guard()
-      if (!this.data.focusState) return
-      const { entryId, rowId, reps, defaultReps, maxRepsCeiling } = this.data.focusState
-      const dir = Number(event.currentTarget.dataset.direction)
-      if (![1, -1].includes(dir)) return
-      const ceiling = Number(maxRepsCeiling) || 30
-      const nextVal = reps === null ? (dir > 0 ? Math.min(ceiling, defaultReps) : 0) : Math.max(0, Math.min(ceiling, 1000, reps + dir))
-      journal.editRow(this._id, entryId, rowId, 'reps', nextVal)
-      delete (this._invalidFields || {})[JSON.stringify({ entry: entryId, row: rowId, field: 'reps' })]
-      this.triggerHaptic()
-      this.refresh(); this.setData({ errorText: '' }); sync.syncNow()
-    } catch (error) { this.fail(error) }
+    if (this._suppressNextTap) { this._suppressNextTap = false; return }
+    this.stepFocusField('reps', Number(event.currentTarget.dataset.direction), true)
   },
   onFocusSecondsStep(event) {
-    try {
-      this.guard()
-      if (!this.data.focusState) return
-      const { entryId, rowId, seconds, defaultSeconds, maxSecondsCeiling } = this.data.focusState
-      const dir = Number(event.currentTarget.dataset.direction)
-      if (![1, -1].includes(dir)) return
-      const ceiling = Number(maxSecondsCeiling) || 180
-      const nextVal = seconds === null ? (dir > 0 ? Math.min(ceiling, defaultSeconds) : 0) : Math.max(0, Math.min(ceiling, 86400, seconds + dir * 5))
-      journal.editRow(this._id, entryId, rowId, 'seconds', nextVal)
-      delete (this._invalidFields || {})[JSON.stringify({ entry: entryId, row: rowId, field: 'seconds' })]
-      this.triggerHaptic()
-      this.refresh(); this.setData({ errorText: '' }); sync.syncNow()
-    } catch (error) { this.fail(error) }
+    if (this._suppressNextTap) { this._suppressNextTap = false; return }
+    this.stepFocusField('seconds', Number(event.currentTarget.dataset.direction), true)
   },
   onFocusRepsSliding(event) {
     if (!this.data.focusState) return
@@ -711,6 +774,7 @@ Page({
   onFocusComplete() {
     try {
       this.guard()
+      this.stopPaddleRepeat()
       if (!this.data.focusState) return
       const { entryId, rowId, done, skipped, simpleAutoComplete, isTimed, defaultReps, defaultSeconds } = this.data.focusState
       if (Object.keys(this._invalidFields || {}).length) throw Error('请先修正输入错误，再记录完成。')
@@ -737,7 +801,7 @@ Page({
         if (nextAfter) this.setData({ focusEntryId: nextAfter.entryId, focusRowId: nextAfter.rowId })
         try { if (typeof wx !== 'undefined' && wx.vibrateShort) wx.vibrateShort({ type: 'light', fail() {} }) } catch (_) {}
       }
-      this.setData({ prBanner })
+      this.setData({ prBanner, gymAdjustOpen: false })
       this.refresh(); this.setData({ errorText: '' })
       this.restoreRest()
       sync.syncNow()
@@ -746,6 +810,7 @@ Page({
   onFocusCopyAndComplete() {
     try {
       this.guard()
+      this.stopPaddleRepeat()
       if (!this.data.focusState) return
       const { entryId, rowId } = this.data.focusState
       if (Object.keys(this._invalidFields || {}).length) throw Error('请先修正输入错误，再记录完成。')
@@ -760,6 +825,7 @@ Page({
       const nextAfter = journal.nextRow(updatedSession)
       if (nextAfter) this.setData({ focusEntryId: nextAfter.entryId, focusRowId: nextAfter.rowId })
       try { if (typeof wx !== 'undefined' && wx.vibrateShort) wx.vibrateShort({ type: pr ? 'medium' : 'light', fail() {} }) } catch (_) {}
+      this.setData({ gymAdjustOpen: false })
       this.refresh(); this.setData({ errorText: '' })
       this.restoreRest()
       sync.syncNow()
@@ -831,6 +897,7 @@ Page({
   onFinish() {
     try {
       this.guard()
+      this.stopPaddleRepeat()
       if (Object.keys(this._invalidFields || {}).length) throw Error('请先修正输入错误，再结束训练。')
       const item = journal.session(this._id)
       if (!item) throw Error('未找到这次训练，请返回重新打开。')
@@ -851,6 +918,7 @@ Page({
     } catch (error) { this.fail(error) }
   },
   onAbandon() {
+    this.stopPaddleRepeat()
     wx.showModal({ title: '放弃本次训练？', content: '保留已经填写的记录，标记为已放弃，不计入完成训练。', confirmText: '放弃训练', success: result => {
       if (!result.confirm) return
       try { this.guard(); journal.abandon(this._id); const timer = this.selectComponent && this.selectComponent('#rest-timer'); if (timer) timer.stop(); this.refresh(); sync.syncNow() } catch (error) { this.fail(error) }

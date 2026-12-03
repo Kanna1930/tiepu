@@ -47,5 +47,50 @@ Page({
       wx.previewImage({ current: this.data.purchasedPoster, urls: [this.data.purchasedPoster] })
     }
   },
+  onFindSimilar: function () {
+    var eq = this.data.equipment
+    if (!eq || typeof wx === 'undefined' || !wx.showActionSheet) return
+    var list = [], seen = {}
+    if (typeof equipmentStore.listEquipment === 'function') {
+      equipmentStore.listEquipment().forEach(function (item) {
+        if (item && item.id !== eq.id && item.categoryId === eq.categoryId && !seen[item.id]) {
+          seen[item.id] = true
+          list.push({ kind: 'detail', id: item.id, label: item.name + ' · ' + (item.equipmentLabel || '器械') })
+        }
+      })
+    }
+    if (typeof library.list === 'function') {
+      var muscles = Array.isArray(eq.targetMuscles) ? eq.targetMuscles : []
+      library.list().filter(function (item) { return item && item.id !== eq.atlasExerciseId }).map(function (item) {
+        var sameCat = item.categoryId && item.categoryId === eq.categoryId ? 2 : 0
+        var overlap = (item.targetMuscles || []).filter(function (m) { return muscles.indexOf(m) !== -1 }).length
+        return { item: item, score: sameCat + overlap * 3 }
+      }).filter(function (row) { return row.score > 0 }).sort(function (a, b) { return b.score - a.score }).forEach(function (row) {
+        if (list.length < 6 && !seen[row.item.id]) {
+          seen[row.item.id] = true
+          list.push({ kind: 'exercise', id: row.item.id, label: row.item.name + ' · ' + (row.item.equipmentLabel || '动作') })
+        }
+      })
+    }
+    if (!list.length) { if (wx.showToast) wx.showToast({ title: '暂无同类替代动作', icon: 'none' }); return }
+    wx.showActionSheet({
+      itemList: list.slice(0, 6).map(function (x) { return x.label }),
+      success: function (res) {
+        var picked = list[res.tapIndex]
+        if (!picked || !wx.navigateTo) return
+        var path = picked.kind === 'detail' ? '/pages/detail/detail?id=' : '/pages/exercise/exercise?id='
+        wx.navigateTo({ url: path + encodeURIComponent(picked.id) })
+      }
+    })
+  },
+  onAddToRoutine: function () {
+    var eq = this.data.equipment
+    if (!eq) return
+    require('../../utils/routine-bridge').addExerciseFlow(wx, {
+      atlasId: eq.atlasExerciseId || eq.id,
+      name: eq.name,
+      equipmentType: eq.equipmentType
+    })
+  },
   onBackToLibrary: function () { require('../../utils/tab-router').open(2, wx) }
 })

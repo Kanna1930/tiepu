@@ -152,6 +152,19 @@ Page({
     const next = this.data.lessons.find(item => !item.completed)
     if (next) { this.setData({ activeLesson: next, teachingExpanded: false }); this.scrollToTraining() }
   },
+  onFinishFollow() {
+    this.stopRest()
+    if (typeof wx !== 'undefined' && wx.showModal) {
+      wx.showModal({
+        title: '今日' + this.data.dayTitle + '跟练完成！',
+        content: '已完成 ' + this.data.lessons.length + ' 个动作（共 ' + this.data.totalDaySets + ' 组），记录已保存在本机。好好拉伸放松、补充水分。',
+        confirmText: '返回首页',
+        cancelText: '留在本页',
+        success: res => { if (res.confirm) this.onBackHome() }
+      })
+    }
+  },
+  onBackHome() { require('../../utils/tab-router').open(0, wx) },
   onOpenPlan() { require('../../utils/tab-router').open(1, wx) },
   onAssessment() { wx.navigateTo({ url: '/pages/assessment/assessment' }) }
 })

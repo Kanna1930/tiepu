@@ -115,6 +115,7 @@ function resolveExercise(id) {
     repsMeaning: /single_arm|single_leg|bulgarian/.test(ex.id) ? 'per_side' : 'total',
     sets: (ex.prescription && ex.prescription.sets) || 2,
     targetReps,
+    guideSeconds: isTimed ? Math.max(20, Math.min(60, Number(ex.prescription.durationSeconds))) : 35,
     targetLabel: ((ex.prescription && ex.prescription.sets) || 2) + ' 组 × ' + targetReps + (isTimed ? '' : ' 次'),
     cue: ex.cue || DEFAULT_CUES[ex.id] || '',
     mediaId: teaching ? teaching.id : ''

@@ -21,3 +21,11 @@
 .empty-result { padding-top: 160rpx; }
 .original-media-toggle { width: 100% !important; min-height: 48px; margin: 0 0 24rpx !important; color: var(--text-body); background: var(--control-bg); font-size: 26rpx !important; line-height: 1.5 !important; display: flex; align-items: center; justify-content: center; padding: 12rpx !important; }
 .retry-button[disabled], .login-button[disabled], .video-button[disabled] { color: var(--disabled-text); background: var(--disabled-bg); opacity: 1; }
+.detail-action-row { display: flex; gap: 14rpx; margin: 24rpx 0 8rpx; }
+.detail-action-btn {
+  flex: 1; width: auto !important; min-width: 0; min-height: 48px; margin: 0; padding: 12rpx 16rpx;
+  border-radius: var(--radius-control); background: var(--slot-bg); border: 1rpx solid var(--line-soft);
+  color: var(--text-body); font-size: 26rpx; font-weight: 600; line-height: 1.4;
+  display: flex; align-items: center; justify-content: center;
+}
+.detail-action-primary { flex: 1.25; width: auto !important; min-width: 0; margin: 0 !important; }

@@ -38,7 +38,7 @@ function harness(shared = { records: new Map(), queue: Promise.resolve() }) {
     const requireLocal = name => name === 'wx-server-sdk' ? cloud : name === './storage' ? storage : name === './request-timeout' ? { run: fn => Promise.resolve().then(fn) } :
       name.startsWith('.') ? load(path.relative(root, localRequire.resolve(name))) : localRequire(name)
     vm.runInNewContext(fs.readFileSync(file, 'utf8'), { module, exports: module.exports, require: requireLocal, wx, getApp: () => app,
-      console: { warn() {}, error() {}, log() {} }, Buffer, Date, Math, setTimeout, clearTimeout, Page(definition) { pages.set(relative, definition) }, Component(definition) { components.set(relative, definition) } }, { filename: file })
+      console: { warn() {}, error() {}, log() {} }, Buffer, Date, Math, setTimeout, clearTimeout, setInterval, clearInterval, Page(definition) { pages.set(relative, definition) }, Component(definition) { components.set(relative, definition) } }, { filename: file })
     return module.exports
   }
   return { load, storage, values, records, pages, components, app, wx, setOwner(owner) { serverOwner = owner; app.globalData.openid = owner; app.version++; storage.safeSet('USER_OPENID', owner) },
@@ -1863,4 +1863,123 @@ test('deleteRoutine removes routine while preserving finished sessions, and prog
   assert.throws(() => j.deleteRoutine('missing-id'), /未找到/)
   const list = progs.list()
   assert.ok(list.length > 0 && Array.isArray(list[0].previewDays) && list[0].previewDays[0].exercises.length > 0)
+})
+
+test('duplicateRoutine creates an independent copy without programme or schedule metadata', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js')
+  const orig = j.saveRoutine({ title: '推胸课表', programmeId: 'ppl', programmeDay: 0, schedule: { mode: 'weekly', enabled: true, weekdays: [1, 4], order: 0 }, exercises: [exercise('chest_press_machine')] })
+  const dup = j.duplicateRoutine(orig.id)
+  assert.notEqual(dup.id, orig.id)
+  assert.equal(dup.title, '推胸课表（副本）')
+  assert.equal(dup.programmeId, undefined)
+  assert.equal(dup.programmeDay, undefined)
+  assert.equal(dup.schedule, undefined)
+  assert.equal(j.read().routines.length, 2)
+  assert.throws(() => j.duplicateRoutine('nonexistent'), /未找到/)
+})
+
+test('workout gymMode persists per account, continuous paddle repeat cleans up on hide, and quickWeights expands cleanly', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js')
+  h.wx.getStorageSync = key => h.values.has(key) ? clone(h.values.get(key)) : undefined
+  h.wx.setStorageSync = (key, val) => { h.values.set(key, clone(val)) }
+  const routine = j.saveRoutine({ title: '测试极简', exercises: [exercise('chest_press_machine', { weightMeaning: 'external' })] })
+  const first = mountWorkout(h).page
+  let resumed = null
+  try {
+    first.onLoad({ routine: routine.id })
+    first.onPrepared({ detail: { value: ['ready'] } })
+    first.onStart()
+    assert.equal(first.data.gymMode, false)
+    first.onGymModeToggle()
+    assert.equal(first.data.gymMode, true)
+    first.onToggleGymAdjust()
+    assert.equal(first.data.gymAdjustOpen, true)
+
+    // Account B remains independent.
+    h.setOwner('user-b')
+    const other = mountWorkout(h).page
+    const otherRoutine = j.saveRoutine({ title: 'B', exercises: [exercise('chest_press_machine')] })
+    other.onLoad({ routine: otherRoutine.id })
+    assert.equal(other.data.gymMode, false)
+
+    // Account A restores gymMode=true and tests continuous stepper + cleanup + smart quickWeights.
+    h.setOwner('user-a')
+    resumed = mountWorkout(h).page
+    resumed.onLoad({ id: first._id })
+    assert.equal(resumed.data.gymMode, true)
+    resumed.onPaddleLongPress({ currentTarget: { dataset: { kind: 'weight', direction: '1' } } })
+    assert.ok(resumed._paddleTimer)
+    assert.equal(resumed.data.focusState.weight, 2.5)
+    resumed.onFocusQuickWeight({ currentTarget: { dataset: { weight: 30 } } })
+    assert.ok(resumed.data.focusState.quickWeights.length >= 4 && resumed.data.focusState.quickWeights.includes(30))
+    resumed.onHide()
+    assert.equal(resumed._paddleTimer, null)
+  } finally {
+    first.onUnload()
+    if (resumed) resumed.onUnload()
+  }
+})
+
+test('routine searchable picker filters by Chinese keywords & recent exercises, and add query prefills exercise', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js')
+  const finished = j.start(spec([exercise('chest_press_machine', { name: '坐姿推胸机' })])).session
+  j.editRow(finished.id, finished.exercises[0].id, finished.exercises[0].rows[0].id, 'done', true)
+  j.finish(finished.id)
+
+  h.load('miniprogram/pages/routine/routine.js')
+  const def = h.pages.get('miniprogram/pages/routine/routine.js')
+  const page = { ...def, data: clone(def.data), setData(patch) { Object.assign(this.data, clone(patch)) } }
+  page.onLoad({ add: 'lat_pulldown_machine' })
+  assert.equal(page.data.exercises.length, 1)
+  assert.equal(page.data.exercises[0].id, 'lat_pulldown_machine')
+  assert.match(page.data.prefillNote, /已预选/)
+  assert.ok(page.data.recentIds.includes('chest_press_machine'))
+  page.onTogglePicker()
+  assert.equal(page.data.pickerOpen, true)
+  const pulled = page.data.choices.find(c => c.id === 'lat_pulldown_machine')
+  page.onPickerSearch({ detail: { value: pulled.name } })
+  const match = page.data.pickerItems.find(item => item.id === 'lat_pulldown_machine')
+  assert.ok(match && match.added === true)
+})
+
+test('warmup guided countdown runs sequentially, pauses on hide, releases keepScreenOn, and logs zero workouts', async () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js')
+  const screenCalls = []
+  h.wx.setKeepScreenOn = opts => { screenCalls.push(opts.keepScreenOn); if (opts.success) opts.success() }
+  h.wx.vibrateShort = () => {}
+  h.wx.vibrateLong = () => {}
+  h.load('miniprogram/pages/warmup/warmup.js')
+  const def = h.pages.get('miniprogram/pages/warmup/warmup.js')
+  const page = { ...def, data: clone(def.data), setData(patch) { Object.assign(this.data, clone(patch)) } }
+  try {
+    page.onLoad({ focus: 'chest' })
+    page.onStartGuide()
+    await new Promise(r => setTimeout(r, 5))
+    assert.equal(page.data.guideActive, true)
+    assert.equal(page.data.guideIndex, 0)
+    assert.ok(page.data.guideRemaining > 0)
+    assert.equal(screenCalls.at(-1), true)
+    page.onGuideNext()
+    assert.equal(page.data.guideIndex, 1)
+    page.onHide()
+    await new Promise(r => setTimeout(r, 5))
+    assert.equal(page.data.guidePaused, true)
+    assert.equal(screenCalls.at(-1), false)
+    page.onStopGuide()
+    assert.equal(page.data.guideActive, false)
+    assert.equal(j.read().sessions.length, 0)
+  } finally {
+    page.onUnload()
+  }
+})
+
+test('routine-bridge resolves atlas IDs back to taxonomy IDs and appends exercises cleanly', () => {
+  const h = harness(), j = h.load('miniprogram/utils/training-store.js'), bridge = h.load('miniprogram/utils/routine-bridge.js')
+  assert.equal(bridge.atlasToTaxonomyId('ax_0577'), 'chest_press_machine')
+  const routine = j.saveRoutine({ title: '上肢', exercises: [exercise('lat_pulldown_machine')] })
+  const added = bridge.appendToRoutine(routine.id, { atlasId: 'ax_0577', name: '坐姿器械推胸' })
+  assert.equal(added.duplicate, false)
+  assert.equal(added.routine.exercises.length, 2)
+  const dup = bridge.appendToRoutine(routine.id, { atlasId: 'ax_0577', name: '坐姿器械推胸' })
+  assert.equal(dup.duplicate, true)
 })

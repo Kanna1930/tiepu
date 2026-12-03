@@ -103,10 +103,10 @@ function rangeChoices(limit) {
 function quickWeightsFor(rangeMax) {
   const r = Number(rangeMax) || 60
   if (r <= 20) return [2.5, 5, 10, 15]
-  if (r <= 40) return [5, 10, 15, 20]
-  if (r <= 60) return [10, 20, 30, 40]
-  if (r <= 100) return [20, 40, 60, 80]
-  return [40, 60, 80, 100]
+  if (r <= 40) return [5, 10, 15, 20, 25, 30]
+  if (r <= 60) return [10, 20, 30, 40, 50]
+  if (r <= 100) return [20, 30, 40, 50, 60, 80]
+  return [40, 60, 80, 100, 120]
 }
 
 function repsRangeFor(targetReps, currentReps) {

@@ -88,5 +88,32 @@ Page({
   onAnatomicalUnavailable: function () {},
   onSelectStep: function (event) { var index = Number(event.detail.index); if (Number.isInteger(index) && this.data.teachingSteps[index]) this.setData({ selectedStep: index }) },
   onMarkWatched: function () { if (directory.markWatched(this._id)) this.setData({ watched: true }); else if (wx.showToast) wx.showToast({ title: '保存失败，请重试', icon: 'none' }) },
+  onFindSimilar: function () {
+    var current = this.data.exercise
+    if (!current || typeof library.list !== 'function' || typeof wx === 'undefined' || !wx.showActionSheet) return
+    var muscles = Array.isArray(current.targetMuscles) ? current.targetMuscles : []
+    var scored = library.list().filter(function (item) { return item && item.id !== current.id }).map(function (item) {
+      var overlap = (item.targetMuscles || []).filter(function (m) { return muscles.indexOf(m) !== -1 }).length
+      var sameCat = (item.categoryId && item.categoryId === current.categoryId) || (item.guideCategory && item.guideCategory === current.guideCategory) ? 2 : 0
+      return { item: item, score: overlap * 3 + sameCat }
+    }).filter(function (row) { return row.score > 0 }).sort(function (a, b) { return b.score - a.score }).slice(0, 6)
+    if (!scored.length) { if (wx.showToast) wx.showToast({ title: '暂无同类替代动作', icon: 'none' }); return }
+    wx.showActionSheet({
+      itemList: scored.map(function (row) { return row.item.name + ' · ' + (row.item.equipmentLabel || '动作') }),
+      success: function (res) {
+        var picked = scored[res.tapIndex]
+        if (picked && wx.navigateTo) wx.navigateTo({ url: '/pages/exercise/exercise?id=' + encodeURIComponent(picked.item.id) })
+      }
+    })
+  },
+  onAddToRoutine: function () {
+    var current = this.data.exercise
+    if (!current) return
+    require('../../utils/routine-bridge').addExerciseFlow(wx, {
+      atlasId: this._id,
+      name: current.name,
+      equipmentType: current.equipmentType
+    })
+  },
   onBackToLibrary: function () { require('../../utils/tab-router').open(2, wx) }
 })
