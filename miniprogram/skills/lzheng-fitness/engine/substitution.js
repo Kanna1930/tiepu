@@ -1,7 +1,7 @@
 const { EXERCISES, getExerciseById } = require('../rules/exercise-taxonomy')
 const { normalizePostureIssues } = require('../rules/posture-corrections')
 const { recommendStartingLoad } = require('../calculators/one-rep-max')
-const { exerciseGuidance } = require('./coaching')
+const { exerciseGuidance, getCoachingCue } = require('./coaching')
 const planMedia = require('../rules/plan-media')
 
 function normalizeExercise(exercise) {
@@ -94,7 +94,7 @@ function substituteExercise(exercise, replacementId, options = {}) {
     }
   }
   result.guidance = exerciseGuidance(replacement, result.prescription.rpe || 6)
-  result.coachingCue = require('./generator').getCoachingCue(replacement.id)
+  result.coachingCue = getCoachingCue(replacement.id)
   result.prescription.restSeconds = result.guidance.restSeconds
   // A substitute must not inherit the original variant's lesson or kilograms.
   delete result.prescription.startingLoad

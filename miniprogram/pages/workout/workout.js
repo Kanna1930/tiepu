@@ -119,56 +119,126 @@ function pickNextExercise(exercises, currentIndex) {
   }
   return null
 }
-function buildFocusState(displayWorkout, next, focusEntryId, focusRowId, summary, weightRanges) {
-  if (!displayWorkout || displayWorkout.status !== 'active' || !displayWorkout.exercises.length) return null
-  let ex = displayWorkout.exercises.find(item => item.id === focusEntryId)
+const WEIGHT_MEANING_LABELS = {
+  per_dumbbell: '每只哑铃 kg',
+  assistance: '助力 kg（越大越省力）',
+  bodyweight_added: '额外负重 kg'
+}
+function sliderPercent(value, max) {
+  return value > 0 ? Math.min(100, Math.round((value / max) * 1000) / 10) : 0
+}
+function resolveFocusTarget(displayWorkout, next, focusEntryId, focusRowId) {
+  const exercises = displayWorkout.exercises
+  let ex = exercises.find(item => item.id === focusEntryId)
   let row = ex && ex.rows.find(item => item.id === focusRowId)
-  if (!ex || !row) {
-    ex = (next && displayWorkout.exercises.find(item => item.id === next.entryId)) || displayWorkout.exercises[displayWorkout.exercises.length - 1]
-    row = (next && ex && ex.rows.find(item => item.id === next.rowId)) || (ex && ex.rows.find(item => !item.done && !item.skipped)) || (ex && ex.rows[ex.rows.length - 1])
-  }
-  if (!ex || !row) return null
-  const exerciseIndex = displayWorkout.exercises.indexOf(ex), setIndex = ex.rows.indexOf(row)
-  const kind = setTypes.kind(ex, row)
+  if (ex && row) return { ex, row }
+  ex = (next && exercises.find(item => item.id === next.entryId)) || exercises[exercises.length - 1]
+  row = (next && ex && ex.rows.find(item => item.id === next.rowId))
+    || (ex && ex.rows.find(item => !item.done && !item.skipped))
+    || (ex && ex.rows[ex.rows.length - 1])
+  return ex && row ? { ex, row } : null
+}
+function resolveFocusWeightMeta(ex, kind, workoutId, row, weightRanges) {
   let prefs = { step: 2.5, common: [] }
   try { prefs = weightInput.preferences({ ...ex, kind }) } catch (_) {}
   let ref = null
-  try { ref = weightInput.reference(journal.finished(), { ...ex, kind }, displayWorkout.id) } catch (_) {}
-  const historyWeights = ref ? [...new Set(ref.rows.map(r => r.weight).filter(w => Number.isFinite(w) && w >= 0 && w <= 2000))].slice(0, 3) : []
+  try { ref = weightInput.reference(journal.finished(), { ...ex, kind }, workoutId) } catch (_) {}
+  const historyWeights = ref
+    ? [...new Set(ref.rows.map(r => r.weight).filter(w => Number.isFinite(w) && w >= 0 && w <= 2000))].slice(0, 3)
+    : []
   const merged = [...new Set([...prefs.common, ...historyWeights])].slice(0, 5)
-  const overrideMax = weightRanges && weightRanges[ex.id]
   const limit = weightLimits.limitFor(ex)
   const weightRangeChoices = weightLimits.rangeChoices(limit)
+  const overrideMax = weightRanges && weightRanges[ex.id]
   const sliderMaxWeight = resolveWeightRange(limit, weightRangeChoices, row, merged, overrideMax)
-  const quickWeights = merged.length ? merged : weightLimits.quickWeightsFor(sliderMaxWeight)
+  return {
+    step: prefs.step,
+    sliderMaxWeight,
+    maxWeightCeiling: limit.max,
+    maxWeightSource: limit.source,
+    weightRangeChoices,
+    quickWeights: merged.length ? merged : weightLimits.quickWeightsFor(sliderMaxWeight),
+    hasSavedWeights: merged.length > 0
+  }
+}
+function buildCopyCompleteState(ex, row, setIndex) {
   const prev = setIndex > 0 ? ex.rows[setIndex - 1] : null
   const prevHasValues = Boolean(prev && (prev.weight !== null || prev.reps !== null || prev.seconds !== null))
   const isCurrentBlank = row.weight === null && row.reps === null && row.seconds === null
   const canCopyAndComplete = Boolean(setIndex > 0 && !row.done && !row.skipped && prevHasValues && isCurrentBlank)
-  let copyCompleteLabel = '沿用上组并完成 ✓'
-  if (canCopyAndComplete) {
-    if (prev.weight !== null && prev.reps !== null) copyCompleteLabel = '按上组 ' + prev.weight + 'kg × ' + prev.reps + '次 完成 ✓'
-    else if (prev.weight !== null) copyCompleteLabel = '按上组 ' + prev.weight + 'kg 完成 ✓'
-    else if (prev.reps !== null) copyCompleteLabel = '按上组 ' + prev.reps + '次 完成 ✓'
-    else if (prev.seconds !== null) copyCompleteLabel = '按上组 ' + prev.seconds + '秒 完成 ✓'
-  }
+  if (!canCopyAndComplete) return { canCopyAndComplete: false, copyCompleteLabel: '沿用上组并完成 ✓' }
+  if (prev.weight !== null && prev.reps !== null) return { canCopyAndComplete: true, copyCompleteLabel: '按上组 ' + prev.weight + 'kg × ' + prev.reps + '次 完成 ✓' }
+  if (prev.weight !== null) return { canCopyAndComplete: true, copyCompleteLabel: '按上组 ' + prev.weight + 'kg 完成 ✓' }
+  if (prev.reps !== null) return { canCopyAndComplete: true, copyCompleteLabel: '按上组 ' + prev.reps + '次 完成 ✓' }
+  if (prev.seconds !== null) return { canCopyAndComplete: true, copyCompleteLabel: '按上组 ' + prev.seconds + '秒 完成 ✓' }
+  return { canCopyAndComplete: true, copyCompleteLabel: '沿用上组并完成 ✓' }
+}
+function buildFocusModeMetrics(ex, row, kind, sliderMaxWeight) {
   const targetStr = String(ex.targetReps || '')
   const isTimed = /秒/.test(targetStr)
   const targetMatch = targetStr.match(/\d+/)
   const defaultReps = targetMatch ? Math.min(30, Math.max(1, Number(targetMatch[0]))) : 10
   const defaultSeconds = isTimed && targetMatch ? Math.min(180, Math.max(5, Number(targetMatch[0]))) : 30
   const repsRange = weightLimits.repsRangeFor(ex.targetReps, row.reps)
-  const sliderMaxReps = repsRange.sliderMax
   const secRange = weightLimits.secondsRangeFor(ex.targetReps, row.seconds)
-  const sliderMaxSeconds = secRange.sliderMax
-  const weightPercent = row.weight > 0 ? Math.min(100, Math.round((row.weight / sliderMaxWeight) * 1000) / 10) : 0
-  const repsPercent = row.reps > 0 ? Math.min(100, Math.round((row.reps / sliderMaxReps) * 1000) / 10) : 0
-  const secondsPercent = row.seconds > 0 ? Math.min(100, Math.round((row.seconds / sliderMaxSeconds) * 1000) / 10) : 0
   const isWarmup = kind === 'warmup'
   const isSimpleSet = isWarmup || kind === 'cooldown'
-  const hideWeightByDefault = Boolean((isSimpleSet || (isTimed && ex.weightMeaning === 'bodyweight_added')) && (row.weight === null || row.weight === 0))
-  const simpleDefaultLabel = isTimed ? defaultSeconds + ' 秒' : defaultReps + ' 次'
-  const simpleAutoComplete = Boolean(isSimpleSet && !row.done && !row.skipped && row.reps === null && row.seconds === null)
+  const zeroOrEmptyWeight = row.weight === null || row.weight === 0
+  return {
+    isTimed, isWarmup, isSimpleSet, defaultReps, defaultSeconds,
+    hideWeightByDefault: Boolean((isSimpleSet || (isTimed && ex.weightMeaning === 'bodyweight_added')) && zeroOrEmptyWeight),
+    simpleDefaultLabel: isTimed ? defaultSeconds + ' 秒' : defaultReps + ' 次',
+    simpleAutoComplete: Boolean(isSimpleSet && !row.done && !row.skipped && row.reps === null && row.seconds === null),
+    weightPercent: sliderPercent(row.weight, sliderMaxWeight),
+    sliderReps: row.reps === null ? 0 : row.reps,
+    sliderMaxReps: repsRange.sliderMax,
+    maxRepsCeiling: repsRange.ceiling,
+    repsPercent: sliderPercent(row.reps, repsRange.sliderMax),
+    sliderSeconds: row.seconds === null ? 0 : row.seconds,
+    sliderMaxSeconds: secRange.sliderMax,
+    maxSecondsCeiling: secRange.ceiling,
+    secondsPercent: sliderPercent(row.seconds, secRange.sliderMax)
+  }
+}
+function formatFocusPillLabel(r, idx) {
+  if (r.skipped) return '跳过'
+  if (!r.done) return '组' + (idx + 1)
+  if (r.weight !== null && r.reps !== null) return r.weight + '×' + r.reps
+  if (r.seconds !== null && r.reps === null) return r.seconds + 's'
+  return '✓'
+}
+function buildFocusNavigation(displayWorkout, ex, row) {
+  return {
+    exerciseTabs: displayWorkout.exercises.map(item => ({
+      id: item.id,
+      name: item.name,
+      active: item.id === ex.id,
+      doneCount: item.rows.filter(r => r.done).length,
+      totalCount: item.rows.length,
+      allDone: item.rows.every(r => r.done || r.skipped)
+    })),
+    setPills: ex.rows.map((r, idx) => ({
+      id: r.id,
+      number: idx + 1,
+      active: r.id === row.id,
+      done: r.done,
+      skipped: !!r.skipped,
+      label: formatFocusPillLabel(r, idx)
+    }))
+  }
+}
+function buildFocusState(displayWorkout, next, focusEntryId, focusRowId, summary, weightRanges) {
+  if (!displayWorkout || displayWorkout.status !== 'active' || !displayWorkout.exercises.length) return null
+  const target = resolveFocusTarget(displayWorkout, next, focusEntryId, focusRowId)
+  if (!target) return null
+  const { ex, row } = target
+  const exerciseIndex = displayWorkout.exercises.indexOf(ex)
+  const setIndex = ex.rows.indexOf(row)
+  const kind = setTypes.kind(ex, row)
+  const weightMeta = resolveFocusWeightMeta(ex, kind, displayWorkout.id, row, weightRanges)
+  const copyState = buildCopyCompleteState(ex, row, setIndex)
+  const metrics = buildFocusModeMetrics(ex, row, kind, weightMeta.sliderMaxWeight)
+  const nav = buildFocusNavigation(displayWorkout, ex, row)
   const allSettled = Boolean(summary && summary.total > 0 && summary.done + summary.skipped >= summary.total && summary.done > 0)
   return {
     entryId: ex.id, rowId: row.id, exerciseId: ex.exerciseId, exerciseName: ex.name, swappedFrom: ex.swappedFrom || '',
@@ -176,27 +246,14 @@ function buildFocusState(displayWorkout, next, focusEntryId, focusRowId, summary
     group: ex.group || '', targetReps: ex.targetReps || '按计划',
     weightMeaning: ex.weightMeaning, repsLabel: ex.repsLabel,
     repsHint: ex.repsMeaning === 'per_side' ? '（每侧）' : '',
-    weightMeaningLabel: { per_dumbbell: '每只哑铃 kg', assistance: '助力 kg（越大越省力）', bodyweight_added: '额外负重 kg' }[ex.weightMeaning] || '显示／总重量 kg',
+    weightMeaningLabel: WEIGHT_MEANING_LABELS[ex.weightMeaning] || '显示／总重量 kg',
     cue: ex.cue || '', mediaId: ex.mediaId || '',
     setIndex, setTotal: ex.rows.length, setKindLabel: row.kindLabel,
     weight: row.weight, reps: row.reps, seconds: row.seconds, done: row.done, skipped: !!row.skipped,
-    isTimed, isWarmup, isSimpleSet, simpleDefaultLabel, simpleAutoComplete, hideWeightByDefault, allSettled,
-    step: prefs.step, sliderWeight: row.weight === null ? 0 : row.weight, sliderMaxWeight, weightPercent,
-    maxWeightCeiling: limit.max, maxWeightSource: limit.source, weightRangeChoices,
-    sliderReps: row.reps === null ? 0 : row.reps, sliderMaxReps, maxRepsCeiling: repsRange.ceiling, repsPercent, defaultReps,
-    sliderSeconds: row.seconds === null ? 0 : row.seconds, sliderMaxSeconds, maxSecondsCeiling: secRange.ceiling, secondsPercent, defaultSeconds,
-    quickWeights, hasSavedWeights: merged.length > 0,
-    canCopyAndComplete, copyCompleteLabel,
-    nextExercise: pickNextExercise(displayWorkout.exercises, exerciseIndex),
-    exerciseTabs: displayWorkout.exercises.map(item => ({
-      id: item.id, name: item.name, active: item.id === ex.id,
-      doneCount: item.rows.filter(r => r.done).length, totalCount: item.rows.length,
-      allDone: item.rows.every(r => r.done || r.skipped)
-    })),
-    setPills: ex.rows.map((r, idx) => ({
-      id: r.id, number: idx + 1, active: r.id === row.id, done: r.done, skipped: !!r.skipped,
-      label: r.done ? (r.weight !== null && r.reps !== null ? r.weight + '×' + r.reps : r.seconds !== null && r.reps === null ? r.seconds + 's' : '✓') : r.skipped ? '跳过' : '组' + (idx + 1)
-    }))
+    allSettled,
+    sliderWeight: row.weight === null ? 0 : row.weight,
+    ...weightMeta, ...metrics, ...copyState, ...nav,
+    nextExercise: pickNextExercise(displayWorkout.exercises, exerciseIndex)
   }
 }
 Page({
