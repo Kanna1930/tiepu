@@ -227,10 +227,15 @@ require('../../utils/tab-panel-definition').register('home', typeof Page === 'fu
   // load in the background; a missing one just keeps the numbered placeholder.
   loadCandidateThumbnails: function () {
     var page = this, token = this._thumbToken = (this._thumbToken || 0) + 1
+    var supplement = require('../../utils/opengym-library')
+    var needRemote = false
     this.data.candidates.forEach(function (item) {
       var asset = purchasedMedia.animation(item.id) ||
         (item.exerciseIds || []).map(purchasedMedia.animation).filter(Boolean)[0]
-      if (!asset) return
+      if (!asset) {
+        if ((item.exerciseIds || []).some(function (id) { return supplement.idPattern.test(id) })) needRemote = true
+        return
+      }
       purchasedMedia.resolvePoster(asset).catch(function () { return '' }).then(function (src) {
         if (!src || page._unloaded || page._thumbToken !== token) return
         page.setData({ candidates: page.data.candidates.map(function (row) {
@@ -238,6 +243,23 @@ require('../../utils/tab-panel-definition').register('home', typeof Page === 'fu
         }) })
       })
     })
+    if (needRemote) {
+      supplement.load().then(function (ok) {
+        if (!ok || page._unloaded || page._thumbToken !== token) return
+        page.data.candidates.forEach(function (item) {
+          if (item.thumbnail) return
+          var asset = purchasedMedia.animation(item.id) ||
+            (item.exerciseIds || []).map(purchasedMedia.animation).filter(Boolean)[0]
+          if (!asset) return
+          purchasedMedia.resolvePoster(asset).catch(function () { return '' }).then(function (src) {
+            if (!src || page._unloaded || page._thumbToken !== token) return
+            page.setData({ candidates: page.data.candidates.map(function (row) {
+              return row.id === item.id ? Object.assign({}, row, { thumbnail: src }) : row
+            }) })
+          })
+        })
+      })
+    }
   },
   onCandidateImageError: function (event) {
     var id = event.currentTarget.dataset.id

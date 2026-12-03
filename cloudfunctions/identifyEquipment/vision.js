@@ -3,7 +3,7 @@ const catalog = require('./catalog')
 const CATALOG_VERSION = catalog.version
 // v12: single-call glm-4.6v with lightweight thinking, nameplate/diagram OCR cues,
 // compact structured catalog lines, foreground-first matching, and optional body-area narrowing.
-const PROMPT_VERSION = 'hardware-single-v12'
+const PROMPT_VERSION = 'hardware-single-v13'
 const MODEL = 'glm-4.6v'
 const PATHS = ['free_barbell', 'guided_barbell', 'fixed_machine', 'cable', 'cardio', 'unknown']
 const BODY_AREAS = ['auto', 'chest', 'back', 'legs', 'shoulders_arms', 'core', 'cardio']
@@ -65,7 +65,21 @@ const CATALOG_META = Object.freeze({
   mc_treadmill: { areas: ['cardio'], kw: 'treadmill', cue: '水平宽跑带+前方立柱操控屏' },
   mc_stepmill: { areas: ['cardio', 'legs'], kw: 'stepmill/stair climber', cue: '连续循环旋转的多级楼梯踏板' },
   mc_skierg: { areas: ['cardio', 'back', 'core'], kw: 'skierg', cue: '窄高立柱+顶部双拉绳手柄向下拉' },
-  mc_arm_ergometer: { areas: ['cardio', 'shoulders_arms'], kw: 'arm ergometer/upper body cycle', cue: '胸前高度双侧手摇曲柄转轮' }
+  mc_arm_ergometer: { areas: ['cardio', 'shoulders_arms'], kw: 'arm ergometer/upper body cycle', cue: '胸前高度双侧手摇曲柄转轮' },
+  mc_hip_thrust: { areas: ['legs'], kw: 'hip thrust/glute bridge machine', cue: '靠背坐垫+宽骨盆压垫/固定带斜向上顶髋' },
+  mc_pendulum_squat: { areas: ['legs'], kw: 'pendulum squat', cue: '弧形摆臂挂片+斜靠背肩垫与大脚踏板' },
+  mc_belt_squat: { areas: ['legs'], kw: 'belt squat', cue: '踏台中央拉索/杠杆挂腰带下蹲(无肩垫)' },
+  mc_lever_squat: { areas: ['legs'], kw: 'v squat/lever squat', cue: '双肩垫连接底座铰接V字刚性挂片臂(无斜滑轨)' },
+  mc_standing_leg_curl: { areas: ['legs'], kw: 'standing leg curl', cue: '立柱前倾肘/胸垫+单侧脚踝后滚垫勾腿' },
+  mc_ghd: { areas: ['back', 'legs', 'core'], kw: 'ghd/glute ham developer/roman chair', cue: '高位半圆髋臀大垫+后方双脚踝固定滚垫' },
+  mc_squat_rack: { areas: ['legs', 'chest', 'back', 'shoulders_arms'], kw: 'squat rack/power rack', cue: '双/四立柱开放框架+可调挂钩+保护杠+自由杠铃' },
+  mc_rowing_machine: { areas: ['cardio', 'back'], kw: 'rowing machine/concept2/rower', cue: '长低位滑轨座椅+脚踏绑带+风阻/水阻手拉绳索' },
+  mc_stepper: { areas: ['cardio', 'legs'], kw: 'stepper/step machine', cue: '双独立上下踩踏板+扶手立柱(非多级循环滚梯)' },
+  mc_ab_coaster: { areas: ['core'], kw: 'ab coaster/ab crunch rail', cue: '弧形/斜滑轨跪垫+前臂肘托手柄滑卷' },
+  mc_neck_machine: { areas: ['back'], kw: 'neck machine/4-way neck', cue: '四向头垫+胸垫握把头部抵垫练习' },
+  mc_power_sled: { areas: ['legs', 'cardio'], kw: 'power sled/prowler/push sled', cue: '带高低推杆与挂片柱的无轮雪橇底盘推车' },
+  mc_landmine: { areas: ['chest', 'back', 'legs', 'shoulders_arms', 'core'], kw: 'landmine/t-bar pivot', cue: '地面万向旋转炮筒套筒插自由杠铃斜推拉' },
+  mc_pilates_reformer: { areas: ['core', 'legs', 'back'], kw: 'pilates reformer', cue: '低矮长框床架+弹性滑车床面+弹簧与拉绳' }
 })
 
 function normalizeBodyArea(area) {

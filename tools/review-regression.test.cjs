@@ -203,7 +203,8 @@ test('recognition limits, catalog copies, media identity and model parser stay v
   assert.equal(quota.limits({ RECOGNITION_USER_DAILY_LIMIT: '' }).userDaily, 20)
   assert.throws(() => quota.limits({ RECOGNITION_USER_DAILY_LIMIT: 'abc' }))
   const client = require('../miniprogram/data/recognition-catalog'), server = require('../cloudfunctions/identifyEquipment/catalog')
-  assert.deepEqual(client, server); assert.equal(client.version, 'hardware-atlas-20261010-v2')
+  assert.deepEqual(client, server); assert.equal(client.version, 'hardware-atlas-20261203-v3')
+  assert.equal(client.length, 69)
   const equipment = require('../miniprogram/data/equipment')
   for (const item of equipment.listEquipment()) assert.equal(item.name, client.find(row => row.id === item.id).name)
   const media = require('../miniprogram/data/purchased-media')
@@ -282,13 +283,28 @@ test('real plan and category bridge payloads shrink against the supplied baselin
   delete global.wx
 })
 
-test('single-stage vision prompt covers all 55 catalog entries, filters by body area cleanly, and parses wrapped JSON/clues', () => {
+test('single-stage vision prompt covers all 69 catalog entries & 100% of library machines, filters by body area cleanly, and parses wrapped JSON/clues', () => {
   const vision = require('../cloudfunctions/identifyEquipment/vision')
   const catalog = require('../cloudfunctions/identifyEquipment/catalog')
-  assert.equal(vision.PROMPT_VERSION, 'hardware-single-v12')
+  const atlas = require('../miniprogram/data/atlas-index')
+  const ogIds = new Set(require('../cloudfunctions/getOpenGymLibrary/opengym-catalog.json').rows.map(r => r[0]))
+  const atlasIds = new Set(atlas.map(r => r[0]))
+  assert.equal(vision.PROMPT_VERSION, 'hardware-single-v13')
+  assert.equal(catalog.length, 69)
+  const mappedIds = new Set()
   for (const item of catalog) {
     assert.ok(vision.CATALOG_META[item.id], 'missing CATALOG_META for ' + item.id)
     assert.ok(Array.isArray(vision.CATALOG_META[item.id].areas) && vision.CATALOG_META[item.id].areas.length > 0)
+    for (const exId of item.exerciseIds) {
+      assert.ok(atlasIds.has(exId) || ogIds.has(exId), 'unknown exerciseId ' + exId + ' in ' + item.id)
+      mappedIds.add(exId)
+    }
+  }
+  const machineTypes = new Set(['leverage machine', 'sled machine', 'smith machine', 'cable', 'upper body ergometer', 'skierg machine', 'stationary bike', 'elliptical machine', 'stepmill machine'])
+  for (const row of atlas) {
+    if (machineTypes.has(row[4])) {
+      assert.ok(mappedIds.has(row[0]), 'unmapped bundled machine exercise ' + row[0] + ' (' + row[1] + ', ' + row[4] + ')')
+    }
   }
   const fullPrompt = vision.buildPrompt('auto')
   const chestPrompt = vision.buildPrompt('chest')

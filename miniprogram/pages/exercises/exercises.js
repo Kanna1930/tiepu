@@ -1,5 +1,6 @@
 var recognition = require('../../utils/recognition-catalog')
 var media = require('../../utils/purchased-media')
+var supplement = require('../../utils/opengym-library')
 Page({
   onReady: function () { require('../../utils/share').enable(this, 'exercises') },
   onShareAppMessage: function () { return require('../../utils/share').friend(this, 'exercises') },
@@ -10,7 +11,20 @@ Page({
     var family = recognition.getEquipmentById(options && options.equipmentId)
     this._actions = family ? recognition.actions(family.id) : []
     this.setData({ family: family })
-    return this.renderActions(true)
+    var initial = this.renderActions(true)
+    var hasRemote = family && Array.isArray(family.exerciseIds) && family.exerciseIds.some(function (id) { return supplement.idPattern.test(id) })
+    if (hasRemote && this._actions.length < family.exerciseIds.length) {
+      var page = this
+      supplement.load().then(function (ok) {
+        if (!ok || page._unloaded) return
+        var refreshed = recognition.actions(family.id)
+        if (refreshed.length !== page._actions.length) {
+          page._actions = refreshed
+          page.renderActions(true)
+        }
+      })
+    }
+    return initial
   },
   onUnload: function () { this._unloaded = true; this.onHide() },
   onHide: function () { clearTimeout(this._searchTimer); this._hidden = true; this._token = (this._token || 0) + 1 },

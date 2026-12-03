@@ -1,5 +1,5 @@
 {
-  "version": "hardware-atlas-20261010-v2",
+  "version": "hardware-atlas-20261203-v3",
   "items": [
     {
       "id": "eq_chest_press",
@@ -7,7 +7,18 @@
       "description": "靠背座椅、胸前握把与阻力摆臂连接，固定轨迹向前推；必须看见把手连着摆臂。仅有卧凳、挂钩支架和自由杠铃是卧推架，不是推胸机。",
       "exerciseIds": [
         "ax_0577",
-        "ax_0576"
+        "ax_0576",
+        "ax_1301",
+        "og_1029",
+        "og_1041",
+        "og_10671",
+        "og_10672",
+        "og_1455",
+        "og_2277",
+        "og_2974",
+        "og_4213",
+        "og_5815",
+        "og_6355"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -17,7 +28,13 @@
       "description": "后仰靠背、胸前握把连接阻力摆臂，向前上方的上斜推举轨迹；不是自由杠铃卧推架。",
       "exerciseIds": [
         "ax_1299",
-        "ax_1479"
+        "ax_1479",
+        "og_10669",
+        "og_10670",
+        "og_1195",
+        "og_2659",
+        "og_4371",
+        "og_5576"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -26,7 +43,8 @@
       "name": "下斜推胸机",
       "description": "后仰靠背、握把连接阻力摆臂，向前下方推举的专用下斜轨迹；不默认与普通水平推胸机互换。",
       "exerciseIds": [
-        "ax_1300"
+        "ax_1300",
+        "og_2278"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -80,7 +98,14 @@
       "exerciseIds": [
         "ax_0596",
         "ax_0602",
-        "ax_0601"
+        "ax_0601",
+        "og_1030",
+        "og_11718",
+        "og_3344",
+        "og_5527",
+        "og_5843",
+        "og_8990",
+        "og_9398"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -109,7 +134,14 @@
         "ax_0198",
         "ax_0197",
         "ax_0245",
-        "ax_2330"
+        "ax_2330",
+        "ax_0007",
+        "ax_2616",
+        "ax_0205",
+        "ax_1325",
+        "ax_0818",
+        "og_1863",
+        "og_5326"
       ],
       "resistancePath": "cable"
     },
@@ -121,7 +153,12 @@
         "ax_0579",
         "ax_1347",
         "ax_2736",
-        "ax_0673"
+        "ax_0673",
+        "og_11309",
+        "og_1870",
+        "og_2665",
+        "og_6356",
+        "og_6881"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -137,7 +174,18 @@
         "ax_1463",
         "ax_0740",
         "ax_1391",
-        "ax_1392"
+        "ax_1392",
+        "og_1027",
+        "og_1575",
+        "og_2224",
+        "og_2749",
+        "og_3616",
+        "og_3617",
+        "og_6734",
+        "og_7593",
+        "og_8375",
+        "og_8660",
+        "og_9387"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -146,7 +194,10 @@
       "name": "坐姿腿弯举机",
       "description": "靠背座椅、大腿压垫、小腿后方滚垫，屈膝向后下方；不是小腿前方滚垫向上踢的腿屈伸。",
       "exerciseIds": [
-        "ax_0599"
+        "ax_0599",
+        "og_10763",
+        "og_1586",
+        "og_8604"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -162,7 +213,9 @@
         "ax_1432",
         "ax_0019",
         "ax_2364",
-        "ax_0572"
+        "ax_0572",
+        "og_1222",
+        "og_1028"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -175,7 +228,26 @@
         "ax_0588",
         "ax_1350",
         "ax_1313",
-        "ax_1348"
+        "ax_1348",
+        "og_10646",
+        "og_10866",
+        "og_10867",
+        "og_11056",
+        "og_1235",
+        "og_1237",
+        "og_2265",
+        "og_2664",
+        "og_3096",
+        "og_3102",
+        "og_4214",
+        "og_4215",
+        "og_4899",
+        "og_5447",
+        "og_6513",
+        "og_6514",
+        "og_6515",
+        "og_6516",
+        "og_6517"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -185,7 +257,10 @@
       "description": "座位与胸托，上方斜向握把连接刚性负重摆臂，向后下方划船；不是胸部高度水平划船机。",
       "exerciseIds": [
         "ax_0581",
-        "ax_1356"
+        "ax_1356",
+        "og_2662",
+        "og_2663",
+        "og_4378"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -197,7 +272,11 @@
         "ax_3200",
         "ax_1349",
         "ax_0606",
-        "ax_1351"
+        "ax_1351",
+        "og_11880",
+        "og_1194",
+        "og_4062",
+        "og_5327"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -206,7 +285,8 @@
       "name": "背伸展机",
       "description": "座位/站台固定骨盆，后背压垫连接阻力摆臂进行躯干伸展；不是反向挺身的腿部摆臂。",
       "exerciseIds": [
-        "ax_0573"
+        "ax_0573",
+        "og_2266"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -215,7 +295,9 @@
       "name": "靠背式器械弯举机",
       "description": "靠背座椅、身体两侧屈肘握把，肘部贴身体进行弯举；不是带斜上臂托板的牧师弯举机。",
       "exerciseIds": [
-        "ax_0575"
+        "ax_0575",
+        "og_1032",
+        "og_4336"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -227,7 +309,11 @@
         "ax_1615",
         "ax_0592",
         "ax_1614",
-        "ax_1616"
+        "ax_1616",
+        "og_1872",
+        "og_2660",
+        "og_5299",
+        "og_9862"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -240,7 +326,13 @@
         "ax_2611",
         "ax_1385",
         "ax_2289",
-        "ax_2335"
+        "ax_2335",
+        "og_2267",
+        "og_2951",
+        "og_3385",
+        "og_3768",
+        "og_6354",
+        "og_7107"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -249,7 +341,8 @@
       "name": "杠杆式硬拉机",
       "description": "低位左右握把、站立平台、盘片负重杠杆，站姿从低处提拉；不是滑轨史密斯。",
       "exerciseIds": [
-        "ax_0578"
+        "ax_0578",
+        "og_8712"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -269,7 +362,9 @@
       "exerciseIds": [
         "ax_0580",
         "ax_1439",
-        "ax_0604"
+        "ax_0604",
+        "og_1221",
+        "og_5448"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -287,7 +382,10 @@
       "name": "髋后伸机",
       "description": "站立/俯身支撑、单腿后推滚垫或摆臂，以髋后伸训练；不是坐姿大腿外展/内收。",
       "exerciseIds": [
-        "ax_2286"
+        "ax_2286",
+        "og_1031",
+        "og_1036",
+        "og_1037"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -305,7 +403,11 @@
       "name": "躯干旋转机",
       "description": "座位/跪台、旋转轴、胸肩支撑或握把，躯干绕竖轴转动；不是腹部前屈机。",
       "exerciseIds": [
-        "ax_0583"
+        "ax_0583",
+        "og_0608",
+        "og_10065",
+        "og_1453",
+        "og_5333"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -314,7 +416,10 @@
       "name": "侧平举机",
       "description": "座椅、身体两侧上臂/肘部垫与摆臂，沿两侧向上抬；不是头顶推举握把。",
       "exerciseIds": [
-        "ax_0584"
+        "ax_0584",
+        "og_1876",
+        "og_3343",
+        "og_8847"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -323,7 +428,14 @@
       "name": "腿屈伸机",
       "description": "座椅靠背、小腿前侧滚垫，膝关节附近转轴向前上方伸膝；不是后侧滚垫腿弯举。",
       "exerciseIds": [
-        "ax_0585"
+        "ax_0585",
+        "og_1571",
+        "og_1873",
+        "og_1874",
+        "og_3386",
+        "og_5178",
+        "og_7108",
+        "og_7327"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -333,7 +445,10 @@
       "description": "俯卧长凳、小腿后侧滚垫与转轴，屈膝向上带动；没有坐姿大腿压垫。",
       "exerciseIds": [
         "ax_0586",
-        "ax_3195"
+        "ax_3195",
+        "og_1590",
+        "og_11567",
+        "og_9676"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -346,7 +461,11 @@
         "ax_0590",
         "ax_0603",
         "ax_0869",
-        "ax_2318"
+        "ax_2318",
+        "og_1454",
+        "og_1862",
+        "og_2962",
+        "og_4174"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -356,7 +475,8 @@
       "description": "靠背座椅、身体两侧握把向下压的摆臂；不是辅助引体机升降膝垫。",
       "exerciseIds": [
         "ax_0591",
-        "ax_1451"
+        "ax_1451",
+        "og_1871"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -374,7 +494,8 @@
       "name": "反向挺身机",
       "description": "高位俯卧胸腹台、悬垂腿部的阻力摆臂/踝部带，腿向后上方抬；不是坐姿背伸展机。",
       "exerciseIds": [
-        "ax_0593"
+        "ax_0593",
+        "og_2748"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -392,7 +513,12 @@
       "name": "坐姿提踵机",
       "description": "座椅、膝上大腿压垫和前脚掌小踏台，踝关节提踵；不是大脚踏腿举。",
       "exerciseIds": [
-        "ax_0594"
+        "ax_0594",
+        "og_1216",
+        "og_2666",
+        "og_7176",
+        "og_7177",
+        "og_9509"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -403,7 +529,15 @@
       "exerciseIds": [
         "ax_1452",
         "ax_0595",
-        "ax_3760"
+        "ax_3760",
+        "og_1857",
+        "og_1858",
+        "og_2268",
+        "og_2276",
+        "og_2314",
+        "og_3881",
+        "og_3882",
+        "og_3883"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -421,7 +555,11 @@
       "name": "坐姿髋外展机",
       "description": "座椅、双膝外侧垫和向外打开的大腿摆臂；一机可转换内收，没看清垫位置需候选确认。",
       "exerciseIds": [
-        "ax_0597"
+        "ax_0597",
+        "og_1034",
+        "og_1869",
+        "og_5349",
+        "og_10113"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -430,7 +568,10 @@
       "name": "坐姿髋内收机",
       "description": "座椅、双膝内侧垫和向内合拢的大腿摆臂；一机可转换外展，没看清垫位置需候选确认。",
       "exerciseIds": [
-        "ax_0598"
+        "ax_0598",
+        "og_1035",
+        "og_1867",
+        "og_2747"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -439,7 +580,8 @@
       "name": "器械举腿卷腹机",
       "description": "靠背/前臂支撑与腿部抬起的摆臂或阻力平台；不是坐姿踢腿滚垫的腿屈伸。",
       "exerciseIds": [
-        "ax_0600"
+        "ax_0600",
+        "og_1856"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -448,7 +590,9 @@
       "name": "站姿提踵机",
       "description": "站立小脚踏、肩上压垫或负重握把，身体站直以踝关节提踵；不是肩垫背靠滑轨的哈克机。",
       "exerciseIds": [
-        "ax_0605"
+        "ax_0605",
+        "og_1220",
+        "og_1447"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -457,7 +601,10 @@
       "name": "器械肱三头肌伸展机",
       "description": "座位、上臂托板与伸肘握把/垫，转轴在肘部附近；不是弯举机屈肘。",
       "exerciseIds": [
-        "ax_0607"
+        "ax_0607",
+        "og_1033",
+        "og_2198",
+        "og_7864"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -469,7 +616,18 @@
         "ax_1383",
         "ax_1384",
         "ax_0741",
-        "ax_0743"
+        "ax_0743",
+        "og_1579",
+        "og_1583",
+        "og_1992",
+        "og_2345",
+        "og_4100",
+        "og_5516",
+        "og_5784",
+        "og_6523",
+        "og_6733",
+        "og_8799",
+        "og_9929"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -479,7 +637,10 @@
       "description": "仰卧/后仰长凳、腿部大脚踏与滑动架，卧姿推动；不是肩垫站立哈克机。",
       "exerciseIds": [
         "ax_2334",
-        "ax_0744"
+        "ax_0744",
+        "og_4327",
+        "og_10198",
+        "og_10764"
       ],
       "resistancePath": "fixed_machine"
     },
@@ -701,7 +862,10 @@
       "description": "车座、车把与脚踏曲柄，整机固定在底座；不是仰卧空中蹬车动作。",
       "exerciseIds": [
         "ax_0798",
-        "ax_2138"
+        "ax_2138",
+        "og_2193",
+        "og_2279",
+        "og_3893"
       ],
       "resistancePath": "cardio"
     },
@@ -711,7 +875,11 @@
       "description": "左右长脚踏连杆、站姿踏行和可往复手柄；不是车座脚踏单车。",
       "exerciseIds": [
         "ax_2331",
-        "ax_2141"
+        "ax_2141",
+        "og_2140",
+        "og_2192",
+        "og_2658",
+        "og_4259"
       ],
       "resistancePath": "cardio"
     },
@@ -720,7 +888,9 @@
       "name": "跑步机",
       "description": "长条电动跑带、前方扶手控制台和底座；不是逐级台阶登阶机。",
       "exerciseIds": [
-        "ax_3666"
+        "ax_3666",
+        "og_2197",
+        "og_9608"
       ],
       "resistancePath": "cardio"
     },
@@ -750,6 +920,198 @@
         "ax_2139"
       ],
       "resistancePath": "cardio"
+    },
+    {
+      "id": "mc_hip_thrust",
+      "name": "臀推机（杠杆／挂片式）",
+      "description": "靠背坐垫、宽骨盆固定带或髋部压垫，发力向斜上方顶髋；专门练臀大肌。",
+      "exerciseIds": [
+        "og_2146",
+        "og_2147",
+        "og_2148",
+        "og_2742",
+        "og_2743",
+        "og_7384",
+        "og_11054",
+        "og_9848",
+        "og_6601"
+      ],
+      "resistancePath": "fixed_machine"
+    },
+    {
+      "id": "mc_pendulum_squat",
+      "name": "钟摆深蹲机",
+      "description": "弧形摆臂挂片、斜靠背与大脚踏板，呈钟摆圆弧轨迹下蹲；不同于直线滑轨哈克深蹲。",
+      "exerciseIds": [
+        "og_4951"
+      ],
+      "resistancePath": "fixed_machine"
+    },
+    {
+      "id": "mc_belt_squat",
+      "name": "腰带深蹲机",
+      "description": "踏台中央连接挂片杠杆或拉索，通过腰带挂负重下蹲，脊柱无压迫；无肩垫。",
+      "exerciseIds": [
+        "og_2950",
+        "og_10328",
+        "og_11055",
+        "og_11529",
+        "og_9493",
+        "og_9494",
+        "og_9865",
+        "og_9866",
+        "og_9876",
+        "og_9877"
+      ],
+      "resistancePath": "fixed_machine"
+    },
+    {
+      "id": "mc_lever_squat",
+      "name": "杠杆深蹲机／V深蹲机",
+      "description": "双肩垫连接底座铰接的刚性V字杠杆挂片臂，前方或靠背式站立蹲起；无斜滑轨。",
+      "exerciseIds": [
+        "og_1875",
+        "og_1038",
+        "og_1039",
+        "og_1040",
+        "og_1232",
+        "og_1572",
+        "og_1573",
+        "og_1574",
+        "og_2746"
+      ],
+      "resistancePath": "fixed_machine"
+    },
+    {
+      "id": "mc_standing_leg_curl",
+      "name": "站姿单腿弯举机",
+      "description": "立柱前倾护垫与手柄、一侧脚踝后侧滚垫，站立单腿向后上方勾腿。",
+      "exerciseIds": [
+        "og_4347"
+      ],
+      "resistancePath": "fixed_machine"
+    },
+    {
+      "id": "mc_ghd",
+      "name": "罗马椅／GHD臀腿伸展机",
+      "description": "高位半圆支撑髋/臀大垫与后方双脚踝固定滚垫组，做俯卧挺身或坐姿仰卧起坐。",
+      "exerciseIds": [
+        "og_4762",
+        "og_4763",
+        "og_4764",
+        "og_4765",
+        "og_4890",
+        "og_6554",
+        "og_10639"
+      ],
+      "resistancePath": "fixed_machine"
+    },
+    {
+      "id": "mc_squat_rack",
+      "name": "自由深蹲架／力量龙门架",
+      "description": "双立柱或四立柱开放框架、可调挂钩与安全保护杠，承托自由杠铃；没有导轨套筒。",
+      "exerciseIds": [
+        "ax_0043",
+        "ax_0042",
+        "ax_1436",
+        "ax_1435",
+        "ax_0074",
+        "ax_1751",
+        "og_0878"
+      ],
+      "resistancePath": "free_barbell"
+    },
+    {
+      "id": "mc_rowing_machine",
+      "name": "划船机（风阻／水阻有氧）",
+      "description": "长低位滑轨座椅、前方脚踏绑带与手拉绳索/风阻飞轮或水箱；全身有氧划船。",
+      "exerciseIds": [
+        "og_1161"
+      ],
+      "resistancePath": "cardio"
+    },
+    {
+      "id": "mc_stepper",
+      "name": "踏步机",
+      "description": "站立双独立上下踩踏板、扶手与立柱面板，原地交替踩踏；不同于多级滚梯登阶机。",
+      "exerciseIds": [
+        "og_0938"
+      ],
+      "resistancePath": "cardio"
+    },
+    {
+      "id": "mc_ab_coaster",
+      "name": "腹肌滑车／跪姿滑轨卷腹机",
+      "description": "弧形或倾斜滑轨、前臂肘托手柄，双膝跪滑垫沿轨道向上滑卷；核心器械。",
+      "exerciseIds": [
+        "og_5583",
+        "og_6561"
+      ],
+      "resistancePath": "fixed_machine"
+    },
+    {
+      "id": "mc_neck_machine",
+      "name": "颈部训练机",
+      "description": "四向头垫、座椅与胸垫手柄，用头部抵住衬垫做颈部前屈后伸侧屈。",
+      "exerciseIds": [
+        "og_2282",
+        "og_2283",
+        "og_2284"
+      ],
+      "resistancePath": "fixed_machine"
+    },
+    {
+      "id": "mc_power_sled",
+      "name": "力量雪橇／推拉雪橇车",
+      "description": "带高低推杆、挂片柱与雪橇底盘的无轮或阻尼推车，在草坪或跑道推拉。",
+      "exerciseIds": [
+        "og_4428",
+        "og_5143",
+        "og_5193",
+        "og_2563",
+        "og_2906",
+        "og_2907",
+        "og_8702",
+        "og_9939",
+        "og_10193"
+      ],
+      "resistancePath": "fixed_machine"
+    },
+    {
+      "id": "mc_landmine",
+      "name": "地雷管（炮筒底座）",
+      "description": "地面或机架底部的万向旋转套筒插入自由杠铃一端，斜向上单/双臂推拉。",
+      "exerciseIds": [
+        "og_10052",
+        "og_10056",
+        "og_10190",
+        "og_10675",
+        "og_11092"
+      ],
+      "resistancePath": "free_barbell"
+    },
+    {
+      "id": "mc_pilates_reformer",
+      "name": "普拉提核心床",
+      "description": "低矮长框床架、弹性滑车床面、弹簧与肩挡拉绳，做控制性核心及下肢伸展。",
+      "exerciseIds": [
+        "og_10654",
+        "og_10655",
+        "og_10656",
+        "og_10657",
+        "og_10658",
+        "og_10847",
+        "og_10848",
+        "og_10849",
+        "og_10850",
+        "og_10851",
+        "og_10852",
+        "og_10853",
+        "og_10854",
+        "og_10855",
+        "og_10856"
+      ],
+      "resistancePath": "fixed_machine"
     }
   ]
 }
