@@ -8,15 +8,27 @@ var motion = require('../../utils/tab-motion')
 var tabWork = require('../../utils/tab-work')
 var POSTER_CONCURRENCY = 3
 var POSTER_WAIT_TIMEOUT = 1500
+var EXERCISE_PAGE_SIZE = 12
+var MACHINE_PAGE_SIZE = 12
 // Machine families shown as a picture grid; same catalog the photo finder suggests from.
 // Built on first use so the exercise list never pays for it.
 var machineList = null
+var machineMap = null
 function machines() {
-  if (!machineList) machineList = recognition.listEquipment().map(function (item) {
-    return { id: item.id, name: item.name, actionCount: item.exerciseIds.length, initial: item.name.slice(0, 1),
-      asset: purchased.animation(item.id) || item.exerciseIds.map(purchased.animation).filter(Boolean)[0] || null }
-  })
+  if (!machineList) {
+    machineMap = Object.create(null)
+    machineList = recognition.listEquipment().map(function (item) {
+      var entry = { id: item.id, name: item.name, actionCount: item.exerciseIds.length, initial: item.name.slice(0, 1),
+        asset: purchased.animation(item.id) || item.exerciseIds.map(purchased.animation).filter(Boolean)[0] || null }
+      machineMap[item.id] = entry
+      return entry
+    })
+  }
   return machineList
+}
+function machineAssetById(id) {
+  machines()
+  return machineMap && machineMap[id] ? machineMap[id].asset : null
 }
 // One understandable UI choice; source action identities remain unchanged.
 var equipmentOptions = filters.equipmentTypes.filter(function (type) { return type.id !== 'resistance band' }).map(function (type) {
@@ -27,7 +39,7 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
   data: {
     categories: filters.categories, equipmentTypes: equipmentOptions,
     selected: 'all', query: '', machineQuery: '', equipmentType: 'all', equipmentIndex: 0, equipmentTypeName: '全部器械', hasFilters: false, pageIndex: 0, pageCount: 1, matchedCount: 0,
-    mode: 'exercise', machineCount: 0, machines: [], catalogLoading: false,
+    mode: 'exercise', machineCount: 0, machines: [], machinePageIndex: 0, machinePageCount: 1, machineMatchedCount: 0, catalogLoading: false,
     items: [], visibleItems: [], exerciseCount: 0, syncText: ''
   },
   onLoad: function () {
@@ -40,13 +52,13 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
       // Same IDs, text wrapping and image geometry as the real first page.
       // No full-catalog filtering, asset indexing or URL requests during motion.
       this._initPending = true
-      var visible = this._exercises.slice(0, 24).map(function (item) {
+      var visible = this._exercises.slice(0, EXERCISE_PAGE_SIZE).map(function (item) {
         return { id: item.id, name: String(item.name || '').replace(/（[男女]性示范）$/, ''), equipmentLabel: item.equipmentLabel,
           targetMusclesText: (item.targetMuscles || []).join('、'), type: 'exercise',
           anatomicalSrc: '', posterReady: false, thumbnailLabel: '插画加载中' }
       })
       this.setData({ catalogLoading: true, matchedCount: this._exercises.length,
-        pageCount: Math.max(1, Math.ceil(this._exercises.length / 24)), visibleItems: visible })
+        pageCount: Math.max(1, Math.ceil(this._exercises.length / EXERCISE_PAGE_SIZE)), visibleItems: visible })
       return
     }
     this.setData({ categories: filters.categories, equipmentTypes: equipmentOptions, machineCount: recognition.listEquipment().length })
@@ -135,15 +147,30 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
   },
   onClearSearch: function () { this.setData({ query: '' }); return this.applyFilter(true) },
   onMachineSearch: function (event) {
-    var query = (event.detail.value || '').trim().toLowerCase(), machines = this.data.machines || []
-    var next = machines.map(function (item) {
-      return Object.assign({}, item, { hidden: Boolean(query && item.name.toLowerCase().indexOf(query) < 0) })
-    })
-    this.setData({ machineQuery: event.detail.value, machines: next })
+    this.setData({ machineQuery: event.detail.value })
+    return this.applyMachineFilter(true)
   },
   onClearMachineSearch: function () {
-    var next = (this.data.machines || []).map(function (item) { return Object.assign({}, item, { hidden: false }) })
-    this.setData({ machineQuery: '', machines: next })
+    this.setData({ machineQuery: '' })
+    return this.applyMachineFilter(true)
+  },
+  applyMachineFilter: function (reset) {
+    this._machineToken = (this._machineToken || 0) + 1
+    this._machinesLoading = false
+    this._machinesLoaded = false
+    this._pendingViewPatch = null
+    this.clearPosterWaiters()
+    var query = (this.data.machineQuery || '').trim().toLowerCase()
+    var matched = machines().filter(function (item) {
+      return !query || item.name.toLowerCase().indexOf(query) !== -1
+    })
+    var count = Math.max(1, Math.ceil(matched.length / MACHINE_PAGE_SIZE))
+    var pageIndex = reset ? 0 : Math.min(this.data.machinePageIndex || 0, count - 1)
+    var visible = matched.slice(pageIndex * MACHINE_PAGE_SIZE, (pageIndex + 1) * MACHINE_PAGE_SIZE).map(function (item) {
+      return { id: item.id, name: item.name, actionCount: item.actionCount, initial: item.initial, thumbnail: '', posterReady: false, posterFailed: !item.asset }
+    })
+    this.setData({ machines: visible, machineMatchedCount: matched.length, machinePageIndex: pageIndex, machinePageCount: count }, () => this.refreshSkeleton())
+    return this.loadMachineThumbnails()
   },
   onResetFilters: function () { this.setData({ selected: 'all', query: '', equipmentType: 'all' }); return this.applyFilter(true) },
   onSelectCategory: function (event) { if (!this.data.categories.some(function (x) { return x.id === event.currentTarget.dataset.id })) return
@@ -186,8 +213,8 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
     })
     var chosenType = types.filter(function (type) { return type.id === data.equipmentType })[0] || types[0]
     var matchesList = all.filter(function (item) { return equipmentMatches(chosenType, item) })
-    var count = Math.max(1, Math.ceil(matchesList.length / 24)), pageIndex = reset ? 0 : Math.min(data.pageIndex, count - 1)
-    var visible = matchesList.slice(pageIndex * 24, (pageIndex + 1) * 24).map(function (item) {
+    var count = Math.max(1, Math.ceil(matchesList.length / EXERCISE_PAGE_SIZE)), pageIndex = reset ? 0 : Math.min(data.pageIndex, count - 1)
+    var visible = matchesList.slice(pageIndex * EXERCISE_PAGE_SIZE, (pageIndex + 1) * EXERCISE_PAGE_SIZE).map(function (item) {
       return Object.assign({}, item, { name: String(item.name || '').replace(/（[男女]性示范）$/, ''), type: 'exercise', targetMusclesText: (item.targetMuscles || []).join('、'),
         anatomicalAsset: purchased.animation(item.id), anatomicalSrc: '', posterReady: false, copyArrival: copyArrival, thumbnailLabel: '插画加载中' })
     })
@@ -213,8 +240,7 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
       return purchased.resolvePoster(item.anatomicalAsset).catch(function () { return '' }).then(function (src) {
         if (page._unloaded || page._anatomyToken !== token) return
         page.patchPoster(next.index, src || '', src ? '' : '联网查看插画')
-        var alreadyLoaded = !!(src && page._loadedPosters && page._loadedPosters[item.id] === src)
-        if (src && !alreadyLoaded && cursor < queue.length) return page.waitForPoster('visibleItems:' + item.id).then(worker)
+        if (src && cursor < queue.length) return page.waitForPoster('visibleItems:' + item.id).then(worker)
         return worker()
       })
     }
@@ -274,31 +300,30 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
     if (this.data.catalogLoading) return
     var mode = event.currentTarget.dataset.mode
     if (['equipment', 'exercise'].indexOf(mode) < 0 || mode === this.data.mode) return
-    var patch = { mode: mode }
-    if (mode === 'equipment' && !this.data.machines.length) patch.machines = machines().map(function (item) {
-      return { id: item.id, name: item.name, actionCount: item.actionCount, initial: item.initial, thumbnail: '', posterReady: false, posterFailed: !item.asset, hidden: false }
-    })
-    this.setData(patch, () => this.refreshSkeleton())
+    this.setData({ mode: mode })
     this.clearPosterWaiters()
     if (mode === 'equipment') {
       this._anatomyToken = (this._anatomyToken || 0) + 1
-      return this.loadMachineThumbnails()
+      return this.applyMachineFilter(false)
     }
     this._machineToken = (this._machineToken || 0) + 1; this._machinesLoading = false
-    return this.loadVisibleAnatomy()
+    return this.applyFilter(false)
   },
-  // Four requests at a time, like the exercise list; failures keep the initial letter.
+  // Three requests at a time, gated by image load; failures keep the initial letter.
   loadMachineThumbnails: function () {
     if (this._visible === false || this._machinesLoading || this._machinesLoaded) return Promise.resolve()
     var page = this, token = this._machineToken = (this._machineToken || 0) + 1
-    var queue = machines().map(function (item, index) { return { item: item, index: index } }).filter(function (row) {
-      return row.item.asset && !(page.data.machines[row.index] || {}).thumbnail
+    var queue = (this.data.machines || []).map(function (item, index) {
+      return { item: item, asset: machineAssetById(item.id), index: index }
+    }).filter(function (row) {
+      return row.asset && !row.item.thumbnail
     }), cursor = 0
+    if (!queue.length) { this._machinesLoaded = true; return Promise.resolve() }
     this._machinesLoading = true
     function worker() {
       if (page._unloaded || page._visible === false || page._machineToken !== token || cursor >= queue.length) return Promise.resolve()
       var next = queue[cursor++], item = next.item
-      return purchased.resolvePoster(item.asset).catch(function () { return '' }).then(function (src) {
+      return purchased.resolvePoster(next.asset).catch(function () { return '' }).then(function (src) {
         if (page._unloaded || page._visible === false || page._machineToken !== token) return
         var patch = {}
         var alreadyLoaded = !!(src && page._loadedPosters && page._loadedPosters[item.id] === src)
@@ -306,7 +331,7 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
         patch['machines[' + next.index + '].posterFailed'] = !src
         patch['machines[' + next.index + '].posterReady'] = alreadyLoaded
         page.queuePosterPatch(patch)
-        if (src && !alreadyLoaded && cursor < queue.length) return page.waitForPoster('machines:' + item.id).then(worker)
+        if (src && cursor < queue.length) return page.waitForPoster('machines:' + item.id).then(worker)
         return worker()
       })
     }
@@ -324,7 +349,7 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
     this._machinesLoaded = false
     var index = this.data.machines.map(function (row) { return row.id }).indexOf(id)
     if (index < 0 || dataset.src && this.data.machines[index].thumbnail !== dataset.src) return
-    var asset = machines()[index] && machines()[index].asset
+    var asset = machineAssetById(id)
     if (asset) purchased.invalidate(asset)
     if (this._loadedPosters) delete this._loadedPosters[id]
     if (this._visible === false) {
@@ -374,6 +399,8 @@ require('../../utils/tab-panel-definition').register('library', typeof Page === 
     var id = event.currentTarget.dataset.id
     if (recognition.find(id)) wx.navigateTo({ url: '/pkg-learn/pages/exercises/exercises?equipmentId=' + encodeURIComponent(id) })
   },
+  onMachinePrevious: function () { if (this.data.machinePageIndex > 0) { this.setData({ machinePageIndex: this.data.machinePageIndex - 1 }); this.applyMachineFilter(false); if (this.scrollToTop) this.scrollToTop(); else wx.pageScrollTo({ scrollTop: 0 }) } },
+  onMachineNext: function () { if (this.data.machinePageIndex + 1 < this.data.machinePageCount) { this.setData({ machinePageIndex: this.data.machinePageIndex + 1 }); this.applyMachineFilter(false); if (this.scrollToTop) this.scrollToTop(); else wx.pageScrollTo({ scrollTop: 0 }) } },
   onPrevious: function () { if (this.data.pageIndex > 0) { this.setData({ pageIndex: this.data.pageIndex - 1 }); this.applyFilter(false); if (this.scrollToTop) this.scrollToTop(); else wx.pageScrollTo({ scrollTop: 0 }) } },
   onNext: function () { if (this.data.pageIndex + 1 < this.data.pageCount) { this.setData({ pageIndex: this.data.pageIndex + 1 }); this.applyFilter(false); if (this.scrollToTop) this.scrollToTop(); else wx.pageScrollTo({ scrollTop: 0 }) } },
   onOpenTutorial: function (event) {

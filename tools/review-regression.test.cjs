@@ -551,3 +551,52 @@ test('purchased-media caches resolved signed URLs for 30 minutes and invalidates
   assert.equal(await api.resolvePoster(sample), 'https://example.invalid/3')
   assert.equal(calls, 3)
 })
+
+test('category.js paginates 69 machines to 12 per page, filters cleanly, and caps concurrent machine poster loads to 3', async () => {
+  const equipment = Array.from({ length: 69 }, (_, i) => ({
+    id: 'eq_' + i, name: i === 25 ? '史密斯深蹲架' : '固定器械 ' + i, exerciseIds: ['ax_' + i]
+  }))
+  let resolved = []
+  const definition = pageDefinition('miniprogram/pages/category/category.js', {
+    '../../utils/exercise-library': { list: () => [], find: () => null, canonical: id => id },
+    '../../utils/opengym-library': { load: async () => false, list: () => [] },
+    '../../utils/recognition-catalog': { listEquipment: () => equipment, find: id => equipment.find(x => x.id === id) || null },
+    '../../utils/tab-motion': { remaining: () => false },
+    '../../utils/purchased-media': {
+      animation: id => ({ id }),
+      invalidate() {},
+      resolvePoster: async asset => { resolved.push(asset.id); return 'https://img/' + asset.id }
+    }
+  })
+  const page = mount(definition)
+  page.scrollToTop = () => {}
+  page._visible = true
+  page.onLoad()
+  page.onSwitchMode({ currentTarget: { dataset: { mode: 'equipment' } } })
+  assert.equal(page.data.machines.length, 12)
+  assert.equal(page.data.machineMatchedCount, 69)
+  assert.equal(page.data.machinePageCount, 6)
+  assert.equal(page.data.machinePageIndex, 0)
+
+  await new Promise(resolve => setTimeout(resolve, 20))
+  assert.equal(resolved.length, 3)
+  page.onMachinePosterLoad({ currentTarget: { dataset: { id: 'eq_0', src: 'https://img/eq_0' } } })
+  await new Promise(resolve => setTimeout(resolve, 20))
+  assert.equal(resolved.length, 4)
+
+  // Pagination & search work across all 69 machines without exceeding 12 DOM children.
+  page.onMachineNext()
+  assert.equal(page.data.machinePageIndex, 1)
+  assert.equal(page.data.machines[0].id, 'eq_12')
+  page.onMachinePrevious()
+  assert.equal(page.data.machinePageIndex, 0)
+  page.onMachineSearch({ detail: { value: '史密斯' } })
+  assert.equal(page.data.machineMatchedCount, 1)
+  assert.equal(page.data.machines[0].id, 'eq_25')
+  page.onClearMachineSearch()
+  assert.equal(page.data.machineMatchedCount, 69)
+  assert.equal(page.data.machines.length, 12)
+
+  page.onHide()
+  assert.equal(Object.keys(page._posterWaiters || {}).length, 0)
+})

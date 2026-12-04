@@ -10,8 +10,9 @@
       <input class="catalog-search" placeholder="搜索器械名称（如：史密斯、哑铃）" placeholder-class="search-placeholder" aria-label="搜索器械名称" value="{{machineQuery}}" bindinput="onMachineSearch" maxlength="40" confirm-type="search" />
       <button wx:if="{{machineQuery}}" class="search-clear" bindtap="onClearMachineSearch" aria-label="清空器械搜索">清空</button>
     </view>
-    <view class="machine-grid">
-      <view wx:for="{{machines}}" wx:key="id" hidden="{{item.hidden}}" class="machine-card" role="button" aria-label="{{item.name}}，{{item.actionCount}} 个动作" data-id="{{item.id}}" bindtap="onOpenMachine" hover-class="machine-card--pressed">
+    <view class="catalog-results-head"><view class="section-title">固定与自由器械</view><text class="muted result-count">{{machineMatchedCount}} 台 · {{machinePageIndex + 1}} / {{machinePageCount}} 页</text></view>
+    <view wx:if="{{machines.length}}" class="machine-grid">
+      <view wx:for="{{machines}}" wx:key="id" class="machine-card" role="button" aria-label="{{item.name}}，{{item.actionCount}} 个动作" data-id="{{item.id}}" bindtap="onOpenMachine" hover-class="machine-card--pressed">
         <view class="machine-image feed-media-frame">
           <image wx:if="{{item.thumbnail}}" class="feed-media-image {{item.posterReady ? 'feed-reveal-image' : 'feed-media-pending'}}" src="{{item.thumbnail}}" mode="aspectFit" lazy-load="{{true}}" data-id="{{item.id}}" data-src="{{item.thumbnail}}" aria-hidden="true" bindload="onMachinePosterLoad" binderror="onMachineImageError" />
           <view wx:if="{{item.thumbnail || !item.posterFailed}}" class="feed-media-placeholder feed-skeleton-region {{item.posterReady ? 'feed-skeleton-done-image' : 'is-loading'}}" aria-hidden="true"></view>
@@ -21,6 +22,8 @@
         <view class="machine-card-meta">{{item.actionCount}} 个动作</view>
       </view>
     </view>
+    <view wx:else class="empty-result"><view class="section-title">没有找到匹配器械</view><view class="muted empty-copy">试试更短的关键词，或清空搜索查看全部器械。</view><button class="button-primary" bindtap="onClearMachineSearch">查看全部器械</button></view>
+    <view wx:if="{{machineMatchedCount && machinePageCount > 1}}" class="pagination"><button class="pagination-button {{machinePageIndex === 0 ? 'is-disabled' : ''}}" disabled="{{machinePageIndex === 0}}" bindtap="onMachinePrevious">上一页</button><button class="pagination-button {{machinePageIndex + 1 >= machinePageCount ? 'is-disabled' : ''}}" disabled="{{machinePageIndex + 1 >= machinePageCount}}" bindtap="onMachineNext">下一页</button></view>
   </block>
   <block wx:else>
   <view class="search-field">
